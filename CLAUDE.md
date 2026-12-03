@@ -2,6 +2,8 @@
 
 Netlify Unwrapped hackathon, Week 1 (gifting and games). Due Tuesday, December 8, 2026, 3:59 PM Manila time (UTC+8). This is its own Netlify project and its own repo; do not share code, env vars or a Netlify project with Overnight.
 
+Netlify project: `unwrap-pim` (https://unwrap-pim.netlify.app, admin at https://app.netlify.com/projects/unwrap-pim), on Pim's personal team. It deploys from `main` and builds Deploy Previews for pull requests. Use `--project unwrap-pim` with `netlify agents:*` when the folder is not linked.
+
 ## What powers the core feature
 
 Unwrap is a gift microsite or mini-game that a Netlify Agent Runner builds. The Agent Runner is the core primitive, so the build story matters as much as the result.
