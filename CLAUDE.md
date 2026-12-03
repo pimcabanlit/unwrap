@@ -60,11 +60,20 @@ The API details come from Netlify's OpenAPI spec (checked December 3; the endpoi
 - Measure first. Before building the interview, run the gift prompt on two or three models at low effort, read the credits from each run's detail view, and keep the cheapest model that passes the build check. Set the per-visitor cap from that number.
 - A run works from what is pushed to GitHub, not the local working tree. Push first, then start the run with `-b <branch>` if it should not start from `main`.
 - A run does not commit to the base branch. Its work lands on a new branch with a Deploy Preview. There are no callbacks, so poll (`netlify agents:show <id>` from the CLI, or the run endpoint from the app) until the status is `done`, `error` or `cancelled`.
+- Every Agent Runners API call goes through one server-side module, so caps, back-off, error handling and the token live in one place. Never call `api.netlify.com` from anywhere else, and never from the browser.
 - Keep the prompts in `prompts/`: the build prompts sent to Agent Runners and the gift template prompt the app fills in, so the submission can show how Unwrap and each gift are built.
 
 ## Order of work
 
 `docs/build-plan.md` is the order of work: decisions made and still open, phases by day with a "Done when" test for each task, risks and fallbacks, the judge's walkthrough, the submission checklist and the spike log. Update a task's status there in the same PR that finishes it, and record each spike's answer in its log.
+
+## Pull requests and review
+
+- Every PR fills in `.github/pull_request_template.md` and states its risk tier from `REVIEW.md` and the file that set it. The highest tier touched wins; when unsure, go one tier up.
+- `REVIEW.md` tells Claude Code Review what to report as Important here (secrets, runs that spend without a limit, the agent's reach, untrusted text, a gift's privacy, and more). Code Review reads it from `main`, never from the PR that changes it, so merge a `REVIEW.md` change before relying on it. The local `/code-review` command reads `CLAUDE.md`, not `REVIEW.md`.
+- For a High-tier PR, run `/security-review` before asking Pim to merge, and answer every finding in the PR.
+- A change to the gift prompt, the template's editable files, the build check or the code that starts runs needs a measured run pasted in the PR (agent, model, credits, time, build check). Ask Pim before the run.
+- Ship in small PRs, one build-plan task or less each.
 
 ## Netlify AI development toolkit (use it, don't work from memory)
 
