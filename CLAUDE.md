@@ -1,30 +1,79 @@
 # Unwrap
 
-Netlify Unwrapped hackathon, Week 1 (gifting and games). Due Tuesday, December 8, 2026, 3:59 PM Manila time (UTC+8). This is its own Netlify project and its own repo; do not share code, env vars or a Netlify project with Overnight.
+Netlify Unwrapped hackathon, Week 1 (gifting and games). Due Tuesday, December 8, 2026, 3:59 PM Manila time (UTC+8), which is Monday, December 7, 11:59 PM PT. After that, no production deploys until winners are announced on December 18, and the site stays live and free through December 31. Unwrap has its own repos and Netlify projects; do not share code, env vars or a Netlify project with Overnight (Pim's Week 2 entry).
 
-Netlify project: `unwrap-pim` (https://unwrap-pim.netlify.app, admin at https://app.netlify.com/projects/unwrap-pim), on Pim's personal team. It deploys from `main` and builds Deploy Previews for pull requests. Use `--project unwrap-pim` with `netlify agents:*` when the folder is not linked.
+The concept comes from Pim's use-case recommendation of December 3. Unwrap is the bold pick: highest ceiling on creativity and primitive use, weakest on real pain, and its polish depends on slow, credit-billed runs behaving. The guardrails below exist to contain that risk.
 
-## What powers the core feature
+## The concept: the gift is software
 
-Unwrap is a gift microsite or mini-game that a Netlify Agent Runner builds. The Agent Runner is the core primitive, so the build story matters as much as the result.
+An Agent Runner builds a one-of-a-kind microsite or mini-game about the recipient while the giver watches.
 
-| Part of the app | Netlify primitive | Skill |
+1. **Interview.** The giver answers a short memory interview: inside jokes, places, a song title, up to three photos.
+2. **Build.** The app fills a prompt for a constrained gift template and starts an Agent Runner run on the gift template site through the Agent Runners API, passing the photos as uploaded files.
+3. **Watch.** While the run works, the page shows the agent's current task as an elf at work.
+4. **Tweak.** The giver opens the run's Deploy Preview and asks for changes in plain words, sent as follow-up sessions on the same run.
+5. **Send.** The giver sends a private link that opens with an unwrapping animation.
+
+Demo moment: the giver types "she always burns the bibingka" and a few minutes later opens a tiny game where lola rescues bibingka from the oven, with her photo on the title screen.
+
+## Two Netlify projects
+
+| Project | What it is | Status |
 |---|---|---|
-| Building and iterating the gift site | Agent Runners: `netlify create --agent claude` for the first build, `netlify agents:create` (or the dashboard's "Build with an AI agent") for changes | `netlify-agent-runner` |
-| Reviewing each change | Deploy Previews that every agent run creates on its own branch | `netlify-deploy` |
-| Gift content, photos, unlock state | Netlify Blobs for files and small state, Image CDN for photos | `netlify-blobs`, `netlify-image-cdn` |
-| Personal per-recipient links or reveal logic | Edge Functions or Functions | `netlify-edge-functions`, `netlify-functions` |
-| Optional AI touches (a generated message or riddle) | AI Gateway | `netlify-ai-gateway` |
-| Thank-you notes from the recipient | Netlify Forms | `netlify-forms` |
+| `unwrap-pim` (https://unwrap-pim.netlify.app, admin at https://app.netlify.com/projects/unwrap-pim) | The Unwrap app: interview, run control, elf view, reveal page. Deploys from `main` of this repo and builds Deploy Previews for pull requests | Exists, no app code yet |
+| Gift template site | Its own repo and Netlify project. The agent edits it: fixed slots plus one bounded custom component. Every gift is one agent run, so it lives on that run's Deploy Preview URL (the API can't publish a run to production) | Not created yet |
 
-These supporting rows are defaults until the final concept is picked; update this table when it is.
+Both sit on Pim's team `ephraim-cabanlit`. Use `--project <name>` with `netlify agents:*` when a folder is not linked.
 
-Agent Runner rules for this repo:
+## What powers each part
 
-- Every run costs credits. Ask Pim before `netlify create` or `netlify agents:create`, and say which agent and model you will use.
+| Part of the app | Netlify primitive | Skill or source |
+|---|---|---|
+| Building each gift (the core feature) | Agent Runners, started by the app's server code through the Agent Runners API on the gift template site | `netlify-agent-runner` covers the CLI only; for the API use the Agent Runners docs and Netlify's OpenAPI spec (`swagger.yml` in `netlify/open-api`) |
+| Elf progress view | A function that polls the run's state, current task and preview state. Optional bonus: hold the polling loop on Netlify Server and stream progress over SSE, so the entry uses both Week 1 primitives | `netlify-functions`, `netlify-server` |
+| Plain-words tweaks | Follow-up sessions on the same run | Agent Runners API |
+| Build check | After each run, check the preview loads; if it fails, send an automatic fix request as a follow-up | `netlify-functions` |
+| Interview answers, photos, gift records, per-visitor caps | Netlify Blobs, Image CDN for photos | `netlify-blobs`, `netlify-image-cdn` |
+| Private link and unwrapping reveal | Edge Functions or Functions | `netlify-edge-functions`, `netlify-functions` |
+| Thank-you notes from the recipient (stretch) | Netlify Forms | `netlify-forms` |
+
+The API details above (upload URL, follow-up sessions, run fields) come from the December 3 research, not from a skill. Check each endpoint against the OpenAPI spec before writing code that calls it.
+
+## Guardrails
+
+- **Constrain the agent.** The template limits the agent to filling slots and one bounded component, so output stays consistent.
+- **Cap and queue.** Cap runs per visitor (for example one gift and two tweaks). When the team's concurrent run limit is hit, show "your elf is next in line" instead of an error.
+- **Sample gifts.** Keep two ready-made sample gifts so judges can unwrap one at once without starting a run.
+- **Protect the credits.** Credits are shared by every project on the team, Overnight included, and an empty balance takes every site offline. Set an AI Credit Usage Limit below the balance: it stops new agent runs but leaves the sites up, so the sample gifts still work.
+- **Public previews.** Gift previews must open without a login, with `noindex`. Recipients and judges never sign in to Netlify.
+- **Privacy.** Tell givers how interview answers and photos are used: only in that gift, with a one-tap takedown for the recipient. The rules forbid collecting personal data without saying how it's used.
+
+## Account state to fix before launch (checked December 3)
+
+- The team is on the **Free** plan: 1 active agent run at a time and 300 credits a month, and Netlify's docs warn one prompt can use most of that. The plan is to move to Personal (3 active runs, 1,000 credits, auto-recharge at 500 credits for $5). Pim decides and makes the change.
+- **Team login protects every deploy, production included.** Before the site is shared or submitted, production and the gift template's Deploy Previews must be public. Pim changes this; see the `netlify-access-control` skill.
+
+## Agent Runner rules for this repo
+
+- There are two kinds of runs. **Build runs** are ones Claude starts while developing (`netlify create`, `netlify agents:create`). **Gift runs** are ones the app starts for givers at runtime. Both cost credits, so ask Pim before starting either, including test runs, and say which agent and model you will use.
+- The "documented CLI surfaces only" rule below covers Claude's own work in this repo. The app's server code calling the public Agent Runners API is the product, so it is allowed. The app authenticates with a Netlify token stored only as a secret environment variable on `unwrap-pim`, which Pim sets. Never put it in the repo, client code or logs.
+- Measure first. Before building the interview, run the gift prompt on two or three models at low effort, read the credits from each run's detail view, and keep the cheapest model that passes the build check. Set the per-visitor cap from that number.
 - A run works from what is pushed to GitHub, not the local working tree. Push first, then start the run with `-b <branch>` if it should not start from `main`.
-- A run does not commit to the base branch. Its work lands on a new branch with a Deploy Preview. `agents:create` returns at once, so poll `netlify agents:show <id>` until the status is `done`, `error` or `cancelled`.
-- Keep the prompts you send to Agent Runners in `prompts/` so the submission can show how the site was built.
+- A run does not commit to the base branch. Its work lands on a new branch with a Deploy Preview. There are no callbacks, so poll (`netlify agents:show <id>` from the CLI, or the run endpoint from the app) until the status is `done`, `error` or `cancelled`.
+- Keep the prompts in `prompts/`: the build prompts sent to Agent Runners and the gift template prompt the app fills in, so the submission can show how Unwrap and each gift are built.
+
+## Week 1 schedule (Manila time)
+
+| Day | Work |
+|---|---|
+| Thu Dec 3 | Gift template site with fixed slots and one bounded component; measure the cost per run on 2 to 3 models |
+| Fri Dec 4 | Memory interview, photo upload, start a run, elf progress view |
+| Sat Dec 5 | Preview, plain-words tweaks, build check with automatic fix request, unwrapping reveal page |
+| Sun Dec 6 | Queue, per-visitor caps, usage limit, two sample gifts, empty and error states |
+| Mon Dec 7 | Polish, demo video, submission write-up |
+| Tue Dec 8 | Final production deploy before 3:59 PM, then no more production deploys |
+
+Submission needs: name and email, app name and one-line description, live site URL, Netlify team slug, theme (gifting), the primitive (Agent Runners) with a line on how the app uses it, and optionally the code link.
 
 ## Netlify AI development toolkit (use it, don't work from memory)
 
@@ -63,11 +112,12 @@ Rules:
 
 - Check the current skill or doc for any Netlify API, `netlify.toml` key, environment variable or CLI flag before writing it. Run `netlify <command> --help` before using a flag you have not used in this repo. Keep `"$schema" = "https://open-api.netlify.com/netlify.schema.json"` at the top of `netlify.toml` and check every change to the file against it.
 - If neither the skills nor the Netlify MCP tools are available in a session, say so before writing Netlify code instead of guessing. In a cloud session that means the claude.ai Netlify connector is off: Pim reconnects it at https://claude.ai/customize/connectors and starts a new thread. Locally, reinstall with `/plugin install netlify-skills@netlify-context-and-tools` and check with `/mcp` and `/plugin`.
-- Use only documented Netlify CLI surfaces: no `curl` to `api.netlify.com`, no raw `psql` against Netlify Database (use `netlify database connect --query "..."`), and `netlify api` only when Pim asks. When a documented command or deploy fails, report the exact error, the deploy log URL and the branch, then stop. Do not invent a workaround.
+- Use only documented Netlify CLI surfaces in your own work: no `curl` to `api.netlify.com`, no raw `psql` against Netlify Database (use `netlify database connect --query "..."`), and `netlify api` only when Pim asks. The app's own runtime calls to the Agent Runners API are the exception described above. When a documented command or deploy fails, report the exact error, the deploy log URL and the branch, then stop. Do not invent a workaround.
 - The Netlify CLI signs in with `netlify login` (opens a browser) or a `NETLIFY_AUTH_TOKEN` environment variable set in Pim's shell or in CI. Check with `netlify status`. Never ask for, print, or pass a token on the command line (no `--auth`), never read the CLI's `config.json`, and never print secret env values (`env:list --plain/--json`, `database status --show-credentials`). `.claude/settings.json` denies these.
 - The Netlify MCP server signs in per person with OAuth on first use, so `.mcp.json` holds only its URL and no secret. Claude Code asks once per machine to approve project MCP servers; approve `netlify`, then run `/mcp` and authenticate. If OAuth keeps failing, add a personal access token only in your local config with `claude mcp add` (local scope), never in this repo.
 - Link this folder with `netlify link`, or `netlify init --skip-agent-setup` for a new project. Plain `netlify init` also copies the skills into `.claude/skills/` and adds the MCP server again, which duplicates what the plugin already provides.
 - Draft deploys (`netlify deploy`) are fine for checks. Production deploys (`netlify deploy --prod`), env var changes, database resets or migrations, and anything that starts an Agent Runner run (`netlify create`, `netlify agents:create`) cost credits or change live state, so they need Pim's go-ahead.
 - Known quirks (December 2026): the docs page's skill table still says `netlify-db` and `netlify-cli-and-deploy`; the real skill names are `netlify-database` and `netlify-deploy`. The `netlify-agent-runner` skill lists `claude`, `codex`, `gemini` as agents, but CLI 27.22 accepts `claude`, `codex`, `antigravity`; trust `--help`. The old MCP URL `netlify-mcp.netlify.app` still works but new setups use `https://mcp.netlify.com/mcp`.
 - Inside a Netlify Agent Runner, Netlify applies its skills automatically and the agent works on a new branch with its own Deploy Preview and database branch. The plugin and MCP setup here only matter for local Claude Code.
+- Commit as Pim (`Pim <81425200+pimcabanlit@users.noreply.github.com>`), keeping the Claude co-author trailer; Pim chose this on December 3. On this plan Netlify blocks builds of private repos from commit authors who aren't verified team members ("Build blocked: Unrecognized Git contributor"), and the Free plan allows only one contributor. Pim's GitHub account `pimcabanlit` is linked under Team settings > Members > Git contributors (done December 3), so commits authored as Pim build; a commit authored as Claude gets no Deploy Preview.
 - Netlify needs Node 22.13 or later for the CLI; Netlify recommends Node 24 for agent setup. Keep `.netlify/` and `.env*` out of git.
