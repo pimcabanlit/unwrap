@@ -1,0 +1,129 @@
+# Requirements map
+
+Every Netlify Unwrapped rule and judging criterion that applies to Unwrap, against what is built.
+**Update a row when its status changes**, in the same PR as the change.
+
+Source: the Netlify Unwrapped Official Rules (last updated Dec 1, 2026) and the hackathon facts page,
+both in the project files, read on Dec 3, 2026. The rules are the authority; this is a working summary.
+Where the rules and the landing page differ, the rules apply (Official Rules, preamble).
+
+| Status | Meaning |
+| --- | --- |
+| **Not started** | Planned, no work yet |
+| **In progress** | Work started, not yet shown working on a Deploy Preview |
+| **Implemented** | Works on the live site (or, for submission items, done) |
+| **Not planned** | Deliberately out of scope |
+
+## Key dates
+
+The rules use Pacific Time; Manila is 16 hours ahead.
+
+| Milestone | Pacific | Manila |
+| --- | --- | --- |
+| Track 1 opens | Tue Dec 1, 12:00 AM | Tue Dec 1, 4:00 PM |
+| **Track 1 closes (last production deploy that counts)** | **Mon Dec 7, 11:59 PM** | **Tue Dec 8, 3:59 PM**. Target: submit Mon Dec 7 by 10:00 PM Manila |
+| Judging | Dec 15 to 17 | Dec 15 to 18 |
+| Winners announced (finale livestream) | Fri Dec 18 | Dec 18 or 19, by the livestream's time |
+| App must stay public, working and free until | Thu Dec 31 | Fri Jan 1, 2027 |
+| Prize credits must be redeemed by | Jan 31, 2027 | |
+
+## What to build (rules, section 3)
+
+| Requirement | Status | How Unwrap meets it | Phase |
+| --- | --- | --- | --- |
+| New, created on or after Dec 1, 2026 | Implemented | Repo `pimcabanlit/unwrap` and project `unwrap-pim` created Dec 3; the commit history shows it | — |
+| Fits the track's theme (Gifting or holiday games) | In progress | A gift made for one person, opened with an unwrapping animation, often as a small holiday game ([concept.md](concept.md)) | — |
+| A featured primitive powers a core feature, not just appears in the code | Not started | Every gift is a Netlify Agent Runner run on the template site, started by the app through the Agent Runners API; tweaks are follow-up sessions ([architecture.md](architecture.md)) | 2, 3 |
+| Deployed on Netlify | In progress | `unwrap-pim` deploys from `main`; the template site is Phase 1, task 3 | 1 |
+| Publicly accessible through Dec 31 | Not started | Team login is on for every project today. Production of both projects and the template's previews are made public in Phase 5, task 2 ([netlify-setup.md](netlify-setup.md)) | 5 |
+| Free to use, nothing for judges to pay for or install | In progress | No sign-in, no payment; caps instead of a paywall. Sample gifts need no run | 4 |
+| Test credentials if a login is needed | Not planned | No login | — |
+| Follows Netlify's Terms of Use | In progress | Documented API surfaces only; one Netlify account | — |
+| On a credit-based plan | Implemented | The team is on the credit-based Free plan (checked Dec 3). Moving to Personal is Pim's open decision; it is never required by the rules | — |
+| A credit pause doesn't disqualify; the last production deploy before the deadline is judged | — | Noted. The AI Credit Usage Limit is meant to stop runs before a pause, so the samples stay up | 4 |
+| Starter kits and AI tools allowed; the app is substantially Pim's own work | Implemented | Pim came up with the idea and design and directs and reviews the build; Claude Code writes code under review | — |
+| No harmful, offensive, adult or misleading content | Not started | A content check on the answers and tweaks before a run; the agent edits a fixed template; private links; one-tap takedown | 2, 3 |
+| Doesn't collect personal data without saying how it's used | Not started | A plain notice before the interview: what is stored, that an AI agent builds the gift, how long it is kept, how to delete it | 2 |
+| No one else's trademarks, characters, music or content without permission | In progress | REVIEW.md rule 10 reports any; the gift prompt forbids them; songs appear as titles only; samples are fictional | 4 |
+| No malware, nothing unlawful | In progress | The template's content security policy blocks outside scripts and network calls from the agent's game | 1 |
+
+## Who can enter (sections 2 and 5)
+
+| Requirement | Status | Note |
+| --- | --- | --- |
+| 18 or older, eligible country, not a Netlify employee or judge's family | Implemented | Pim enters solo from the Philippines, which is not on the excluded list |
+| One Netlify account per person | Implemented | Team `ephraim-cabanlit`, used for both weeks |
+| One app per theme; each a separate, substantially different project | Implemented | Unwrap is the Week 1 Gifting entry. Overnight (Week 2) is a separate project with no shared code, environment variables or Netlify project |
+
+## Submission (section 4 and the facts page)
+
+| Field | Status | Value or plan |
+| --- | --- | --- |
+| Live site URL | Not started | `https://unwrap-pim.netlify.app`, public |
+| Track and theme | Not started | Track 1, Gifting |
+| Featured primitive, with a line on how it's used | Not started | Netlify Agent Runners: "Every gift is an Agent Runner run that writes a small game about the recipient while the giver watches; tweaks are follow-up sessions." |
+| Netlify team slug | Not started | `ephraim-cabanlit` |
+| Name and email; teammates | Not started | Pim, solo |
+| App name and one-line description | Not started | Unwrap: "A gift that was built just for them: a short memory interview becomes a one-of-a-kind mini-game, made live by a Netlify Agent Runner." |
+| Code link (optional) | Not started | This repo, or shared within 5 business days if Netlify asks |
+| Entry in English | In progress | App, docs and submission in English |
+| Submitted at netlify.com/unwrapped/submit | Not started | Phase 5, task 4 |
+
+## Deadlines and changes (section 6)
+
+| Rule | Status | How Unwrap follows it |
+| --- | --- | --- |
+| Judged as of the last production deploy before the deadline | Not started | Final production deploy of both projects in Phase 5, task 3, before Tue Dec 8, 3:59 PM Manila |
+| No production deploys after the deadline until winners are announced | Not started | Neither project deploys to production from the deadline until Dec 18. Agent runs make Deploy Previews, not production deploys, so gifts keep working; caps and settings are fixed before the deadline |
+
+## Judging (section 7)
+
+**Stage one (pass or fail):** fits the theme, meaningfully uses a featured primitive, follows the rules.
+
+| Criterion | Status | How Unwrap passes it |
+| --- | --- | --- |
+| Fits the theme | In progress | A gift, with a reveal, for a holiday |
+| Meaningfully uses a featured primitive | Not started | Agent Runners is the product: no run, no gift. The elf shows the run's own current task |
+| Follows the rules | In progress | The rows above |
+
+**Stage two (equally weighted; ties broken by creativity, then use of the primitive, then polish):**
+
+| Criterion | What the rules ask | Status | How Unwrap answers it |
+| --- | --- | --- | --- |
+| Creativity | How original and delightful the idea and its execution are, and how well it fits the theme | In progress | The gift is software: a game written for one person, from a memory interview, with an unwrapping reveal. The judge's walkthrough opens on a sample gift ([build-plan.md](build-plan.md)) |
+| Use of the Netlify primitive | How meaningfully and effectively the app uses the featured primitive | Not started | Runs started by the app through the API, not by a developer; follow-up sessions for tweaks; a build check on the diff and preview; questions skipped automatically; credits measured per session; Netlify Server as a stretch for both primitives |
+| Polish | Design, usability, and how reliably it works | Not started | The template keeps every gift looking finished; empty, loading and error states; mobile first; the queue and the resting message instead of errors; sample gifts that always work |
+
+## Prizes
+
+Grand prizes ($3,000, $1,500, $1,000) are picked from both tracks, then each track's top three. Each
+person can win only one prize. There are no separate bonus prizes to enter.
+
+## Beyond the brief
+
+Things the judges did not ask for, built because they make a gift safe to send:
+
+| Item | Status | Where |
+| --- | --- | --- |
+| The agent edits two files only, enforced by a build check on the diff | Not started | [architecture.md](architecture.md), The build check |
+| A content security policy the agent can't edit, so a gift can't load outside code or send data out | Not started | [architecture.md](architecture.md), The template's fence |
+| Photos never sent to the agent or put in a deploy | Not started | [architecture.md](architecture.md), Privacy and takedown |
+| Unguessable private links, stored only as hashes | Not started | [data-dictionary.md](data-dictionary.md), Conventions |
+| One-tap takedown that deletes photos and answers and hides the preview | Not started | [architecture.md](architecture.md), Privacy and takedown |
+| Caps, a queue and a credit guard, so the site stays up for everyone | Not started | [architecture.md](architecture.md), Caps and the queue |
+| Credits measured per gift and shown in the cost plan | Not started | [netlify-setup.md](netlify-setup.md), Observed cost |
+
+## Gaps to close
+
+In order of risk to the submission:
+
+1. **Credits and the run limit.** The Free plan has 300 credits a month and 1 active run, and one run may
+   use most of the credits. Pim's plan decision and the AI Credit Usage Limit come before any spike run;
+   spike 1 sets the caps.
+2. **Public access.** Team login protects every deploy today. Production and the template's previews
+   must open logged out, with `noindex` on gifts, before launch (Phase 5, task 2).
+3. **The core loop is unbuilt.** Nothing judges can see exists yet. Phase 2 is the critical path; the
+   stretch goals wait until a gift works end to end.
+4. **Takedown on a Deploy Preview.** Spike 7 must show that a gift's preview can be made to stop serving.
+   If not, the template hides a taken-down gift itself, and the privacy notice says the preview link
+   may still load an empty page.

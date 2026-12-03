@@ -1,0 +1,163 @@
+# Netlify setup
+
+The log of Unwrap's Netlify setup: what exists, how to set it up again, what was checked, what went wrong
+and how it was fixed, and what is still to do. **No secrets here:** tokens are named, never shown, and
+real values live only in Netlify environment variables marked secret, or in Pim's own shell.
+
+New to Netlify? Terms used throughout:
+
+- **A team** is the account that owns projects, members and the credit balance. Unwrap's is
+  `ephraim-cabanlit`.
+- **A project** (also called a site) is one deployable website with its own URL, settings, environment
+  variables and Blobs stores.
+- **A deploy** is one atomic snapshot of a project. The **production** deploy is what the main URL serves;
+  a **Deploy Preview** is a deploy for a pull request or an agent run, at its own URL.
+- **An agent run** is a Netlify Agent Runner job on a project. It has one or more **sessions** (the first
+  prompt, then follow-ups), and each session that changes files makes a Deploy Preview.
+- **Credits** pay for agent runs and other usage. One balance serves every project on the team.
+
+## Current state (Dec 3)
+
+| Item | Value |
+| --- | --- |
+| Team | `ephraim-cabanlit`, created Dec 3. Pim is the only member and the Owner. Plan: **Free**, credit-based (300 credits a month, 1 active agent run) |
+| App project | `unwrap-pim`, https://unwrap-pim.netlify.app, admin at https://app.netlify.com/projects/unwrap-pim. Linked to `pimcabanlit/unwrap` (private) through the Netlify GitHub App; production from `main`, a Deploy Preview for every PR. No build settings, functions or redirects yet; `netlify.toml` holds only the `$schema` line. Last production deploy: PR #3's merge, Dec 3, ready |
+| Regions | Functions `cmh` (US East), site-wide Blobs `us-east-2`, both Netlify's defaults (from the Dec 3 production deploy) |
+| Gift template project | Not created yet (Phase 1, task 3). Planned source: this repo's `template/` folder, deployed with the CLI, no Git (open decision in [build-plan.md](build-plan.md)) |
+| Other projects on the team | `overnight-pim` (Pim's Week 2 entry). It shares the team's credits and run limit but nothing else: no code, environment variables or project |
+| Access control | **Team login on all projects**, production included. Nothing is public yet |
+| Git contributors | Pim's GitHub account `pimcabanlit` is linked under Team settings > Members > Git contributors (Dec 3), so commits authored as Pim build |
+| Environment variables | None set for Unwrap yet. The token and settings in [data-dictionary.md](data-dictionary.md), Settings, are set by Pim when Phase 1 and Phase 2 need them |
+| AI Credit Usage Limit | Not set yet (open decision) |
+| Forms | Not enabled |
+| Claude Code toolkit | `.claude/settings.json` enables `netlify-skills@netlify-context-and-tools`; `.mcp.json` adds `https://mcp.netlify.com/mcp`. Cloud sessions use the claude.ai Netlify connector instead (README) |
+
+## Network access (cloud sessions)
+
+Claude Code cloud sessions reach the web through the environment's network policy. What Unwrap's work
+needed on Dec 3:
+
+- `docs.netlify.com` for the docs as Markdown (append `.md` to a page's URL), and
+  `raw.githubusercontent.com` for Netlify's OpenAPI spec (`netlify/open-api`, `swagger.yml`).
+- `mcp.netlify.com` is reached by the claude.ai connector, not by the session.
+- Claude's own work never calls `api.netlify.com` (CLAUDE.md). Only the app's functions do, at runtime.
+
+The Netlify CLI is not installed in cloud sessions; install it with `npm install -g netlify-cli` when a
+task needs it, and sign it in only on Pim's own machine.
+
+## Set it up again
+
+### 1. Netlify account and team
+
+A Netlify account and a team on a **credit-based plan** (the rules require one; Free qualifies). Personal
+adds 3 active agent runs and 1,000 credits, with auto recharge. Only Pim changes the plan.
+
+### 2. Netlify CLI
+
+Node 22.13 or later (Netlify recommends Node 24 for agent setup), then `npm install -g netlify-cli`, then
+`netlify login` in Pim's own terminal. Check with `netlify status`. Never pass a token on the command line
+(`--auth`) and never read the CLI's `config.json`.
+
+### 3. Claude Code and the Netlify toolkit
+
+Locally: open Claude Code in the repo, accept the Netlify marketplace and plugin, approve the `netlify`
+MCP server, then `/mcp` and sign in. In the cloud: connect Netlify once at
+https://claude.ai/customize/connectors and start a new thread. Details in the README.
+
+### 4. The app project (done Dec 3)
+
+1. Create `unwrap-pim` on the team and connect it to `pimcabanlit/unwrap` through the **Netlify GitHub
+   App** (install it on the repo when Netlify asks).
+2. Link Pim's GitHub account under Team settings > Members > **Git contributors**. On this plan Netlify
+   builds private-repo commits only from linked contributors, so commits are authored as Pim (CLAUDE.md).
+3. Locally, `netlify link` in the repo. `.netlify/` is already in `.gitignore`.
+
+### 5. The gift template project (Phase 1, task 3)
+
+Each step that creates a project or deploys to production needs Pim's go-ahead.
+
+1. Create the project on the team. Check the current command with `netlify --help` first; the
+   `netlify-deploy` skill covers creating and deploying.
+2. Deploy `template/` to production from the CLI (`netlify deploy --prod`, run with `--help` first to
+   confirm the flags for the folder and the project). The template has no build step.
+3. Check **Automatic Deletion** (Project configuration > Developer settings): deploys are deleted after
+   30 days on Free and 90 on paid plans. It bounds how long a gift's preview lives.
+4. Note the project's site ID and the production deploy's ID for the settings below.
+5. Make production and Deploy Previews public before launch (step 7). Agent runs on it need AI features
+   on, which they are by default on credit-based plans.
+
+### 6. Settings and the token (Phase 1, task 4, and Phase 2)
+
+Pim sets each variable on `unwrap-pim` with the **Functions** scope, in the Netlify UI or with
+`netlify env:set`, and marks the token and the HMAC key **Contains secret values**. Secret values are
+write-only, must name their deploy contexts and scopes, and Netlify's secret scanning fails a build that
+contains one. The list is in [data-dictionary.md](data-dictionary.md), Settings.
+
+- The token is a Netlify personal access token from Pim's user settings, with an expiry after Dec 31.
+  Set it for the **production** context; set it for Deploy Previews only while testing runs on a PR.
+- Values are fixed per deploy: redeploy after a change.
+- Rotate the token after Dec 31, or at once if it may have leaked.
+
+### 7. Before launch (Phase 5)
+
+1. **Credits:** set the AI Credit Usage Limit below the balance (Netlify docs: Manage AI features). It
+   stops new agent runs, not the sites.
+2. **Access:** turn off team login for production of both projects and for the template's Deploy
+   Previews, using the `netlify-access-control` skill. Check that a gift preview opens logged out and
+   sends `X-Robots-Tag: noindex`.
+3. **Final production deploy** of both projects, with Pim's go-ahead, before Tue Dec 8, 3:59 PM Manila.
+   Then none until Dec 18.
+
+## Verified
+
+| Date | What | How |
+| --- | --- | --- |
+| Dec 3 | Team plan, members and access control | Netlify MCP team and project readers |
+| Dec 3 | `unwrap-pim` builds Deploy Previews and production from `main` after the contributor fix | PR #1's preview built after the fix (`deploy-preview-1--unwrap-pim.netlify.app`); PR #3's merge deployed to production (ready, 6 seconds) |
+| Dec 3 | The Agent Runners operations, fields and error codes the app uses | Netlify's OpenAPI spec, `swagger.yml`, read Dec 3 ([architecture.md](architecture.md) lists them) |
+| Dec 3 | Run limits and credits per plan; the AI Credit Usage Limit; 180 credits per $1 | Netlify docs: Make changes with Agent Runners, Manage AI features, Pricing for AI features |
+| Dec 3 | Blobs consistency, limits and the shared site-wide stores; Image CDN; Functions limits; caching and purge | `get-netlify-coding-context` for `netlify-blobs`, `netlify-image-cdn` (with `references/user-uploads.md`), `netlify-functions`, `netlify-caching`, `netlify-deploy` |
+| Dec 3 | API rate limit (500 requests a minute); function `rateLimit` windows (at most 180 seconds); Secrets Controller | Netlify docs: Get started with the API, Rate limiting, Secrets Controller |
+
+## Spikes
+
+Phase 1, task 4 asks seven questions (cost per run, starting point, questions, from a function, photos,
+previews, takedown). Their answers go in the Spike log in [build-plan.md](build-plan.md), and anything
+they change about the setup goes here.
+
+## Lessons learned
+
+| # | Symptom | Cause | Fix |
+| --- | --- | --- | --- |
+| 1 | PR #1's Deploy Preview failed: "Build blocked: Unrecognized Git contributor. This plan allows only verified account members to push to private repos." | The commit was authored by Claude. On this plan Netlify builds private-repo commits only from verified team members, and Free allows one contributor | Commits are authored as Pim with the Claude co-author trailer (Pim's choice, Dec 3) |
+| 2 | Still blocked after the commit was re-authored as Pim | Pim's GitHub account wasn't linked to the Netlify team, and the Netlify GitHub App wasn't installed on the repo | Pim installed the Netlify GitHub App and linked `pimcabanlit` under Git contributors, then retried the preview. Don't use "Trigger deploy" or "Publish deploy" to work around a block |
+| 3 | `/security-review` failed in a cloud session: no `origin/HEAD` | A fresh cloud clone has no remote default branch ref | `git remote set-head origin main`, then run it again |
+| 4 | The Netlify docs' skill table names `netlify-db` and `netlify-cli-and-deploy` | Out of date (Dec 2026) | The real skill names are `netlify-database` and `netlify-deploy` |
+| 5 | The `netlify-agent-runner` skill lists `claude`, `codex`, `gemini` as agents | The skill lags the CLI | CLI 27.22 accepts `claude`, `codex`, `antigravity`; trust `--help` |
+| 6 | Netlify's user-upload example serves images with `Cache-Control: immutable` | Fine for public images, wrong for a gift that can be taken down | Photos are served by a function that checks the gift is live; spike 5 measures how long a transformed photo stays cached |
+| 7 | Blobs looked like the place for the caps | Netlify's guidance: last write wins, no counters or read-modify-write on a key | Caps are create-only claim keys (`onlyIfNew`), one key per use ([architecture.md](architecture.md)) |
+
+## Observed cost
+
+Filled in from spike 1 and then from real gifts. Credits are each session's `usage.total_credits_cost`.
+
+| Date | Run | Agent and model | Effort | Credits | Minutes to `done` | Build check |
+| --- | --- | --- | --- | --- | --- | --- |
+| | | | | | | |
+
+## Follow-ups
+
+In the order they block work:
+
+1. **Plan and credits (Pim):** Free or Personal, and the AI Credit Usage Limit. Needed before any spike
+   run.
+2. **Go-ahead for the spike runs (Pim),** with the agents and models named.
+3. **Create the template project** and deploy it (Pim's go-ahead), then set `TEMPLATE_SITE_ID` and
+   `TEMPLATE_DEPLOY_ID`.
+4. **The token and the HMAC key (Pim),** as secret Functions variables on `unwrap-pim`.
+5. **Claude Code Review:** add the repo in claude.ai so pull requests get the reviewer that reads
+   `REVIEW.md`. Branch protection on `main` needs GitHub Pro for a private repo, so for now merging after
+   review is a habit, not a rule GitHub enforces.
+6. **Make it public** before launch (Phase 5, task 2).
+7. **After Dec 31:** rotate or delete the token, and decide when to delete the gifts (the privacy notice
+   says when).

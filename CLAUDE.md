@@ -4,15 +4,20 @@ Netlify Unwrapped hackathon, Week 1 (gifting and games). Due Tuesday, December 8
 
 The concept comes from Pim's use-case recommendation of December 3. Unwrap is the bold pick: highest ceiling on creativity and primitive use, weakest on real pain, and its polish depends on slow, credit-billed runs behaving. The guardrails below exist to contain that risk.
 
-## The concept: the gift is software
+## Key documents (read before changing behaviour)
 
-An Agent Runner builds a one-of-a-kind microsite or mini-game about the recipient while the giver watches.
+The docs in `docs/` are the source of truth, and code follows them. If code and a doc disagree, raise it, and update the doc in the same PR once agreed.
 
-1. **Interview.** The giver answers a short memory interview: inside jokes, places, a song title, up to three photos.
-2. **Build.** The app fills a prompt for a constrained gift template and starts an Agent Runner run on the gift template site through the Agent Runners API. Photos stay in Unwrap's Blobs; the gift loads them by its ID, so the agent never handles them.
-3. **Watch.** While the run works, the page shows the agent's current task as an elf at work.
-4. **Tweak.** The giver opens the run's Deploy Preview and asks for changes in plain words, sent as follow-up sessions on the same run.
-5. **Send.** The giver sends a private link that opens with an unwrapping animation.
+- `docs/concept.md`: the problem, what Unwrap does, the principles, the parts, positioning.
+- `docs/build-plan.md`: decisions made and still open, phases with a "Done when" test for each task, stretch goals, risks, the judge's walkthrough, the submission checklist and the spike log.
+- `docs/architecture.md`: how one gift flows, the Agent Runners module (operations, states, errors), caps and the queue, the build check, the template's fence, privacy and takedown, controls, deployment, the cost plan.
+- `docs/data-dictionary.md`: the data contract. Every Blobs store and key, the gift record and its states, the interview's limits, the settings, and the template's two editable files (`gift/content.json` slots and the `gift/game.js` API). A change to a key, field, limit or slot updates it in the same PR.
+- `docs/netlify-setup.md`: the Netlify setup as it is, how to set it up again, what was verified, lessons learned, observed cost, follow-ups. No secrets.
+- `docs/requirements-map.md`: every Netlify Unwrapped rule and judging criterion against what is built. Update a row when its status changes.
+
+## The concept in brief
+
+The gift is software: an Agent Runner builds a one-of-a-kind microsite or mini-game about the recipient while the giver watches. The giver answers a short memory interview, the app's server code starts a run on the gift template site through the Agent Runners API, the page shows the agent's current task as an elf at work, the giver tweaks the result in plain words (follow-up sessions), and sends a private link that opens with an unwrapping animation. Photos stay in Unwrap's Blobs; the gift loads them by its ID, so the agent never handles them. The full version is `docs/concept.md`.
 
 Demo moment: the giver types "she always burns the bibingka" and a few minutes later opens a tiny game where lola rescues bibingka from the oven, with her photo on the title screen.
 
@@ -21,9 +26,9 @@ Demo moment: the giver types "she always burns the bibingka" and a few minutes l
 | Project | What it is | Status |
 |---|---|---|
 | `unwrap-pim` (https://unwrap-pim.netlify.app, admin at https://app.netlify.com/projects/unwrap-pim) | The Unwrap app: interview, run control, elf view, reveal page. Deploys from `main` of this repo and builds Deploy Previews for pull requests | Exists, no app code yet |
-| Gift template site | Its own repo and Netlify project. The agent edits it: fixed slots plus one bounded custom component. Every gift is one agent run, so it lives on that run's Deploy Preview URL (the API can't publish a run to production) | Not created yet |
+| Gift template site | A separate Netlify project, with its source in this repo's `template/` folder, deployed with the CLI and no Git unless spike 2 says otherwise. The agent may edit only `gift/content.json` and `gift/game.js`. Every gift is one agent run, so it lives on that run's Deploy Preview URL (the API can't publish a run to production) | Not created yet |
 
-Both sit on Pim's team `ephraim-cabanlit`. Use `--project <name>` with `netlify agents:*` when a folder is not linked.
+Both sit on Pim's team `ephraim-cabanlit`. Use `--project <name>` with `netlify agents:*` when a folder is not linked. Their current state and how to set them up again are in `docs/netlify-setup.md`.
 
 ## What powers each part
 
@@ -32,12 +37,12 @@ Both sit on Pim's team `ephraim-cabanlit`. Use `--project <name>` with `netlify 
 | Building each gift (the core feature) | Agent Runners, started by the app's server code through the Agent Runners API on the gift template site | `netlify-agent-runner` covers the CLI only; for the API use the Agent Runners docs and Netlify's OpenAPI spec (`swagger.yml` in `netlify/open-api`) |
 | Elf progress view | A function that polls the run's state, current task and preview state. Optional bonus: hold the polling loop on Netlify Server and stream progress over SSE, so the entry uses both Week 1 primitives | `netlify-functions`, `netlify-server` |
 | Plain-words tweaks | Follow-up sessions on the same run | Agent Runners API |
-| Build check | After each run, check the preview loads; if it fails, send an automatic fix request as a follow-up | `netlify-functions` |
+| Build check | After each session, check the diff touches only the two editable files, the preview loads and `content.json` fills every slot; if not, send one automatic fix request as a follow-up | `netlify-functions` |
 | Interview answers, photos, gift records, per-visitor caps | Netlify Blobs, Image CDN for photos | `netlify-blobs`, `netlify-image-cdn` |
 | Private link and unwrapping reveal | Edge Functions or Functions | `netlify-edge-functions`, `netlify-functions` |
 | Thank-you notes from the recipient (stretch) | Netlify Forms | `netlify-forms` |
 
-The API details come from Netlify's OpenAPI spec (checked December 3; the endpoints and fields the app uses are listed in `docs/build-plan.md`), not from a skill. The spec marks the upload URL endpoint internal, so don't depend on it. Check each endpoint against the spec again before writing code that calls it.
+The API details come from Netlify's OpenAPI spec (checked December 3; the operations, fields and error codes the app uses are listed in `docs/architecture.md`), not from a skill. The spec marks the upload URL endpoint internal, so don't depend on it. Check each endpoint against the spec again before writing code that calls it.
 
 ## Guardrails
 
@@ -50,17 +55,16 @@ The API details come from Netlify's OpenAPI spec (checked December 3; the endpoi
 
 ## Account state to fix before launch (checked December 3)
 
-- The team is on the **Free** plan: 1 active agent run at a time and 300 credits a month, and Netlify's docs warn one prompt can use most of that. The plan is to move to Personal (3 active runs, 1,000 credits, auto-recharge at 500 credits for $5). Pim decides and makes the change.
-- **Team login protects every deploy, production included.** Before the site is shared or submitted, production and the gift template's Deploy Previews must be public. Pim changes this; see the `netlify-access-control` skill.
+The team is on the **Free** plan (1 active agent run, 300 credits a month), and **team login protects every deploy**, production included. Pim decides the plan and makes the deploys public before launch. Both are tracked, with the rest of the setup, in `docs/netlify-setup.md` (Current state and Follow-ups).
 
 ## Agent Runner rules for this repo
 
 - There are two kinds of runs. **Build runs** are ones Claude starts while developing (`netlify create`, `netlify agents:create`). **Gift runs** are ones the app starts for givers at runtime. Both cost credits, so ask Pim before starting either, including test runs, and say which agent and model you will use.
 - The "documented CLI surfaces only" rule below covers Claude's own work in this repo. The app's server code calling the public Agent Runners API is the product, so it is allowed. The app authenticates with a Netlify token stored only as a secret environment variable on `unwrap-pim`, which Pim sets. Never put it in the repo, client code or logs.
 - Measure first. Before building the interview, run the gift prompt on two or three models at low effort, read the credits from each run's detail view, and keep the cheapest model that passes the build check. Set the per-visitor cap from that number.
-- A run works from what is pushed to GitHub, not the local working tree. Push first, then start the run with `-b <branch>` if it should not start from `main`.
-- A run does not commit to the base branch. Its work lands on a new branch with a Deploy Preview. There are no callbacks, so poll (`netlify agents:show <id>` from the CLI, or the run endpoint from the app) until the status is `done`, `error` or `cancelled`.
-- Every Agent Runners API call goes through one server-side module, so caps, back-off, error handling and the token live in one place. Never call `api.netlify.com` from anywhere else, and never from the browser.
+- On a project connected to Git, a run works from what is pushed to GitHub, not the local working tree. Push first, then start the run with `-b <branch>` if it should not start from `main`. A project deployed without Git starts runs from a deploy (`deploy_id`).
+- A run never changes production. Its work gets a Deploy Preview (and, on a Git-connected project, a new branch). There are no callbacks, so poll (`netlify agents:show <id>` from the CLI, or the run endpoint from the app) until the status is `done`, `error` or `cancelled`.
+- Every Agent Runners API call, and the deploy deletion a takedown needs, goes through one server-side module, so caps, back-off, error handling and the token live in one place. Never call `api.netlify.com` from anywhere else, and never from the browser.
 - Keep the prompts in `prompts/`: the build prompts sent to Agent Runners and the gift template prompt the app fills in, so the submission can show how Unwrap and each gift are built.
 
 ## Order of work

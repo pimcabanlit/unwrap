@@ -11,13 +11,17 @@ the risks and their fallbacks, the judge's walkthrough and the submission checkl
   before the deadline. After it, **no production deploys** on either Netlify project until Dec 18, and the
   app stays **public, working and free through Dec 31**.
 - **Where it stands (Dec 3):** the repo has the Claude Code and Netlify setup and the plan in `CLAUDE.md`
-  (PR #1). `unwrap-pim` exists with no app code and builds Deploy Previews again, since Pim linked the
-  GitHub account under Git contributors. The team is on the Free plan with team login on every deploy. The
+  (PR #1), this plan (PR #2), `REVIEW.md` and the PR template (PR #3), and the design docs listed below.
+  `unwrap-pim` exists with no app code and builds Deploy Previews again, since Pim linked the GitHub
+  account under Git contributors. The team is on the Free plan with team login on every deploy. The
   gift template site does not exist yet, and no agent run has been started.
 
-What Unwrap does, the two Netlify projects, which primitive powers each part, the guardrails and the
-Agent Runner rules are in [CLAUDE.md](../CLAUDE.md). The idea and why it was picked are in Pim's use-case
-recommendation of Dec 3. This plan is the order of work. Update a task's status in the same PR that
+What Unwrap is and why is in [concept.md](concept.md); how it fits together, the Agent Runners module,
+caps, the build check and the cost plan in [architecture.md](architecture.md); the data contract and the
+template's two editable files in [data-dictionary.md](data-dictionary.md); the Netlify setup in
+[netlify-setup.md](netlify-setup.md); every hackathon rule against its status in
+[requirements-map.md](requirements-map.md). The guardrails and the Agent Runner rules are in
+[CLAUDE.md](../CLAUDE.md). This plan is the order of work. Update a task's status in the same PR that
 finishes it.
 
 ## Decisions already made
@@ -54,8 +58,13 @@ environment variable or deploys to production waits for Pim's go-ahead (see `CLA
 
 ### Phase 1: Foundations and the cost spike (Thu Dec 3)
 
-1. **Docs and decisions.** This plan, reviewed and merged, with `CLAUDE.md` pointing to it.
-   Done when: the PR is merged and `CLAUDE.md` lists this file as the order of work.
+**Status (Dec 3):** task 1 is done (PRs #2, #3 and #4). Tasks 2 to 4 are not started; the spike runs wait
+for the plan decision and Pim's go-ahead.
+
+1. **Docs and decisions.** This plan, `REVIEW.md` and the PR template, and the design docs (concept,
+   architecture, data dictionary, Netlify setup, requirements map), reviewed and merged, with `CLAUDE.md`
+   pointing to them.
+   Done when: the PRs are merged and `CLAUDE.md` lists the docs as the source of truth.
 2. **Gift template site.** A static site with fixed slots and one bounded component. The agent may edit
    only `gift/content.json` (the recipient's name, a title, a message, captions, a song title, colours)
    and `gift/game.js` (one small game or animation, drawn in a given element, with a given API for
@@ -72,7 +81,7 @@ environment variable or deploys to production waits for Pim's go-ahead (see `CLA
    made one.
 4. **Spikes.** Answer each question in the Spike log at the end of this file, with what was run. Runs
    need Pim's go-ahead and the plan decision. Spikes 1 to 3 use the CLI (`netlify agents:create
-   --project <template>`); spike 4 needs the token Pim sets.
+   --project <template>`); spikes 4 and 7 run from a function with the token Pim sets.
    1. **Cost per run.** The gift prompt (`prompts/gift.md`) on 2 or 3 agent and model pairs at low
       effort, on the template. Record each session's `usage.total_credits_cost`, the time to `done`,
       and whether the preview passes the build check's rules (Phase 3, task 2), checked by hand.
@@ -84,8 +93,13 @@ environment variable or deploys to production waits for Pim's go-ahead (see `CLA
       `POST /sites/{site_id}/agent_runners` and the secret token, and which error comes back when the
       team's run limit is reached (`429 concurrency_limit_reached`)?
    5. **Photos.** Confirm the template can load photos from Unwrap's Blobs through the Image CDN, cross
-      origin. Don't depend on the upload URL endpoint: the OpenAPI spec marks it internal.
-   6. **Previews.** Does a run's preview open logged out, and does it send a `noindex` header?
+      origin, and that a transformed photo carries no location data. Don't depend on the upload URL
+      endpoint: the OpenAPI spec marks it internal.
+   6. **Previews.** Does a run's preview open logged out, does it send a `noindex` header, and what form
+      do its URLs take (`agent-<runID>--<site>` and the session deploy's permalink)?
+   7. **Takedown.** After archiving a run and deleting its session deploys (`deleteDeploy`), do the
+      preview URLs stop serving the gift? Does a photo's Image CDN URL stop serving once its blob is
+      deleted, and how long does a cached copy last?
    Done when: every question has an answer and a date in the Spike log, and the agent and model are
    chosen.
 
@@ -94,10 +108,11 @@ environment variable or deploys to production waits for Pim's go-ahead (see `CLA
 1. **App skeleton.** The stack above on `unwrap-pim`: a home page, the interview, a "making" page and the
    reveal page, a Blobs store for gifts, and Deploy Previews on every PR.
    Done when: a PR's Deploy Preview shows each page with placeholder content.
-2. **Memory interview.** Five or six short questions (who they are to you, an inside joke, a place, a song
-   title, what the gift should feel like) and up to three photos, saved to Blobs. A plain notice says what
-   is stored, that the answers go to an AI agent to build the gift, and how to delete it. Photos are
-   resized through the Image CDN.
+2. **Memory interview.** Short questions (their name and who they are to you, an inside joke, a place, a
+   song title, what the gift should feel like, a closing message; the fields and caps are in
+   [data-dictionary.md](data-dictionary.md)) and up to three photos, saved to Blobs. A plain notice says
+   what is stored, that the answers go to an AI agent to build the gift, and how to delete it. Photos are
+   resized in the browser before upload and served through the Image CDN.
    Done when: a filled interview saves a draft, the review step shows it back, and a photo over the size
    cap or of the wrong type is refused with a readable message.
 3. **Start a run.** A server function fills `prompts/gift.md` from the answers and the gift's ID, starts a
@@ -121,8 +136,8 @@ environment variable or deploys to production waits for Pim's go-ahead (see `CLA
    Done when: a deliberately broken gift gets one fix request and either passes or shows "the elf needs a
    hand" with a retry, and a diff that touches another file fails the check.
 3. **The reveal.** A private link (`/g/{token}`, an unguessable token) opens an unwrapping animation, then
-   the gift. The recipient can take it down in one tap, which deletes the photos and hides the gift. The
-   page is `noindex`.
+   the gift. The recipient can take it down in one tap, which deletes the photos and answers and hides
+   the gift (spike 7 decides whether its preview deploys can be deleted too). The page is `noindex`.
    Done when: on a phone, logged out, the link plays the animation and opens the gift, and after a
    takedown the link, the gift's preview URL and the photo URLs all show a plain "this gift was taken
    down".
@@ -184,7 +199,8 @@ Only after the core loop works end to end, in this order:
 | The broad Netlify token leaks | Stored only as a secret environment variable on `unwrap-pim`, used only in functions, never logged or sent to the browser; rotate it after Dec 31 |
 | Someone uses the interview to make a hurtful or explicit gift | Gifts are private links; a takedown in one tap; a short content check on the answers before a run (a word list, or AI Gateway as a support feature) |
 | Personal data in the interview and photos | A plain notice before saving; photos stay in Unwrap's Blobs, not in the deploy; takedown deletes them; nothing is shared or sold |
-| Preview URLs are reachable by anyone who has them | Unguessable run URLs, `noindex`, and the gift's content hidden after a takedown |
+| Preview URLs are reachable by anyone who has them | Hard-to-guess run URLs, `noindex`, the URL shown only inside the reveal page, and the gift's content hidden after a takedown (spike 7) |
+| Netlify deletes deploys after 30 days on Free (90 on paid plans), so a gift's preview disappears | The retention promise in the privacy notice is no longer than the template's deletion setting; the gift's page says when it expires |
 | One builder, five days | Feature freeze on Dec 6; submit on Dec 7; stretch goals stay off the critical path |
 
 ## Judge's walkthrough
@@ -196,7 +212,7 @@ This is the path the home page leads a judge through.
 | --- | --- | --- |
 | 0:00–0:15 | The home page: "Give a gift that was built just for them." A sample gift to unwrap and a "Make one" button | The idea in one line |
 | 0:15–0:40 | They unwrap a sample: the animation, then lola rescuing bibingka from the oven, with her photo on the title screen | It delights before it asks for anything |
-| 0:40–1:10 | "Make one": the memory interview, five questions and a photo | Anyone can do it, with no prompting skill |
+| 0:40–1:10 | "Make one": the memory interview, a few short questions and a photo | Anyone can do it, with no prompting skill |
 | 1:10–2:00 | The elf at work: the agent's real current task, step by step. A run takes minutes (spike 1 gives the number), so the page says how long and lets them keep exploring the samples | An Agent Runner is the core feature, live |
 | When it's done | Their gift's preview, a tweak in plain words, and the private link that opens with the unwrapping animation | Review before sending, and the recipient's view |
 
@@ -228,6 +244,7 @@ The answers to Phase 1, task 4, with what was run.
 | 4. From a function | | | |
 | 5. Photos | | | |
 | 6. Previews | | | |
+| 7. Takedown | | | |
 
 ## Sources
 
@@ -239,4 +256,9 @@ Checked on Dec 3, 2026.
   `usage.total_credits_cost`) and error codes; the upload URL endpoint is marked internal.
 - Netlify docs: Agent Runners overview; Make changes with Agent Runners (run limits per plan); Manage AI
   features (AI Credit Usage Limit); Pricing for AI features (180 credits per $1); Credit-based pricing
-  plans; Project visibility (previews stay private unless changed); Netlify Server (Early Access limits).
+  plans; Project visibility (previews stay private unless changed); Netlify Server (Early Access limits);
+  Get started with the API (500 requests a minute); Rate limiting; Environment variables and Secrets
+  Controller.
+- Netlify skills through `get-netlify-coding-context`: `netlify-blobs`, `netlify-image-cdn` (user
+  uploads), `netlify-functions`, `netlify-caching`, `netlify-deploy` (agent run preview URLs, automatic
+  deploy deletion, `noindex` on previews).
