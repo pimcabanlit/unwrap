@@ -64,9 +64,11 @@ Store `gifts`, key `{giftId}`, JSON.
 | `sessions` | array | `{ id, kind, startedAt, state, creditsUsed, deployId, deployUrl }`, `kind` is `build`, `tweak` or `fix`. `deployId` and `deployUrl` come only from the API's responses |
 | `lastRead` | object or null | `{ at, runState, previewState, currentTask }`: the last run read, reused for 3 seconds. `currentTask` cut to 140 characters |
 | `buildCheck` | object or null | `{ at, sessionId, passed, failures: [ruleId] }` |
+| `palette` | enum or null | The `palette` slot of the gift's `content.json`, copied by the build check when it passes, so the reveal page can wear the gift's colours before the gift loads |
 | `questionsSkipped` | integer | Per active session; a third question stops the session |
 | `creditsUsed` | number | Sum of `usage.total_credits_cost` over the sessions |
 | `linkCreatedAt` | time or null | The link's hash is in `links`, never here |
+| `wrap` | object or null | `{ paper, ribbon }`, set by `POST /api/gifts/{id}/link`. `paper` is one of `banig`, `parol`, `capiz`; `ribbon` one of `leaf`, `gold`, `red` ([look-and-feel.md](look-and-feel.md)). The reveal draws the box from it. No names: the tag reads them from `answers`, so they go with the answers on takedown |
 | `takenDownAt` | time or null | |
 | `error` | object or null | `{ at, code, message }`: an `error_code` from the API or Unwrap's own code, and the plain message the giver saw. No answers, names or tokens |
 
@@ -171,7 +173,8 @@ export function start(stage, api) {
   // api.content: the parsed content.json (read only)
   // api.reducedMotion: true when the visitor asked for less motion
   // api.onInput(handler): pointer, touch and arrow/space keys, as { type, x, y, key }
-  // api.won(): call once when the player wins; the template shows game.winText and the message
+  // api.won(): call once when the player wins; the template shows game.winText and unfolds the message
+  //   (the template also offers "Just open the message" from the start, so the game never locks it)
   // returns: optional stop() the template calls when the gift is closed
 }
 ```
@@ -195,6 +198,7 @@ Rules the prompt states and the build check enforces where it can:
 | The edit cookie matches `editKeyHash` | Every function that changes a gift | `403` |
 | The caps have room | Start, tweak, build check (fix) | The cap's message; no run |
 | A tweak is at most 200 characters and passes the content check | `POST /api/gifts/{id}/tweak` | `400` or `422` |
+| `wrap.paper` and `wrap.ribbon` from their lists | `POST /api/gifts/{id}/link` | `400` with the field |
 | The diff changes only the two files | Build check | Fix request, then `needs_help` |
 | `content.json` parses, has every slot within its rules, no other keys, the right `giftId` | Build check | Fix request, then `needs_help` |
 | `game.js` at most 40 KB, none of the forbidden patterns | Build check | Fix request, then `needs_help` |

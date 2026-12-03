@@ -1,0 +1,1321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Unwrap Mockups</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Nunito:wght@400;600;800;900&family=Space+Mono:wght@400;700&family=Caveat:wght@600;700&display=swap">
+</head>
+<body>
+<!-- Unwrap: the clickable mockup that docs/look-and-feel.md follows. Fictional people only. Open it in a browser. -->
+<style>
+/* Layout: one living night street ("the barrio") you scroll and play through. A fixed top bar, then one full-bleed scene at a time.
+   Deliberately one look: Christmas night in a Filipino town, lit by parols. */
+:root {
+  color-scheme: dark;
+  --night: #130D33;
+  --night-2: #1F1656;
+  --plum: #36206B;
+  --ink: #FFF5E6;
+  --dim: #C2B8E6;
+  --gold: #FFC83D;
+  --magenta: #FF4D8D;
+  --teal: #22CDB8;
+  --red: #E8392F;
+  --leaf: #2DA45E;
+  --capiz: #F5EEDB;
+  --wood: #8A5A2B;
+  --nb-bg: #3A1013;
+  --nb-primary: #F2C14E;
+  --nb-accent: #2F6B47;
+  --nb-text: #FFF4E0;
+  --display: "Bagel Fat One", "Arial Rounded MT Bold", system-ui, sans-serif;
+  --body: "Nunito", "Segoe UI", system-ui, sans-serif;
+  --mono: "Space Mono", ui-monospace, Menlo, monospace;
+  --hand: "Caveat", "Comic Sans MS", cursive;
+  --top: calc(64px + env(safe-area-inset-top, 0px));
+}
+* { box-sizing: border-box; }
+html, body { min-height: 100%; }
+body { background: var(--night); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.5; overflow-x: hidden; }
+button { font: inherit; cursor: pointer; color: inherit; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; border-radius: 6px; }
+.gut { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+/* ---------- Top bar ---------- */
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 60; background: var(--night); }
+.topbar { position: fixed; top: env(safe-area-inset-top, 0px); left: 0; right: 0; z-index: 50; height: 64px; display: flex; align-items: center; gap: 10px;
+  background: linear-gradient(var(--night) 60%, rgba(19,13,51,0)); }
+.logo { display: flex; align-items: center; gap: 8px; font: 400 26px/1 var(--display); color: var(--gold); background: none; border: 0; padding: 0; letter-spacing: .01em; }
+.logo svg { width: 32px; height: 32px; }
+.spacer { flex: 1; }
+.clock { display: flex; gap: 2px; align-items: stretch; background: var(--capiz); color: var(--night); border-radius: 14px; padding: 4px; box-shadow: 0 3px 0 #B9AE8E; }
+.clock .lbl { font: 800 10px/1.1 var(--body); text-transform: uppercase; letter-spacing: .06em; padding: 0 6px; display: grid; place-items: center; text-align: center; color: var(--plum); }
+.clock .seg { background: var(--night); color: var(--gold); border-radius: 10px; min-width: 40px; padding: 2px 6px; text-align: center; font: 700 17px/1.1 var(--mono); }
+.clock .seg small { display: block; font: 800 8px var(--body); letter-spacing: .08em; color: var(--dim); }
+.iconbtn { width: 44px; height: 44px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--magenta); color: #fff; box-shadow: 0 4px 0 #A8235A; transition: transform .12s; flex: 0 0 auto; }
+.iconbtn.teal { background: var(--teal); box-shadow: 0 4px 0 #128272; color: var(--night); }
+.iconbtn.gold { background: var(--gold); box-shadow: 0 4px 0 #B98612; color: var(--night); }
+.iconbtn:active { transform: translateY(3px); box-shadow: none; }
+.iconbtn svg { width: 22px; height: 22px; }
+@media (max-width: 640px) { .clock .lbl, .clock .seg:nth-of-type(5) { display: none; } .clock .seg { min-width: 34px; font-size: 14px; } .logo span { display: none; } .iconbtn { width: 40px; height: 40px; } }
+
+[hidden] { display: none !important; }
+/* ---------- Scenes ---------- */
+.scene { display: none; min-height: 100vh; min-height: 100dvh; padding-top: var(--top); position: relative; }
+.scene.on { display: block; animation: scenein .45s ease-out; }
+@keyframes scenein { from { opacity: 0; } }
+.h-xl { font: 400 clamp(40px, 8vw, 92px)/.95 var(--display); margin: 0; text-wrap: balance; letter-spacing: .005em; }
+.h-l { font: 400 clamp(30px, 5vw, 52px)/1 var(--display); margin: 0; text-wrap: balance; }
+.h-m { font: 400 clamp(22px, 3vw, 30px)/1.1 var(--display); margin: 0; text-wrap: balance; }
+.lead { font-size: clamp(17px, 2vw, 20px); color: var(--dim); max-width: 56ch; margin: 0; }
+.kicker { font: 700 12px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--teal); }
+.big-btn { border: 0; border-radius: 999px; padding: 18px 30px; font: 900 19px var(--body); background: var(--gold); color: var(--night); box-shadow: 0 6px 0 #B98612; transition: transform .12s; display: inline-flex; align-items: center; gap: 10px; }
+.big-btn:hover { transform: translateY(-2px) rotate(-1deg); }
+.big-btn:active { transform: translateY(5px); box-shadow: 0 1px 0 #B98612; }
+.big-btn.pink { background: var(--magenta); color: #fff; box-shadow: 0 6px 0 #A8235A; }
+.big-btn.teal { background: var(--teal); box-shadow: 0 6px 0 #128272; }
+.link-btn { background: none; border: 0; color: var(--dim); text-decoration: underline; text-underline-offset: 3px; padding: 6px; font-weight: 700; }
+.bulbs { display: flex; justify-content: space-between; gap: 6px; padding: 10px 6px; position: relative; overflow: hidden; background: var(--night); }
+.bulbs::before { content: ""; position: absolute; left: 0; right: 0; top: 13px; height: 2px; background: #0A0720; }
+.bulbs i { width: 12px; height: 17px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: var(--c); box-shadow: 0 0 12px var(--c); position: relative; animation: twinkle 2.4s infinite; flex: 0 0 auto; }
+@keyframes twinkle { 50% { filter: brightness(.45); box-shadow: none; } }
+
+/* HOME: the plaza */
+.plaza { position: relative; overflow: hidden; display: grid; align-content: start; justify-items: center; text-align: center; padding-block: 28px 0;
+  background: radial-gradient(ellipse at 50% 30%, #2C1E78 0%, var(--night-2) 45%, var(--night) 100%); }
+.sky { position: absolute; inset: 0; pointer-events: none;
+  background-image: radial-gradient(1.5px 1.5px at 20px 30px, #fff 50%, transparent 51%), radial-gradient(1px 1px at 90px 80px, #fff 50%, transparent 51%), radial-gradient(1.2px 1.2px at 150px 20px, #FFE7A8 50%, transparent 51%), radial-gradient(1px 1px at 60px 140px, #fff 50%, transparent 51%);
+  background-size: 180px 180px; opacity: .7; }
+.plaza-copy { position: relative; z-index: 3; display: grid; gap: 18px; justify-items: center; max-width: 900px; }
+.plaza-copy .h-xl span { color: var(--gold); display: inline-block; }
+.plaza-copy .h-xl .wig { animation: wig 3s ease-in-out infinite; }
+@keyframes wig { 50% { transform: rotate(-3deg) translateY(-4px); } }
+.big-parol { position: relative; z-index: 2; width: clamp(130px, 18vw, 190px); margin-top: 0; transform-origin: 50% 0; animation: sway 4s ease-in-out infinite; filter: drop-shadow(0 0 28px rgba(255,200,61,.55)); }
+@keyframes sway { 50% { transform: rotate(5deg); } }
+.parol-string { width: 2px; height: 30px; background: #6E62A8; margin: 0 auto -2px; }
+.skyline { position: relative; z-index: 1; width: 100%; height: 280px; margin-top: -120px; display: block; }
+.street { height: 60px; background: #0E0A28; position: relative; z-index: 1; align-self: stretch; justify-self: stretch; margin-left: calc(-1 * max(16px, env(safe-area-inset-left, 0px))); margin-right: calc(-1 * max(16px, env(safe-area-inset-right, 0px))); }
+.street::after { content: ""; position: absolute; left: 0; right: 0; top: 28px; height: 4px; background: repeating-linear-gradient(90deg, var(--gold) 0 40px, transparent 40px 80px); opacity: .5; }
+.float-parol { position: absolute; z-index: 1; width: 64px; transform-origin: 50% 0; animation: sway 5s ease-in-out infinite; filter: drop-shadow(0 0 16px rgba(255,77,141,.6)); }
+@media (max-width: 640px) { .float-parol { display: none; } .skyline { height: 200px; margin-top: -70px; } }
+
+.band { position: relative; padding-block: 64px; }
+.band-inner { max-width: 1120px; margin: 0 auto; display: grid; gap: 28px; }
+.band-head { display: grid; gap: 10px; align-content: start; }
+
+/* Tiangge: sample stalls */
+.tiangge { background: linear-gradient(#0E0A28, #1A1248); }
+.stalls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 22px; }
+.stall { border: 0; padding: 0; background: #241A5C; border-radius: 22px; overflow: hidden; text-align: left; display: grid; position: relative; transition: transform .2s; }
+.stall:hover { transform: translateY(-6px) rotate(-.6deg); }
+.awning { height: 46px; background: repeating-linear-gradient(90deg, var(--c1) 0 36px, var(--c2) 36px 72px); position: relative; }
+.awning::after { content: ""; position: absolute; left: 0; right: 0; bottom: -14px; height: 14px; background: radial-gradient(circle at 18px 0, var(--c1) 17px, transparent 18px) 0 0 / 72px 14px, radial-gradient(circle at 54px 0, var(--c2) 17px, transparent 18px) 0 0 / 72px 14px; }
+.stall-body { padding: 26px 22px 22px; display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 18px; align-items: center; }
+.stall-gift { width: 112px; height: 112px; position: relative; animation: hop 2.6s ease-in-out infinite; }
+.stall:hover .stall-gift { animation-duration: .6s; }
+@keyframes hop { 0%, 80%, 100% { transform: none; } 88% { transform: translateY(-10px) rotate(-6deg); } 94% { transform: translateY(0) rotate(4deg); } }
+.stall h3 { margin: 0; font: 400 24px/1.05 var(--display); color: var(--gold); }
+.stall p { margin: 6px 0 10px; color: var(--dim); font-size: 15px; }
+.stall .cta { font-weight: 900; color: var(--teal); }
+.stall .closed { position: absolute; top: 58px; right: 16px; z-index: 2; background: var(--capiz); color: var(--night); font: 700 18px var(--hand); padding: 2px 12px; border-radius: 6px; transform: rotate(6deg); box-shadow: 0 3px 0 #B9AE8E; max-width: 60%; }
+
+/* Workshop window */
+.workshop-band { background: #1A1248; }
+.window { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 28px; align-items: center; }
+@media (max-width: 820px) { .window { grid-template-columns: minmax(0, 1fr); } }
+.win-frame { border-radius: 26px; border: 10px solid #5B3A1C; background: radial-gradient(circle at 50% 40%, #FFDB8A, #F3A44A 70%); position: relative; overflow: hidden; aspect-ratio: 16 / 10; max-width: 100%; box-shadow: 0 0 70px rgba(255,200,61,.3); }
+.win-frame::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent calc(50% - 5px), #5B3A1C calc(50% - 5px) calc(50% + 5px), transparent calc(50% + 5px)), linear-gradient(transparent calc(50% - 5px), #5B3A1C calc(50% - 5px) calc(50% + 5px), transparent calc(50% + 5px)); opacity: .9; pointer-events: none; }
+.win-frame svg { width: 100%; height: 100%; display: block; }
+.bench-sign { display: flex; flex-wrap: wrap; gap: 10px; }
+.bench-sign span { background: var(--capiz); color: var(--night); border-radius: 10px; padding: 6px 12px; font-weight: 800; font-size: 14px; box-shadow: 0 3px 0 #B9AE8E; }
+.bench-sign b { color: var(--leaf); }
+
+/* Route */
+.route-band { background: linear-gradient(#1A1248, #130D33); overflow: hidden; }
+.road { position: relative; height: 150px; margin-top: 10px; }
+.road::before { content: ""; position: absolute; left: -20px; right: -20px; bottom: 26px; height: 46px; background: #0B0824; border-radius: 6px; }
+.road::after { content: ""; position: absolute; left: 0; right: 0; bottom: 47px; height: 4px; background: repeating-linear-gradient(90deg, var(--gold) 0 30px, transparent 30px 60px); opacity: .6; }
+.jeep { position: absolute; bottom: 40px; width: 190px; z-index: 2; animation: drive 14s linear infinite; }
+@keyframes drive { from { left: -200px; } to { left: 100%; } }
+.jeep .wheel { transform-box: fill-box; transform-origin: center; animation: spin .6s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.stops { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+@media (max-width: 720px) { .stops { grid-template-columns: minmax(0, 1fr); } }
+.stop { background: #241A5C; border-radius: 20px; padding: 20px; display: grid; gap: 8px; align-content: start; }
+.stop .sign { width: 42px; height: 42px; border-radius: 50%; background: var(--gold); color: var(--night); display: grid; place-items: center; font: 400 22px var(--display); box-shadow: 0 4px 0 #B98612; }
+.stop b { font: 400 22px var(--display); }
+.stop p { margin: 0; color: var(--dim); font-size: 15px; }
+
+/* Promise */
+.promise-band { background: var(--night); }
+.capiz-panel { background: var(--capiz); color: var(--night); border-radius: 26px; padding: clamp(22px, 4vw, 40px); display: grid; gap: 18px; position: relative; overflow: hidden;
+  background-image: linear-gradient(rgba(54,32,107,.07) 2px, transparent 2px), linear-gradient(90deg, rgba(54,32,107,.07) 2px, transparent 2px); background-size: 46px 46px; }
+.capiz-panel .h-l { color: var(--plum); }
+.pledges { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 16px; }
+.pledge { background: #fff; border-radius: 18px; padding: 16px; display: grid; gap: 6px; align-content: start; box-shadow: 0 4px 0 #D8CDAE; }
+.pledge b { font: 400 19px var(--display); color: var(--plum); }
+.pledge span { font-size: 15px; color: #4A3F6B; }
+.home-foot { text-align: center; color: var(--dim); font-size: 14px; padding-block: 30px 50px; margin: 0; }
+
+/* ---------- INTERVIEW ---------- */
+.iv-scene { background: radial-gradient(ellipse at 80% 10%, #2E1F7A, var(--night) 65%); }
+.iv-grid { max-width: 1160px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 26px; padding-block: 16px 40px; align-items: start; }
+@media (max-width: 880px) { .iv-grid { grid-template-columns: minmax(0, 1fr); } .boxcol { order: -1; } }
+.chatcard { background: #1C1450; border-radius: 26px; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: min(720px, calc(100dvh - var(--top) - 40px)); min-height: 520px; overflow: hidden; border: 2px solid #2D2275; }
+.chat-head { display: flex; gap: 12px; align-items: center; padding: 14px 18px; background: #241A5C; }
+.chat-head .av { width: 54px; height: 54px; border-radius: 50%; background: #2F2484; overflow: hidden; flex: 0 0 auto; }
+.chat-head .av svg { width: 100%; height: 100%; }
+.chat-head b { font: 400 20px var(--display); display: block; }
+.chat-head small { color: var(--teal); font-weight: 800; }
+.chat { overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+.msg { max-width: 82%; padding: 12px 15px; border-radius: 20px; font-size: 16px; animation: pop .3s cubic-bezier(.3,1.6,.5,1); white-space: pre-wrap; overflow-wrap: anywhere; }
+@keyframes pop { from { transform: scale(.6); opacity: 0; } }
+.msg.tala { background: #2F2484; border-bottom-left-radius: 6px; align-self: flex-start; }
+.msg.me { background: var(--gold); color: var(--night); border-bottom-right-radius: 6px; align-self: flex-end; font-weight: 700; }
+.msg.me.skip { background: #3A2F7A; color: var(--dim); font-weight: 600; font-style: italic; }
+.msg.typing { display: flex; gap: 5px; padding: 15px; }
+.msg.typing i { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); animation: dot 1s infinite; }
+.msg.typing i:nth-child(2) { animation-delay: .15s; } .msg.typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes dot { 50% { transform: translateY(-5px); opacity: .5; } }
+.msg .pola { display: block; width: 130px; background: #fff; padding: 6px 6px 18px; border-radius: 4px; transform: rotate(-3deg); }
+.msg .pola svg { display: block; width: 100%; height: auto; }
+.composer { padding: 14px; background: #241A5C; display: grid; gap: 10px; }
+.composer .row { display: flex; gap: 8px; align-items: flex-end; }
+.composer input, .composer textarea { flex: 1; min-width: 0; font: 600 16px var(--body); color: var(--night); background: var(--capiz); border: 0; border-radius: 16px; padding: 13px 15px; resize: none; }
+.composer textarea { min-height: 76px; }
+.send { width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--magenta); color: #fff; display: grid; place-items: center; box-shadow: 0 4px 0 #A8235A; flex: 0 0 auto; }
+.send svg { width: 22px; height: 22px; }
+.meta-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; font: 700 12px var(--mono); color: var(--dim); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { border: 2px solid #4B3D9E; background: transparent; border-radius: 999px; padding: 9px 16px; font-weight: 800; transition: transform .1s; }
+.chip:hover { transform: translateY(-2px); border-color: var(--gold); }
+.chip.on { background: var(--gold); color: var(--night); border-color: var(--gold); }
+.pledge-card { background: var(--capiz); color: var(--night); border-radius: 18px; padding: 16px; display: grid; gap: 8px; font-size: 14.5px; }
+.pledge-card b { font: 400 19px var(--display); color: var(--plum); }
+.pledge-card ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+
+.boxcol { display: grid; gap: 14px; justify-items: center; text-align: center; position: sticky; top: calc(var(--top) + 10px); }
+.memorybox { position: relative; width: min(360px, 100%); aspect-ratio: 1 / .92; }
+.memorybox svg.boxart { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.tokens { position: absolute; left: 14%; right: 14%; top: 24%; bottom: 34%; }
+.token { position: absolute; width: 24%; aspect-ratio: 1; animation: drop .7s cubic-bezier(.3,1.4,.5,1) both; filter: drop-shadow(0 4px 4px rgba(0,0,0,.35)); }
+.token svg { width: 100%; height: 100%; }
+@keyframes drop { from { translate: 0 -260px; opacity: 0; } }
+.boxcount { font: 400 22px var(--display); color: var(--gold); }
+@media (max-width: 880px) { .boxcol { position: static; grid-template-columns: 130px minmax(0, 1fr); text-align: left; align-items: center; width: 100%; } .memorybox { width: 130px; } }
+
+/* ---------- MAKING ---------- */
+.mk-scene { background: radial-gradient(ellipse at 50% 0%, #3A2585, var(--night) 70%); }
+.mk-wrap { max-width: 1160px; margin: 0 auto; display: grid; gap: 22px; padding-block: 16px 40px; }
+.mk-top { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 24px; align-items: center; }
+@media (max-width: 760px) { .mk-top { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; } .tala-big { width: 170px !important; } }
+.tala-big { width: 230px; max-width: 100%; }
+.tala-big svg { width: 100%; height: auto; overflow: visible; }
+.task-bubble { background: var(--capiz); color: var(--night); border-radius: 24px; padding: 18px 22px; position: relative; display: grid; gap: 8px; box-shadow: 0 6px 0 #B9AE8E; min-width: 0; width: 100%; }
+.task-bubble::before { content: ""; position: absolute; left: -16px; top: 40px; border: 12px solid transparent; border-right: 16px solid var(--capiz); border-left: 0; }
+@media (max-width: 760px) { .task-bubble::before { left: 50%; top: -16px; margin-left: -12px; border: 12px solid transparent; border-bottom: 16px solid var(--capiz); border-top: 0; } }
+.task-bubble .lab { font: 700 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--magenta); }
+.task-bubble .now { font: 700 clamp(17px, 2.2vw, 22px)/1.3 var(--mono); }
+.task-bubble .meta { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: #5A4F7E; font-weight: 700; align-items: center; }
+@media (max-width: 760px) { .task-bubble .meta { justify-content: center; } }
+.glowbar { height: 12px; border-radius: 12px; background: #2A1F66; overflow: hidden; }
+.glowbar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--magenta), var(--gold)); transition: width .8s ease; }
+.belt { position: relative; padding: 22px 12px 34px; border-radius: 26px; background: #1C1450; border: 2px solid #2D2275; }
+.belt::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 12px; height: 10px; border-radius: 10px; background: repeating-linear-gradient(90deg, #3B2E8A 0 18px, #2A1F66 18px 36px); animation: belt 1s linear infinite; }
+@keyframes belt { to { background-position: 36px 0; } }
+.stations { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 860px) { .stations { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.station { border-radius: 18px; background: #241A5C; padding: 12px 6px; display: grid; gap: 8px; justify-items: center; text-align: center; font-size: 12.5px; font-weight: 800; color: var(--dim); transition: background .3s, transform .3s; position: relative; }
+.station .ic { width: 52px; height: 52px; opacity: .45; transition: opacity .3s; }
+.station .ic svg { width: 100%; height: 100%; }
+.station.cur { background: var(--gold); color: var(--night); transform: translateY(-8px); box-shadow: 0 0 30px rgba(255,200,61,.5); }
+.station.cur .ic { opacity: 1; animation: wob .5s ease-in-out infinite alternate; }
+@keyframes wob { to { transform: rotate(8deg) scale(1.08); } }
+.station.done { background: #2C6B5C; color: #DFFCF6; }
+.station.done .ic { opacity: 1; }
+.station.done::after { content: "✓"; position: absolute; top: -8px; right: -6px; width: 24px; height: 24px; border-radius: 50%; background: var(--teal); color: var(--night); display: grid; place-items: center; font-weight: 900; font-size: 13px; }
+.stamp { justify-self: center; display: grid; gap: 14px; justify-items: center; text-align: center; }
+.stamp .ink { font: 400 clamp(34px, 6vw, 56px)/1 var(--display); color: var(--magenta); border: 6px solid var(--magenta); border-radius: 18px; padding: 8px 22px; transform: rotate(-7deg); animation: thump .5s cubic-bezier(.2,1.8,.5,1); }
+@keyframes thump { from { transform: rotate(-7deg) scale(2.4); opacity: 0; } }
+.stamp ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; font-weight: 800; color: var(--teal); }
+.waitgame { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 18px; align-items: center; background: #1C1450; border-radius: 26px; padding: 16px; border: 2px solid #2D2275; }
+@media (max-width: 760px) { .waitgame { grid-template-columns: minmax(0, 1fr); } }
+.waitgame canvas { width: 100%; height: 200px; display: block; border-radius: 18px; background: linear-gradient(#21185E, #130D33); touch-action: manipulation; cursor: pointer; }
+.waitgame b { font: 400 22px var(--display); color: var(--gold); }
+.waitgame p { margin: 4px 0 0; color: var(--dim); font-size: 14.5px; }
+.statebar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; font: 700 12px var(--mono); color: var(--dim); }
+.statebar button { border: 2px solid #3B2E8A; background: transparent; border-radius: 10px; padding: 6px 12px; font: 800 13px var(--body); }
+.statebar button[aria-pressed="true"] { background: var(--teal); color: var(--night); border-color: var(--teal); }
+.altstate { width: 100%; max-width: 640px; margin: 0 auto; text-align: center; display: grid; gap: 16px; justify-items: center; background: #1C1450; border-radius: 26px; padding: 30px 22px; border: 2px solid #2D2275; }
+.altstate .num { font: 400 110px/1 var(--display); color: var(--gold); text-shadow: 0 6px 0 #B98612; }
+
+/* ---------- TWEAK BENCH ---------- */
+.tw-scene { background: radial-gradient(ellipse at 20% 0%, #2E1F7A, var(--night) 65%); }
+.tw-grid { max-width: 1160px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 30px; padding-block: 16px 40px; align-items: center; }
+@media (max-width: 880px) { .tw-grid { grid-template-columns: minmax(0, 1fr); } }
+.easel { position: relative; padding: 18px 18px 54px; }
+.easel::before, .easel::after { content: ""; position: absolute; bottom: 0; width: 12px; height: 90px; background: var(--wood); border-radius: 6px; }
+.easel::before { left: 22%; transform: rotate(12deg); } .easel::after { right: 22%; transform: rotate(-12deg); }
+.canvas-frame { position: relative; z-index: 1; border: 12px solid #6B431F; border-radius: 16px; overflow: hidden; box-shadow: 0 18px 40px rgba(0,0,0,.45); }
+.mini-gift { background: var(--nb-bg); color: var(--nb-text); padding: 24px 18px; display: grid; gap: 12px; justify-items: center; text-align: center; position: relative; overflow: hidden; min-height: 330px; align-content: center; }
+.mini-gift .t { font: 400 clamp(28px, 4vw, 38px)/1 var(--display); color: var(--nb-primary); }
+.mini-gift .por { width: 130px; height: 130px; border-radius: 50%; overflow: hidden; border: 4px solid var(--nb-primary); }
+.mini-gift .por svg { width: 100%; height: 100%; }
+.mini-gift .snowlayer { position: absolute; inset: 0; pointer-events: none; display: none; }
+.mini-gift.snowing .snowlayer { display: block; }
+.flake { position: absolute; top: -10px; width: 6px; height: 6px; border-radius: 50%; background: #fff; opacity: .8; animation: fall linear infinite; }
+@keyframes fall { to { translate: 14px 380px; } }
+.coins { display: flex; gap: 10px; align-items: center; }
+.coin { width: 44px; height: 44px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #FFE38A, var(--gold) 60%, #C9900F); box-shadow: 0 4px 0 #9A6C08; display: grid; place-items: center; font: 400 20px var(--display); color: #7A5306; transition: transform .6s cubic-bezier(.5,-0.5,.6,1.5), opacity .6s; }
+.coin.spent { transform: translateY(-80px) rotate(360deg) scale(.3); opacity: 0; }
+.wishbox { display: grid; gap: 12px; }
+.wishbox .row { display: flex; gap: 10px; }
+.wishbox input { flex: 1; min-width: 0; font: 700 17px var(--body); background: var(--capiz); color: var(--night); border: 0; border-radius: 16px; padding: 15px 16px; }
+.wishlog { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.wishlog li { background: #241A5C; border-radius: 14px; padding: 10px 14px; display: flex; justify-content: space-between; gap: 10px; font-weight: 700; animation: pop .3s; }
+.wishlog li span:last-child { color: var(--teal); white-space: nowrap; }
+.runner { font: 700 14px var(--mono); color: var(--gold); min-height: 22px; }
+
+/* ---------- WRAP & SEND ---------- */
+.wr-scene { background: radial-gradient(ellipse at 50% 20%, #3A2585, var(--night) 70%); }
+.wr-grid { max-width: 1160px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 30px; padding-block: 16px 40px; align-items: center; }
+@media (max-width: 880px) { .wr-grid { grid-template-columns: minmax(0, 1fr); } }
+.choose { display: grid; gap: 18px; }
+.choose h4 { margin: 0 0 8px; font: 700 12px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--teal); }
+.swatches { display: flex; flex-wrap: wrap; gap: 12px; padding-bottom: 22px; }
+.swatch { width: 82px; height: 82px; border-radius: 18px; border: 4px solid transparent; position: relative; padding: 0; box-shadow: 0 4px 0 rgba(0,0,0,.35); }
+.swatch[aria-pressed="true"] { border-color: var(--gold); transform: translateY(-4px); }
+.swatch span { position: absolute; bottom: -26px; left: -10px; right: -10px; font: 800 12px var(--body); color: var(--dim); text-align: center; }
+.ribbons .swatch { width: 56px; height: 56px; border-radius: 50%; }
+.ribbons { padding-bottom: 4px; }
+.tagwrite { display: grid; gap: 8px; }
+.tagwrite input { font: 700 26px var(--hand); background: var(--capiz); color: #7A2A1E; border: 0; border-radius: 12px; padding: 8px 14px; width: 100%; }
+.linkcard { background: var(--capiz); color: var(--night); border-radius: 20px; padding: 18px; display: grid; gap: 10px; animation: pop .4s cubic-bezier(.3,1.6,.5,1); }
+.linkcard .lk { display: flex; gap: 8px; align-items: center; background: #fff; border-radius: 12px; padding: 6px 6px 6px 12px; }
+.linkcard code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 13px var(--mono); user-select: all; }
+.linkcard .copy { border: 0; background: var(--plum); color: #fff; border-radius: 9px; padding: 9px 14px; font-weight: 800; }
+.linkcard small { color: #5A4F7E; font-size: 13.5px; }
+
+/* the gift box, shared by the stalls, the wrapping table and the unwrap */
+.gbox { --rib: var(--red); position: relative; width: 260px; height: 250px; margin: 0 auto; }
+.gbox .base, .gbox .lid { position: absolute; left: 0; right: 0; border-radius: 8px; }
+.gbox .base { top: 70px; bottom: 0; margin: 0 14px; box-shadow: inset 0 -16px 0 rgba(0,0,0,.18); z-index: 1; }
+.gbox .lid { top: 40px; height: 46px; z-index: 3; box-shadow: 0 8px 0 rgba(0,0,0,.25); transition: transform .8s cubic-bezier(.3,1.5,.5,1), opacity .5s .5s; }
+.gbox .rv { position: absolute; left: 50%; width: 30px; margin-left: -15px; top: 40px; bottom: 0; background: var(--rib); z-index: 4; transform-origin: top; transition: transform .5s ease-in, opacity .4s; box-shadow: inset -6px 0 0 rgba(0,0,0,.15); }
+.gbox .rh { position: absolute; left: 14px; right: 14px; top: 140px; height: 28px; background: var(--rib); z-index: 2; transition: transform .5s ease-in, opacity .4s; box-shadow: inset 0 -6px 0 rgba(0,0,0,.15); }
+.gbox .bow { position: absolute; left: 50%; top: 0; width: 130px; height: 56px; margin-left: -65px; z-index: 5; color: var(--rib); transition: transform .6s ease-in, opacity .5s; }
+.gbox .tag { position: absolute; right: -66px; top: 100px; z-index: 6; width: 136px; background: var(--capiz); color: #7A2A1E; border-radius: 10px; padding: 10px 12px; font: 700 22px/1 var(--hand); transform: rotate(9deg); box-shadow: 0 5px 12px rgba(0,0,0,.35); text-align: left; transition: transform .7s ease-in, opacity .5s; }
+.gbox .tag::before { content: ""; position: absolute; left: 8px; top: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--night); }
+.gbox .tag span { display: block; padding-left: 12px; overflow-wrap: anywhere; }
+.gbox .inside { position: absolute; inset: 70px 14px 0; border-radius: 8px; background: radial-gradient(circle at 50% 30%, #FFF2C6, #F2C14E 60%, #B97A12); z-index: 0; }
+@media (max-width: 420px) { .wr-grid .gbox, .uw-stage .gbox { transform: scale(.8); } .gbox .tag { right: -40px; } }
+.paper-parol { background-color: #2A1F70; background-image: radial-gradient(circle at 16px 16px, var(--gold) 3.5px, transparent 4px), radial-gradient(circle at 0 0, var(--magenta) 2px, transparent 2.5px); background-size: 32px 32px, 16px 16px; }
+.paper-capiz { background-color: #F5EEDB; background-image: radial-gradient(circle at 50% 50%, rgba(54,32,107,.18) 10px, transparent 11px), linear-gradient(rgba(54,32,107,.12) 2px, transparent 2px), linear-gradient(90deg, rgba(54,32,107,.12) 2px, transparent 2px); background-size: 34px 34px; }
+.paper-banig { background-color: #E8392F; background-image: repeating-linear-gradient(45deg, rgba(255,200,61,.85) 0 8px, transparent 8px 16px), repeating-linear-gradient(-45deg, rgba(34,205,184,.6) 0 8px, transparent 8px 16px); }
+
+/* ---------- UNWRAP ---------- */
+.uw-scene { background: radial-gradient(circle at 50% 45%, #5A1A1E, var(--nb-bg) 65%, #1E0709); overflow: hidden; }
+.uw-stage { min-height: calc(100dvh - var(--top)); display: grid; place-items: center; align-content: center; gap: 26px; text-align: center; padding-block: 20px 40px; position: relative; }
+.uw-hint { font: 400 clamp(28px, 4vw, 40px)/1.1 var(--display); color: var(--nb-primary); }
+.uw-sub { font: 700 14px var(--mono); color: rgba(255,244,224,.75); letter-spacing: .08em; text-transform: uppercase; min-height: 1.4em; }
+.rays { position: absolute; left: 50%; top: 50%; width: 1400px; height: 1400px; margin: -700px 0 0 -700px; pointer-events: none; opacity: 0; transition: opacity .8s;
+  background: repeating-conic-gradient(from 0deg, rgba(242,193,78,.18) 0 10deg, transparent 10deg 20deg); animation: rot 20s linear infinite; }
+@keyframes rot { to { transform: rotate(360deg); } }
+.uw-scene.burst .rays { opacity: 1; }
+.uw-box { cursor: grab; touch-action: none; user-select: none; }
+.uw-box .pull { position: absolute; left: calc(50% + 46px); top: 22px; z-index: 7; width: 70px; height: 28px; border-radius: 14px; background: var(--rib); border: 3px dashed rgba(255,255,255,.8); animation: tug 1s ease-in-out infinite; }
+@keyframes tug { 50% { translate: 12px 0; } }
+.gbox.untied .bow { transform: translate(180px, -220px) rotate(70deg) scale(.5); opacity: 0; }
+.gbox.untied .rv { transform: scaleY(0); opacity: 0; }
+.gbox.untied .rh { transform: scaleX(0); opacity: 0; }
+.gbox.untied .pull { display: none; }
+.gbox.untied .tag { transform: translate(90px, 260px) rotate(60deg); opacity: 0; }
+.gbox.t1 .base { clip-path: polygon(40% 0, 100% 0, 100% 100%, 0 100%, 0 46%, 22% 38%, 30% 16%); }
+.gbox.t2 .base { clip-path: polygon(62% 0, 100% 0, 100% 100%, 46% 100%, 58% 74%, 40% 54%, 60% 30%); }
+.gbox.t3 .base { opacity: 0; }
+.gbox.t3 .lid { transform: translateY(-260px) rotate(-28deg); opacity: 0; }
+.gbox.t3 .inside { animation: glowup .9s ease-out forwards; }
+@keyframes glowup { to { transform: scale(1.4); opacity: 0; filter: brightness(1.6); } }
+.shard { position: absolute; width: 70px; height: 80px; pointer-events: none; animation: fly 1s ease-in forwards; clip-path: polygon(0 10%, 60% 0, 100% 40%, 80% 100%, 20% 85%); z-index: 9; }
+@keyframes fly { to { transform: translate(var(--dx), var(--dy)) rotate(var(--r)); opacity: 0; } }
+.you-are { position: fixed; left: 50%; top: calc(var(--top) + 6px); transform: translateX(-50%); z-index: 40; background: var(--capiz); color: var(--night); font-weight: 900; border-radius: 999px; padding: 6px 14px; font-size: 13.5px; box-shadow: 0 4px 0 #B9AE8E; white-space: nowrap; transition: opacity .4s, transform .4s; }
+.you-are.hide { opacity: 0; transform: translate(-50%, -20px); pointer-events: none; }
+
+/* ---------- THE GIFT ---------- */
+.gift-scene { background: var(--nb-bg); color: var(--nb-text); }
+.gift-col { max-width: 560px; margin: 0 auto; padding-block: 18px 40px; display: grid; gap: 22px; }
+.g-hero { display: grid; gap: 12px; justify-items: center; text-align: center; position: relative; }
+.g-kick { font: 700 12px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--nb-primary); }
+.g-title { font: 400 clamp(40px, 9vw, 64px)/.95 var(--display); color: var(--nb-primary); margin: 0; text-wrap: balance; text-shadow: 0 5px 0 #6B1E1A; }
+.g-sub { margin: 0; font-size: 18px; }
+.g-photo { margin: 0; display: grid; justify-items: center; gap: 2px; position: relative; }
+.g-photo .ring { width: 220px; height: 220px; border-radius: 50%; overflow: hidden; border: 6px solid var(--nb-primary); box-shadow: 0 0 0 10px rgba(242,193,78,.15), 0 0 60px rgba(242,193,78,.35); }
+.g-photo .ring svg { width: 100%; height: 100%; }
+.g-photo figcaption { font: 700 28px var(--hand); }
+.g-game { display: grid; gap: 10px; }
+.g-game h3 { margin: 0; font: 400 28px var(--display); color: var(--nb-primary); }
+.g-game p { margin: 0; opacity: .85; }
+.gamebox { position: relative; border-radius: 22px; overflow: hidden; background: #24090B; border: 3px solid rgba(242,193,78,.4); touch-action: manipulation; cursor: pointer; }
+.gamebox canvas { display: block; width: 100%; height: 380px; }
+.gamebox.shake { animation: shake .3s; }
+@keyframes shake { 25% { transform: translate(-6px, 2px); } 50% { transform: translate(5px, -3px); } 75% { transform: translate(-3px, 1px); } }
+.letter { background: var(--nb-text); color: #3A1013; border-radius: 18px; padding: 22px; display: grid; gap: 10px; transform-origin: top; transition: transform .8s cubic-bezier(.3,1.4,.5,1), filter .6s, opacity .6s; }
+.letter p { margin: 0; font-size: 19px; line-height: 1.5; }
+.letter .sig { font: 700 34px var(--hand); color: #8A2A1E; }
+.letter.locked { transform: perspective(600px) rotateX(50deg) scale(.8); filter: blur(4px); opacity: .55; }
+.letter .lockmsg { font: 800 14px var(--body); color: #8A2A1E; }
+.song { display: flex; gap: 12px; align-items: center; background: rgba(255,244,224,.08); border-radius: 16px; padding: 14px; }
+.song .disc { width: 42px; height: 42px; border-radius: 50%; background: radial-gradient(circle, var(--nb-bg) 4px, var(--nb-primary) 5px 10px, #6B2A22 11px); animation: spin 3s linear infinite; flex: 0 0 auto; }
+.g-foot { text-align: center; display: grid; gap: 12px; font-size: 14px; opacity: .9; justify-items: center; }
+.td-btn { background: transparent; border: 2px solid rgba(255,244,224,.35); border-radius: 12px; padding: 10px 16px; font-weight: 800; }
+.confirm { background: var(--nb-text); color: #3A1013; border-radius: 16px; padding: 16px; display: grid; gap: 10px; text-align: left; max-width: 420px; }
+.confirm .row { display: flex; gap: 10px; }
+.confirm .row button { flex: 1; border: 0; border-radius: 12px; padding: 12px; font-weight: 900; }
+.confirm .danger { background: #B8312A; color: #fff; }
+.confirm .keep { background: #EAD9BD; color: #3A1013; }
+.gone { min-height: calc(100dvh - var(--top)); display: grid; place-items: center; align-content: center; gap: 12px; text-align: center; background: #EFEEEA; color: #3C4642; }
+.gone b { font: 400 26px var(--display); color: #1D2A25; }
+
+/* ---------- Overlays ---------- */
+.overlay { position: fixed; inset: 0; z-index: 70; background: rgba(10,7,32,.86); display: grid; place-items: center; padding: 20px; }
+.menu { width: min(980px, 100%); max-height: calc(100dvh - 40px); overflow-y: auto; display: grid; gap: 18px; }
+.menu-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 14px; }
+.tile { border: 0; border-radius: 22px; padding: 18px 16px; text-align: left; display: grid; gap: 6px; min-height: 150px; align-content: end; position: relative; overflow: hidden; transition: transform .15s; color: var(--night); }
+.tile:hover { transform: translateY(-4px) rotate(-1deg); }
+.tile .n { position: absolute; top: 12px; left: 14px; font: 400 34px var(--display); opacity: .35; }
+.tile .ic { position: absolute; top: 8px; right: 10px; width: 52px; }
+.tile b { font: 400 22px/1 var(--display); }
+.tile small { font-weight: 800; font-size: 12.5px; opacity: .75; }
+.tile.cur { outline: 4px solid #fff; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 100%); z-index: 80; background: var(--capiz); color: var(--night); padding: calc(20px + env(safe-area-inset-top, 0px)) max(22px, env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) 22px; overflow-y: auto; display: grid; align-content: start; gap: 14px; box-shadow: -20px 0 60px rgba(0,0,0,.5); transform: translateX(105%); transition: transform .35s cubic-bezier(.3,1.2,.5,1); visibility: hidden; }
+.drawer.open { transform: none; visibility: visible; }
+.drawer h2 { margin: 0; font: 400 26px/1.1 var(--display); color: var(--plum); }
+.drawer h3 { margin: 6px 0 0; font: 700 12px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--magenta); }
+.drawer p, .drawer li { font-size: 15px; color: #3A2F5E; }
+.drawer p { margin: 0; }
+.drawer ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.drawer .prims { display: flex; flex-wrap: wrap; gap: 6px; }
+.drawer .prim { background: #fff; border-radius: 999px; padding: 5px 12px; font-size: 13px; font-weight: 700; box-shadow: 0 2px 0 #D8CDAE; }
+.drawer .prim b { color: var(--plum); }
+.drawer .newidea { background: #FFE6F0; border-radius: 12px; padding: 10px 12px; font-size: 14px; color: #7A1D45; }
+.drawer .close { justify-self: end; }
+.drawer .walk { font: 700 12px var(--mono); color: var(--plum); background: #fff; border-radius: 8px; padding: 4px 8px; justify-self: start; }
+#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 90; }
+.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 85; background: var(--gold); color: var(--night); font-weight: 900; padding: 10px 18px; border-radius: 999px; box-shadow: 0 4px 0 #B98612; animation: pop .3s; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .2s !important; }
+  .jeep { left: 40%; }
+}
+</style>
+
+<header class="topbar gut">
+  <button class="logo" data-go="home" aria-label="Unwrap home"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="13" width="24" height="16" rx="3" fill="#FF4D8D"/><rect x="2" y="9" width="28" height="7" rx="2" fill="#FFC83D"/><rect x="14" y="9" width="4" height="20" fill="#130D33"/><path d="M16 9c-4-7-10-5-8-1 1 2 5 2 8 1zm0 0c4-7 10-5 8-1-1 2-5 2-8 1z" fill="#22CDB8"/></svg><span>Unwrap</span></button>
+  <div class="spacer"></div>
+  <div class="clock" aria-label="Countdown to Noche Buena" title="Countdown to Noche Buena (midnight, Dec 25, Manila)">
+    <span class="lbl">Noche<br>Buena in</span>
+    <span class="seg" id="cd-d">00<small>days</small></span><span class="seg" id="cd-h">00<small>hrs</small></span><span class="seg" id="cd-m">00<small>min</small></span><span class="seg" id="cd-s">00<small>sec</small></span>
+  </div>
+  <button class="iconbtn teal" id="snd" aria-label="Turn sound on" title="Sound"></button>
+  <button class="iconbtn gold" id="info" aria-label="Behind the scenes" title="Behind the scenes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.2v.1"/></svg></button>
+  <button class="iconbtn" id="menu" aria-label="All scenes" title="All scenes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
+</header>
+
+<main>
+  <!-- ================= HOME ================= -->
+  <section class="scene" id="s-home" data-scene="home">
+    <div class="plaza gut">
+      <div class="sky"></div>
+      <div class="float-parol" style="left:6%;top:110px" data-parol="#FF4D8D,#22CDB8"></div>
+      <div class="float-parol" style="right:7%;top:170px;animation-delay:-2s" data-parol="#22CDB8,#FFC83D"></div>
+      <div class="plaza-copy">
+        <span class="kicker">A gift that's a tiny game, made about one person</span>
+        <h1 class="h-xl">Give a gift built <span class="wig">just for them.</span></h1>
+        <p class="lead">Tell Tala a few memories. Watch the workshop build a one-of-a-kind game about them. Wrap it, send a link, and let them unwrap it on their phone.</p>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center">
+          <button class="big-btn pink" data-go="interview">Make a gift <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+          <button class="big-btn" data-go="unwrap">Unwrap a sample</button>
+        </div>
+        <div><div class="parol-string"></div><div class="big-parol" data-parol="#FFC83D,#FF4D8D"></div></div>
+      </div>
+      <svg class="skyline" id="skyline" viewBox="0 0 1200 280" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+      <div class="street"></div>
+    </div>
+    <div class="bulbs" data-bulbs="40"></div>
+
+    <div class="band tiangge gut">
+      <div class="band-inner">
+        <div class="band-head"><span class="kicker">The tiangge</span><h2 class="h-l">Unwrap one first. No waiting.</h2><p class="lead">Two finished gifts, ready on the stall. Opening one doesn't start the workshop.</p></div>
+        <div class="stalls">
+          <button class="stall" data-go="unwrap" style="--c1:#E8392F;--c2:#F5EEDB">
+            <div class="awning"></div>
+            <div class="stall-body"><div class="stall-gift" data-minibox="banig"></div><div><h3>Lola's Bibingka Rescue</h3><p>For a lola who burns the bibingka every Christmas. On purpose, she says.</p><span class="cta">Unwrap it →</span></div></div>
+          </button>
+          <button class="stall" id="stall2" style="--c1:#22CDB8;--c2:#F5EEDB">
+            <div class="awning"></div>
+            <span class="closed" id="stall2-sign">Opening soon</span>
+            <div class="stall-body"><div class="stall-gift" data-minibox="parol"></div><div><h3>Catch the Last Jeep</h3><p>For a barkada that always misses the last ride home from Cubao.</p><span class="cta" id="stall2-cta">Peek →</span></div></div>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="band workshop-band gut">
+      <div class="band-inner window">
+        <div class="win-frame"><svg id="workshop-svg" viewBox="0 0 480 300" aria-label="Elves at their workbenches"></svg></div>
+        <div class="band-head">
+          <span class="kicker">The workshop</span>
+          <h2 class="h-l">A real AI agent builds every gift. You watch.</h2>
+          <p class="lead">Tala's speech bubble shows what the agent is doing right now, step by step. When the benches are full, your gift waits in line instead of failing.</p>
+          <div class="bench-sign"><span>Benches free: <b>1 of 1</b></span><span>In line: <b>0</b></span><span>A gift takes a few minutes</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="band route-band gut">
+      <div class="band-inner">
+        <div class="band-head"><span class="kicker">The route</span><h2 class="h-l">Three stops to a gift.</h2></div>
+        <div class="road" aria-hidden="true"><div class="jeep" id="jeep"></div></div>
+        <div class="stops">
+          <div class="stop"><span class="sign">1</span><b>Tell Tala</b><p>A few quick questions and a photo. No prompts to write, just memories.</p></div>
+          <div class="stop"><span class="sign">2</span><b>Watch it get built</b><p>The workshop turns them into a game. Then ask for changes in your own words.</p></div>
+          <div class="stop"><span class="sign">3</span><b>Wrap and send</b><p>Pick the paper, write the tag, send one private link. They pull the ribbon.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="band promise-band gut">
+      <div class="band-inner">
+        <div class="capiz-panel">
+          <span class="kicker" style="color:var(--magenta)">The promise</span>
+          <h2 class="h-l">Private by default.</h2>
+          <div class="pledges">
+            <div class="pledge"><b>Only for this gift</b><span>Your answers are used to build this one gift. An AI agent reads them; your photos never leave Unwrap.</span></div>
+            <div class="pledge"><b>Only by link</b><span>No listing, no search, no account. Only someone with the link can open it.</span></div>
+            <div class="pledge"><b>One-tap takedown</b><span>The person you gave it to can take it down, which deletes the photos and answers.</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="home-foot gut">A mockup of the vision. Lola Ising and Mara are fictional; the samples use drawings, never photos of real people.</p>
+  </section>
+
+  <!-- ================= INTERVIEW ================= -->
+  <section class="scene iv-scene" id="s-interview" data-scene="interview">
+    <div class="iv-grid gut">
+      <div class="chatcard">
+        <div class="chat-head"><div class="av" data-tala="face"></div><div><b>Tala</b><small>Head elf · building gifts tonight</small></div><div class="spacer"></div><button class="link-btn" id="iv-restart">Start over</button></div>
+        <div class="chat" id="chat" aria-live="polite"></div>
+        <div class="composer" id="composer"></div>
+      </div>
+      <div class="boxcol">
+        <div class="memorybox">
+          <svg class="boxart" viewBox="0 0 360 330" aria-hidden="true">
+            <path d="M30 110 L180 60 L330 110 L180 160 Z" fill="#3A2B8F"/>
+            <path d="M30 110 L180 160 L180 320 L30 270 Z" fill="#FF4D8D"/>
+            <path d="M330 110 L180 160 L180 320 L330 270 Z" fill="#D63672"/>
+            <path d="M95 132 L115 139 L115 299 L95 292 Z" fill="#FFC83D" opacity=".9"/>
+            <path d="M30 110 L-10 60 L140 10 L180 60 Z" fill="#FF77A8"/>
+            <path d="M330 110 L370 60 L220 10 L180 60 Z" fill="#E0457F"/>
+          </svg>
+          <div class="tokens" id="tokens"></div>
+        </div>
+        <div><div class="boxcount" id="boxcount">0 of 9 memories</div><p class="lead" style="font-size:15px">Every answer goes in the box. Tala builds from what's inside.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= MAKING ================= -->
+  <section class="scene mk-scene" id="s-making" data-scene="making">
+    <div class="mk-wrap gut">
+      <div id="mk-build" style="display:grid;gap:22px">
+        <div class="mk-top">
+          <div class="tala-big" data-tala="full"></div>
+          <div class="task-bubble">
+            <span class="lab">The agent's current task</span>
+            <span class="now" id="mk-now">Reading the gift brief</span>
+            <div class="glowbar"><i id="mk-glow"></i></div>
+            <div class="meta"><span id="mk-time">Started just now</span><span>Usually a few minutes</span><button class="link-btn" style="color:#5A4F7E;padding:0" id="mk-skip">Skip ahead</button></div>
+          </div>
+        </div>
+        <div class="belt"><div class="stations" id="stations"></div></div>
+        <div class="stamp" id="mk-done" hidden>
+          <div class="ink">Checked!</div>
+          <ul><li>✓ Only the two gift files changed</li><li>✓ The preview opens</li><li>✓ Every part filled in</li></ul>
+          <button class="big-btn pink" data-go="preview">Peek at Lola's gift</button>
+        </div>
+        <div class="waitgame" id="waitgame">
+          <canvas id="stars" aria-label="Catch the falling parols. Tap them."></canvas>
+          <div><b>While you wait: catch the parols</b><p>Tap the falling lanterns before they reach the street.</p><p style="font:700 16px var(--mono);color:var(--gold);margin-top:10px" id="star-score">Caught: 0</p></div>
+        </div>
+      </div>
+      <div class="altstate" id="mk-queued" hidden>
+        <span class="kicker">Your place in line</span><span class="num">2</span>
+        <h2 class="h-m">Your gift is next on the bench</h2>
+        <p class="lead" style="font-size:16px">Another gift is being built. Yours starts the moment it's done. Nothing is spent while you wait, and your answers are saved.</p>
+        <button class="big-btn" data-go="unwrap">Unwrap a sample while you wait</button>
+      </div>
+      <div class="altstate" id="mk-help" hidden>
+        <div style="width:140px" data-tala="face"></div>
+        <h2 class="h-m">Tala needs a hand</h2>
+        <p class="lead" style="font-size:16px">The game file came out too big. The workshop asked for one fix, and it still didn't pass the check.</p>
+        <button class="big-btn pink" data-state="building">Try again</button>
+        <small style="color:var(--dim)">A retry doesn't use up your gift for today.</small>
+      </div>
+      <div class="altstate" id="mk-resting" hidden>
+        <div style="font:400 64px var(--display);color:var(--gold)">Zzz</div>
+        <h2 class="h-m">The elves are resting</h2>
+        <p class="lead" style="font-size:16px">Today's workshop time is used up. Your answers are saved; come back later.</p>
+        <button class="big-btn" data-go="unwrap">Unwrap a sample instead</button>
+      </div>
+      <div class="statebar" role="group" aria-label="Mockup: show another state"><span>Mockup, try another state:</span>
+        <button data-state="building" aria-pressed="true">Building</button><button data-state="queued" aria-pressed="false">Next in line</button><button data-state="help" aria-pressed="false">Needs a hand</button><button data-state="resting" aria-pressed="false">Elves resting</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= TWEAK BENCH ================= -->
+  <section class="scene tw-scene" id="s-preview" data-scene="preview">
+    <div class="tw-grid gut">
+      <div class="easel">
+        <div class="canvas-frame">
+          <div class="mini-gift" id="mini-gift">
+            <div class="snowlayer" id="snowlayer"></div>
+            <span class="g-kick" id="mini-for">For Lola Ising</span>
+            <div class="t">Lola's Bibingka Rescue</div>
+            <div class="por" data-portrait="1"></div>
+            <div style="font-size:15px;opacity:.85">The smoky kind, on purpose</div>
+          </div>
+        </div>
+      </div>
+      <div style="display:grid;gap:20px">
+        <div class="band-head"><span class="kicker">The tweak bench</span><h2 class="h-l">Only you can see this. Change anything.</h2><p class="lead">Say it like you'd say it to a friend. Tala does the rest.</p></div>
+        <div class="coins"><span class="coin" id="coin1">✦</span><span class="coin" id="coin2">✦</span><span style="font-weight:800;color:var(--dim)" id="coins-left">2 changes left</span></div>
+        <div class="wishbox">
+          <div class="chips" id="wish-ideas"><button class="chip">make it snow</button><button class="chip">call her La</button><button class="chip">slower bibingka</button></div>
+          <div class="row"><input id="wish" maxlength="200" value="make it snow" aria-label="Your change"><button class="send" id="wish-go" aria-label="Send to Tala"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+          <div class="runner" id="runner"></div>
+          <ul class="wishlog" id="wishlog"></ul>
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap"><button class="big-btn teal" data-go="gift" data-preview="1">Play the whole gift</button><button class="big-btn pink" data-go="send">Wrap it up →</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= WRAP & SEND ================= -->
+  <section class="scene wr-scene" id="s-send" data-scene="send">
+    <div class="wr-grid gut">
+      <div style="display:grid;justify-items:center;padding-block:40px">
+        <div class="gbox" id="wrapbox"></div>
+      </div>
+      <div class="choose">
+        <div class="band-head"><span class="kicker">The wrapping table</span><h2 class="h-l">Wrap it for Lola.</h2></div>
+        <div><h4>Paper</h4><div class="swatches" id="papers">
+          <button class="swatch paper-banig" data-paper="banig" aria-pressed="true"><span>Banig</span></button>
+          <button class="swatch paper-parol" data-paper="parol" aria-pressed="false"><span>Parol night</span></button>
+          <button class="swatch paper-capiz" data-paper="capiz" aria-pressed="false"><span>Capiz</span></button>
+        </div></div>
+        <div><h4>Ribbon</h4><div class="swatches ribbons" id="ribbons">
+          <button class="swatch" style="background:#2F6B47" data-rib="#2F6B47" aria-pressed="true" aria-label="Green ribbon"></button>
+          <button class="swatch" style="background:#FFC83D" data-rib="#FFC83D" aria-pressed="false" aria-label="Gold ribbon"></button>
+          <button class="swatch" style="background:#E8392F" data-rib="#E8392F" aria-pressed="false" aria-label="Red ribbon"></button>
+        </div></div>
+        <div class="tagwrite"><h4>Gift tag</h4><input id="tag-to" value="Para kay Lola Ising" maxlength="40" aria-label="Tag: to"><input id="tag-from" value="from Mara" maxlength="40" aria-label="Tag: from"></div>
+        <div id="send-zone"><button class="big-btn pink" id="wrap-go">Wrap it and get the link</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= UNWRAP ================= -->
+  <section class="scene uw-scene" id="s-unwrap" data-scene="unwrap">
+    <div class="rays"></div>
+    <div class="uw-stage gut">
+      <span class="uw-sub">A gift for you</span>
+      <div class="uw-hint" id="uw-hint">Pull the ribbon</div>
+      <div class="gbox uw-box" id="uwbox" role="button" tabindex="0" aria-label="The gift. Drag the ribbon or press Enter."></div>
+      <span class="uw-sub" id="uw-sub2">Drag it, or tap the box</span>
+    </div>
+  </section>
+
+  <!-- ================= THE GIFT ================= -->
+  <section class="scene gift-scene" id="s-gift" data-scene="gift">
+    <div id="gift-live" class="gift-col gut">
+      <div class="g-hero">
+        <span class="g-kick" id="g-kick">For Lola Ising · from Mara</span>
+        <h2 class="g-title">Lola's Bibingka Rescue</h2>
+        <p class="g-sub">The smoky kind, on purpose</p>
+        <figure class="g-photo"><div class="ring" data-portrait="1"></div><figcaption>The head chef of Malolos</figcaption></figure>
+      </div>
+      <div class="g-game">
+        <h3>Save the Bibingka!</h3>
+        <p>Tap a bibingka (or press space) before it turns black. Save ten to win.</p>
+        <div class="gamebox" id="gamebox" tabindex="0" aria-label="Save the Bibingka. Tap or press space."><canvas id="game"></canvas></div>
+      </div>
+      <div class="letter locked" id="letter">
+        <span class="lockmsg" id="lockmsg">Save ten bibingka to open Mara's message.</span>
+        <p>Salamat, La, for every smoky bibingka. Miss you. See you on Noche Buena.</p>
+        <span class="sig">Mara</span>
+      </div>
+      <div class="song"><span class="disc"></span><span>A song for you: <b>Silent Night</b></span></div>
+      <div class="g-foot"><span>Made for Lola Ising with Unwrap. Private, and hidden from search.</span><div id="td-zone"><button class="td-btn" id="td-open">Take this gift down</button></div></div>
+    </div>
+    <div class="gone" id="gift-gone" hidden><div style="font:400 60px var(--display);color:#C9C4B8">?</div><b>This gift isn't here any more.</b><span>The photos and answers were deleted.</span><button class="big-btn" id="td-reset">Reset the mockup</button></div>
+  </section>
+</main>
+
+<div class="you-are hide" id="you-are">Now you're Lola, on her phone</div>
+<div class="overlay" id="menu-ov" hidden><div class="menu"><div class="menu-head"><h2 class="h-l">The whole journey</h2><button class="iconbtn" id="menu-x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="tiles" id="tiles"></div></div></div>
+<aside class="drawer" id="drawer" aria-label="Behind the scenes"></aside>
+<canvas id="confetti"></canvas>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+
+  // ================= Art =================
+  function parol(c1, c2) {
+    const pts = (R, r) => Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r : R; return `${(Math.cos(a) * rr).toFixed(1)},${(Math.sin(a) * rr).toFixed(1)}`; }).join(" ");
+    return `<svg viewBox="-62 -62 124 190" aria-hidden="true" style="display:block;width:100%;height:auto">
+      <path d="M-20 40 q-10 30 4 52 q8 14 -2 36" stroke="${c2}" stroke-width="6" fill="none" stroke-linecap="round"/>
+      <path d="M0 46 q8 34 -2 56 q-6 14 4 28" stroke="${c1}" stroke-width="6" fill="none" stroke-linecap="round"/>
+      <path d="M20 40 q12 26 0 50 q-8 14 4 34" stroke="${c2}" stroke-width="6" fill="none" stroke-linecap="round"/>
+      <circle r="52" fill="none" stroke="${c2}" stroke-width="7"/>
+      <circle r="52" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="3 9" opacity=".7"/>
+      <polygon points="${pts(50, 22)}" fill="${c1}" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>
+      <polygon points="${pts(26, 11)}" fill="${c2}"/>
+      <circle r="7" fill="#FFF6D6"/>
+    </svg>`;
+  }
+  $$("[data-parol]").forEach(e => { const [a, b] = e.dataset.parol.split(","); e.innerHTML = parol(a, b); });
+
+  function portrait() {
+    return `<svg viewBox="0 0 200 200" role="img" aria-label="Drawing of Lola Ising in her kitchen">
+      <rect width="200" height="200" fill="#F3E3C3"/>
+      <g fill="#E6D0A6">${[0,1,2,3,4].map(i=>[0,1,2,3,4].map(j=>`<rect x="${i*40+2}" y="${j*40+2}" width="36" height="36" rx="3"/>`).join("")).join("")}</g>
+      <path d="M30 200c4-46 34-66 70-66s66 20 70 66z" fill="#2F6B47"/>
+      <path d="M70 140h60l-6 60H76z" fill="#FFF4E0"/>
+      <circle cx="88" cy="168" r="4" fill="#C8352C"/><circle cx="110" cy="182" r="4" fill="#C8352C"/><circle cx="104" cy="158" r="3" fill="#E3A92B"/>
+      <rect x="88" y="118" width="24" height="24" rx="8" fill="#B97E55"/>
+      <circle cx="100" cy="36" r="17" fill="#D4D0C8"/>
+      <ellipse cx="100" cy="88" rx="40" ry="44" fill="#C98E64"/>
+      <path d="M60 86c-2-34 18-50 40-50s42 16 40 50c-6-20-20-28-40-28s-34 8-40 28z" fill="#D4D0C8"/>
+      <circle cx="84" cy="90" r="11" fill="none" stroke="#5A3A28" stroke-width="3"/><circle cx="116" cy="90" r="11" fill="none" stroke="#5A3A28" stroke-width="3"/><path d="M95 90h10" stroke="#5A3A28" stroke-width="3"/>
+      <circle cx="84" cy="91" r="3" fill="#2A1A12"/><circle cx="116" cy="91" r="3" fill="#2A1A12"/>
+      <path d="M86 110q14 12 28 0" stroke="#7A2A1E" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      <circle cx="72" cy="104" r="6" fill="#E08A7A" opacity=".5"/><circle cx="128" cy="104" r="6" fill="#E08A7A" opacity=".5"/>
+    </svg>`;
+  }
+  $$("[data-portrait]").forEach(e => e.innerHTML = portrait());
+
+  // Tala, our elf: a star-tipped hat that glows brighter as the gift comes together
+  function tala(kind) {
+    const head = `
+      <path d="M58 70 L100 4 L142 70 Z" fill="#2DA45E"/><path d="M58 70 L100 4 L112 22 L80 70Z" fill="#3DBE6E"/>
+      <rect x="52" y="62" width="96" height="16" rx="8" fill="#FFC83D"/>
+      <g class="hatstar" transform="translate(100 6)"><circle r="18" fill="#FFC83D" style="opacity:var(--glowo,.35)"/><polygon points="0,-11 3,-3 11,-3 5,2 7,10 0,5 -7,10 -5,2 -11,-3 -3,-3" fill="#FFF6D6"/></g>
+      <path d="M62 100 l-24 -14 6 24z M138 100 l24 -14 -6 24z" fill="#E9B48A"/>
+      <circle cx="100" cy="108" r="40" fill="#F1C49B"/>
+      <ellipse cx="86" cy="104" rx="5" ry="7" fill="#1E1440"/><ellipse cx="114" cy="104" rx="5" ry="7" fill="#1E1440"/>
+      <circle cx="88" cy="101" r="1.8" fill="#fff"/><circle cx="116" cy="101" r="1.8" fill="#fff"/>
+      <circle cx="76" cy="120" r="7" fill="#FF8FA8" opacity=".6"/><circle cx="124" cy="120" r="7" fill="#FF8FA8" opacity=".6"/>
+      <path d="M90 124 q10 10 20 0" stroke="#7A2A1E" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+    if (kind === "face") return `<svg viewBox="30 -8 140 164" aria-label="Tala the elf" style="display:block;width:100%;height:auto">${head}</svg>`;
+    return `<svg viewBox="0 -14 240 300" aria-label="Tala the elf, hammering">
+      <ellipse cx="110" cy="282" rx="80" ry="10" fill="#000" opacity=".3"/>
+      <g style="transform-origin:110px 270px;animation:${reduced ? "none" : "talabob 1.1s ease-in-out infinite alternate"}">
+        <path d="M60 270 q-6 -70 50 -110 q56 40 50 110 z" fill="#22CDB8"/>
+        <path d="M66 232 h88" stroke="#FFC83D" stroke-width="10"/>
+        <path d="M78 160 q32 22 64 0 l4 18 q-36 22 -72 0z" fill="#E8392F"/>
+        <rect x="78" y="262" width="26" height="16" rx="8" fill="#5B3A1C"/><rect x="118" y="262" width="26" height="16" rx="8" fill="#5B3A1C"/>
+        <g transform="translate(10 44)">${head}</g>
+        <g style="transform-origin:152px 200px;animation:${reduced ? "none" : "talatap .5s ease-in-out infinite alternate"}">
+          <path d="M146 204 L190 172" stroke="#F1C49B" stroke-width="14" stroke-linecap="round"/>
+          <rect x="186" y="128" width="10" height="64" rx="4" fill="#8A5A2B"/>
+          <rect x="172" y="116" width="40" height="26" rx="6" fill="#FF4D8D"/>
+        </g>
+      </g>
+      <style>@keyframes talabob{to{transform:translateY(4px) scaleY(.98)}}@keyframes talatap{from{transform:rotate(-30deg)}to{transform:rotate(16deg)}}</style>
+    </svg>`;
+  }
+  $$("[data-tala]").forEach(e => e.innerHTML = tala(e.dataset.tala));
+
+  // Skyline: bahay na bato with lit capiz windows, a bell tower, parols in some windows
+  (function skyline() {
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    let s = "", x = -20; const cols = ["#2A1F66", "#33287A", "#251B5A", "#3B2E8A"];
+    while (x < 1220) {
+      const w = 90 + rnd() * 80, h = 110 + rnd() * 90, y = 280 - h, c = cols[Math.floor(rnd() * cols.length)];
+      if (x + w > 540 && x < 660) {
+        s += `<rect x="560" y="40" width="80" height="240" fill="#2E2475"/><path d="M552 44 L600 0 L648 44Z" fill="#3E3196"/><rect x="584" y="70" width="32" height="44" rx="16" fill="#FFDB8A"/><rect x="574" y="140" width="52" height="10" fill="#3E3196"/><rect x="586" y="170" width="28" height="36" rx="3" fill="#FFE3A3" opacity=".8"/>`;
+        x = 664; continue;
+      }
+      s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
+      s += `<path d="M${x - 8} ${y + 4} L${x + w / 2} ${y - 26 - rnd() * 14} L${x + w + 8} ${y + 4}Z" fill="#17104A"/>`;
+      s += `<rect x="${x - 4}" y="${y + h * .45}" width="${w + 8}" height="6" fill="#17104A"/>`;
+      const rows = Math.floor((h - 30) / 38);
+      for (let r = 0; r < rows; r++) for (let k = 0; k < Math.floor(w / 34); k++) {
+        const wx = x + 12 + k * 32, wy = y + 16 + r * 38, lit = rnd() > .3;
+        s += `<rect x="${wx}" y="${wy}" width="20" height="24" rx="2" fill="${lit ? "#FFE3A3" : "#1B1350"}" opacity="${lit ? (.65 + rnd() * .35).toFixed(2) : 1}"/>`;
+        if (lit) s += `<path d="M${wx + 10} ${wy} v24 M${wx} ${wy + 12} h20" stroke="#C99B4E" stroke-width="1.5" opacity=".7"/>`;
+        if (lit && rnd() > .82) { const pc = ["#FF4D8D", "#22CDB8", "#FFC83D"][Math.floor(rnd() * 3)]; s += `<circle cx="${wx + 10}" cy="${wy + 12}" r="7" fill="${pc}"><animate attributeName="opacity" values="1;.4;1" dur="${(1.5 + rnd() * 2).toFixed(1)}s" repeatCount="indefinite"/></circle>`; }
+      }
+      x += w + 6 + rnd() * 10;
+    }
+    $("#skyline").innerHTML = s;
+  })();
+
+  (function workshop() {
+    let s = `<rect x="0" y="210" width="480" height="90" fill="#C97A2E"/><rect x="0" y="206" width="480" height="8" fill="#8A5A2B"/>`;
+    [[70, "#FF4D8D", 0], [240, "#22CDB8", .2], [400, "#FFC83D", .4]].forEach(([cx, col, d]) => {
+      s += `<g><rect x="${cx - 60}" y="180" width="120" height="14" rx="4" fill="#6B431F"/>
+        <rect x="${cx - 46}" y="152" width="40" height="28" rx="3" fill="${col}"/><rect x="${cx - 29}" y="152" width="6" height="28" fill="#fff" opacity=".8"/>
+        <g style="animation:${reduced ? "none" : `wsbounce 0.8s ${d}s ease-in-out infinite alternate`}">
+          <path d="M${cx} 182 q0 -40 22 -48 q22 8 22 48z" fill="#2DA45E"/>
+          <circle cx="${cx + 22}" cy="118" r="16" fill="#F1C49B"/><path d="M${cx + 6} 112 L${cx + 22} 84 L${cx + 38} 112Z" fill="#E8392F"/><circle cx="${cx + 22}" cy="84" r="5" fill="#FFF6D6"/>
+          <circle cx="${cx + 17}" cy="118" r="2" fill="#1E1440"/><circle cx="${cx + 27}" cy="118" r="2" fill="#1E1440"/>
+        </g></g>`;
+    });
+    s += `<style>@keyframes wsbounce{to{transform:translateY(-6px)}}</style>`;
+    for (let i = 0; i < 12; i++) s += `<circle cx="${20 + i * 40}" cy="18" r="6" fill="${["#FF4D8D", "#22CDB8", "#FFC83D", "#E8392F"][i % 4]}"><animate attributeName="opacity" values="1;.3;1" dur="${1.2 + (i % 3) * .4}s" repeatCount="indefinite"/></circle>`;
+    $("#workshop-svg").innerHTML = s;
+  })();
+
+  $("#jeep").innerHTML = `<svg viewBox="0 0 200 110" aria-hidden="true" style="display:block;width:100%;height:auto">
+    <rect x="30" y="4" width="120" height="18" rx="4" fill="#FFC83D"/><text x="90" y="17" text-anchor="middle" font-family="Space Mono, monospace" font-weight="700" font-size="11" fill="#130D33">UNWRAP · BARRIO</text>
+    <path d="M16 30 h150 q18 0 22 22 v26 h-182 v-34 q0 -14 10 -14z" fill="#E8392F"/>
+    <path d="M10 66 h178" stroke="#FFC83D" stroke-width="6"/><path d="M10 74 h178" stroke="#22CDB8" stroke-width="4"/>
+    ${[0, 1, 2, 3].map(i => `<rect x="${24 + i * 32}" y="38" width="24" height="20" rx="3" fill="#BFE9FF"/>`).join("")}
+    <rect x="158" y="38" width="20" height="20" rx="3" fill="#BFE9FF"/><circle cx="190" cy="66" r="5" fill="#FFF6D6"/>
+    <g class="wheel"><circle cx="46" cy="84" r="16" fill="#130D33"/><circle cx="46" cy="84" r="7" fill="#C2B8E6"/><path d="M46 70 v28 M32 84 h28" stroke="#130D33" stroke-width="3"/></g>
+    <g class="wheel"><circle cx="156" cy="84" r="16" fill="#130D33"/><circle cx="156" cy="84" r="7" fill="#C2B8E6"/><path d="M156 70 v28 M142 84 h28" stroke="#130D33" stroke-width="3"/></g>
+  </svg>`;
+
+  $$("[data-bulbs]").forEach(b => { const n = +b.dataset.bulbs, cs = ["#FF4D8D", "#FFC83D", "#22CDB8", "#E8392F", "#7DFF9B"]; for (let i = 0; i < n; i++) { const s = el("i"); s.style.setProperty("--c", cs[i % cs.length]); s.style.animationDelay = (i % 5) * .35 + "s"; b.append(s); } });
+
+  function boxInner(to, from) {
+    return `<div class="inside"></div><div class="base"></div><div class="lid"></div><div class="rh"></div><div class="rv"></div>
+      <svg class="bow" viewBox="0 0 130 56" aria-hidden="true"><path d="M65 50C46 2 2 0 10 30c4 15 36 20 55 20zm0 0c19-48 63-50 55-20-4 15-36 20-55 20z" fill="currentColor"/><path d="M65 50C46 2 2 0 10 30" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="4"/><circle cx="65" cy="47" r="10" fill="currentColor"/><circle cx="65" cy="47" r="10" fill="rgba(0,0,0,.18)"/></svg>
+      ${to != null ? `<div class="tag"><span class="t-to"></span><span class="t-from" style="font-size:18px;margin-top:4px"></span></div>` : ""}`;
+  }
+  $$("[data-minibox]").forEach(e => {
+    const p = e.dataset.minibox;
+    e.innerHTML = `<div class="gbox" style="transform:scale(.43);transform-origin:0 0;--rib:${p === "banig" ? "#2F6B47" : "#FFC83D"}">${boxInner(null)}</div>`;
+    $$(".base,.lid", e).forEach(x => x.classList.add("paper-" + p));
+  });
+
+  // ================= Sound (Web Audio; off until turned on) =================
+  let actx = null, muted = true;
+  const sndIcon = () => $("#snd").innerHTML = muted
+    ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l4 6M21 9l-4 6"/></svg>`
+    : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>`;
+  sndIcon();
+  function tone(f, t = 0, d = .18, type = "triangle", g = .12) {
+    if (muted || !actx) return;
+    const o = actx.createOscillator(), v = actx.createGain(), n = actx.currentTime + t;
+    o.type = type; o.frequency.setValueAtTime(f, n); v.gain.setValueAtTime(0, n); v.gain.linearRampToValueAtTime(g, n + .01); v.gain.exponentialRampToValueAtTime(.001, n + d);
+    o.connect(v).connect(actx.destination); o.start(n); o.stop(n + d + .02);
+  }
+  const sfx = {
+    chime: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, i * .08, .35)),
+    pop: () => { tone(660, 0, .08, "square", .05); tone(990, .05, .1, "triangle", .08); },
+    blip: () => tone(520, 0, .07, "sine", .08),
+    thud: () => tone(110, 0, .25, "sine", .2),
+    rip: () => { for (let i = 0; i < 6; i++) tone(200 + Math.random() * 400, i * .02, .05, "sawtooth", .04); },
+    fanfare: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i * .11, .3, "square", .06)),
+    smoky: () => { tone(180, 0, .3, "sawtooth", .05); tone(140, .08, .3, "sawtooth", .05); },
+  };
+  $("#snd").addEventListener("click", () => {
+    muted = !muted;
+    if (!muted && !actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch { muted = true; } }
+    $("#snd").setAttribute("aria-label", muted ? "Turn sound on" : "Turn sound off");
+    sndIcon(); sfx.chime();
+  });
+
+  // ================= Confetti =================
+  const cc = $("#confetti"), cx2 = cc.getContext("2d"); let parts = [], craf = 0;
+  function confetti(x, y, n = 120, spread = 1) {
+    if (reduced) n = Math.min(n, 30);
+    const cols = ["#FF4D8D", "#FFC83D", "#22CDB8", "#E8392F", "#FFF5E6", "#7DFF9B"];
+    for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = (4 + Math.random() * 9) * spread; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 6, r: Math.random() * 6, w: 6 + Math.random() * 6, h: 4 + Math.random() * 6, c: cols[i % cols.length], life: 1, star: Math.random() < .25 }); }
+    if (!craf) craf = requestAnimationFrame(cstep);
+  }
+  function cstep() {
+    const d = Math.min(2, devicePixelRatio || 1); if (cc.width !== Math.round(innerWidth * d)) { cc.width = Math.round(innerWidth * d); cc.height = Math.round(innerHeight * d); }
+    cx2.setTransform(d, 0, 0, d, 0, 0); cx2.clearRect(0, 0, innerWidth, innerHeight);
+    parts.forEach(p => { p.vy += .32; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.r += .15; p.life -= .009;
+      cx2.save(); cx2.translate(p.x, p.y); cx2.rotate(p.r); cx2.globalAlpha = Math.max(0, p.life); cx2.fillStyle = p.c;
+      if (p.star) { cx2.beginPath(); for (let k = 0; k < 10; k++) { const rr = k % 2 ? 3 : 7, a = k * Math.PI / 5; cx2.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } cx2.fill(); } else cx2.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      cx2.restore(); });
+    parts = parts.filter(p => p.life > 0 && p.y < innerHeight + 40);
+    if (parts.length) craf = requestAnimationFrame(cstep); else { cx2.clearRect(0, 0, innerWidth, innerHeight); craf = 0; }
+  }
+  function toast(msg) { const t = el("div", "toast"); t.textContent = msg; document.body.append(t); setTimeout(() => t.remove(), 2200); }
+
+  // ================= Routing, menu, behind-the-scenes =================
+  const SCENES = [
+    { id: "home", n: 1, label: "The barrio", who: "Anyone", bg: "#FFC83D" },
+    { id: "interview", n: 2, label: "Tell Tala", who: "Giver", bg: "#FF77A8" },
+    { id: "making", n: 3, label: "The workshop", who: "Giver", bg: "#22CDB8" },
+    { id: "preview", n: 4, label: "Tweak bench", who: "Giver", bg: "#B9A6FF" },
+    { id: "send", n: 5, label: "Wrap and send", who: "Giver", bg: "#FF9466" },
+    { id: "unwrap", n: 6, label: "Unwrap", who: "Lola", bg: "#F5EEDB" },
+    { id: "gift", n: 7, label: "The gift", who: "Lola", bg: "#F2C14E" },
+  ];
+  const NOTES = {
+    home: { t: "The barrio: the home page as a place", walk: "Judge 0:00 to 0:40", what: "One living night street instead of a landing page: a swaying parol, a skyline of lit capiz windows, a countdown to Noche Buena, and stalls holding finished gifts. A judge can unwrap a sample in one tap, before being asked for anything.",
+      b: ["The sample gifts are ordinary gifts made earlier by real runs. Opening one starts no run and spends no credits.", "The workshop sign is real state: how many benches are free (the team's run limit) and how many gifts are in line.", "Gifts are never listed. The stalls show only the two fictional samples."],
+      p: [["Functions", "serve the samples"], ["Blobs", "gift records"]], nw: "The night-street world, the countdown and sound are new. They change how it looks, not what it does." },
+    interview: { t: "Tell Tala: an interview that feels like a chat", walk: "Judge 0:40 to 1:10", what: "Tala asks the questions one at a time, reacts to each answer, and drops a token into the memory box. Answers are pre-filled with Mara's, so press Enter to move on, or type your own. Every limit shows as you type.",
+      b: ["Answers are saved as a draft in Netlify Blobs; each photo is resized to JPEG in the browser before upload.", "Photos stay in Unwrap's storage, keyed by the gift's ID. The agent never sees them.", "A short content check runs before the workshop starts. Tala's reactions are fixed lines we write, not AI output, so they cost nothing."],
+      p: [["Functions", "save answers"], ["Blobs", "answers and photos"], ["Image CDN", "resized photos"]], nw: "The chat with Tala and the memory box are new. The questions, limits and privacy notice are the ones in the data dictionary." },
+    making: { t: "The workshop: the agent's real current task", walk: "Judge 1:10 to 2:00", what: "Tala's bubble shows the Agent Runner's own current task, read every few seconds. Each station lights up as the agent reaches it, and Tala's hat star glows brighter. A small game fills the wait. The buttons at the bottom show the other states.",
+      b: ["Server code fills the gift prompt with the answers as quoted data and starts an Agent Runner run on the gift template site through the Agent Runners API.", "The agent may edit only gift/content.json and gift/game.js.", "The build check, not the agent, says when it's ready: only those two files changed, the preview opens, every slot filled. Otherwise one automatic fix request.", "When the team's run limit is hit, the gift waits in line (\"Next in line\")."],
+      p: [["Agent Runners", "builds every gift"], ["Functions", "start and poll the run"], ["Netlify Server", "optional live stream (stretch)"]], nw: "The stations are a picture of progress; the real signal is the current-task line. The waiting game is new." },
+    preview: { t: "The tweak bench: change it in plain words", walk: "Judge: when it's done", what: "The giver sees the gift first and spends up to two changes, shown as coins. Type a wish (try \"make it snow\") and watch it land on the painting.",
+      b: ["Each change is a follow-up session on the same agent run, with the giver's words quoted as data.", "The build check runs again after every change.", "The gift lives on that run's Deploy Preview, never on a production deploy."],
+      p: [["Agent Runners", "follow-up sessions"], ["Deploy Previews", "where the gift lives"]] },
+    send: { t: "Wrap and send: one private link", walk: "Judge: when it's done", what: "The giver picks a paper and ribbon, writes the tag, and gets one private link, shown once.",
+      b: ["The link holds 32 random bytes. Unwrap stores only its hash, so even its own storage can't produce a working link.", "No account for the giver or the recipient."],
+      p: [["Functions", "make the link"], ["Blobs", "the link's hash"]], nw: "Choosing paper, ribbon and tag text is new. It would add three small fields to the gift record, a data dictionary change." },
+    unwrap: { t: "Unwrap: Lola pulls the ribbon", walk: "Recipient's view", what: "No sign-in. Lola drags the ribbon off, taps the paper to tear it, and the lid pops in a burst of light. Turn the sound on for the full effect.",
+      b: ["A function finds the gift from the link and serves the reveal page, marked noindex.", "With reduced motion on, it opens with a simple fade.", "A wrong link and a taken-down gift show the same plain page."],
+      p: [["Functions", "the reveal page"], ["Edge Functions", "an option for the reveal"]], nw: "Pull-the-ribbon and tear-the-paper are new; the plan had a single tap." },
+    gift: { t: "The gift: a tiny game only she would get", walk: "Judge 0:15 to 0:40", what: "The template's layout is fixed; the words and the game are the agent's. Save ten bibingka to unfold Mara's message. Catch one while it's golden for a \"Perfect!\". The takedown is at the bottom.",
+      b: ["Title, caption, message, song title and palette come from gift/content.json, shown as plain text.", "The game is gift/game.js: one module under 40 KB that draws only on its canvas, works by touch and keyboard, winnable in under a minute.", "Lola's photo is loaded from Unwrap by the gift's ID.", "\"Take this gift down\" deletes the photos and answers, archives the run and deletes its previews. No login."],
+      p: [["Deploy Previews", "the gift itself"], ["Agent Runners", "wrote both files"], ["Blobs", "the photo"]] },
+  };
+  let current = null, previewMode = false;
+  function go(id, opts = {}) {
+    if (!NOTES[id]) id = "home";
+    if (current === "making" && id !== "making") { stopMaking(); stopStars(); }
+    if (current === "gift" && id !== "gift") stopGame();
+    current = id; previewMode = !!opts.preview;
+    $$(".scene").forEach(s => s.classList.toggle("on", s.dataset.scene === id));
+    window.scrollTo(0, 0);
+    if (location.hash.slice(1) !== id) history.replaceState(null, "", "#" + id);
+    renderDrawer(); closeMenu();
+    const ya = $("#you-are"); clearTimeout(ya._t);
+    const msg = id === "gift" && previewMode ? "Preview: only Mara can see this" : (id === "unwrap" || id === "gift") ? "Now you're Lola, on her phone" : "";
+    if (msg) { ya.textContent = msg; ya.classList.remove("hide"); ya._t = setTimeout(() => ya.classList.add("hide"), 3200); } else ya.classList.add("hide");
+    if (id === "interview") ivStart();
+    if (id === "making") startMaking();
+    if (id === "unwrap") resetUnwrap();
+    if (id === "gift") startGame();
+    if (id === "send") paintWrap();
+    sfx.blip();
+  }
+  document.addEventListener("click", e => {
+    const st = e.target.closest("[data-state]"); if (st) { setMakingState(st.dataset.state); return; }
+    const g = e.target.closest("[data-go]"); if (g) go(g.dataset.go, { preview: !!g.dataset.preview });
+  });
+  addEventListener("hashchange", () => { const h = location.hash.slice(1); if (h && h !== current) go(h); });
+
+  const tileIcons = { home: "#FF4D8D,#22CDB8", interview: "#FFC83D,#FF4D8D", making: "#FFC83D,#22CDB8", preview: "#22CDB8,#FFC83D", send: "#E8392F,#FFC83D", unwrap: "#FF4D8D,#FFC83D", gift: "#E8392F,#2DA45E" };
+  function renderTiles() { $("#tiles").innerHTML = SCENES.map(s => { const [a, b] = tileIcons[s.id].split(","); return `<button class="tile ${s.id === current ? "cur" : ""}" data-go="${s.id}" style="background:${s.bg}"><span class="n">${s.n}</span><span class="ic">${parol(a, b)}</span><b>${s.label}</b><small>${s.who} · ${NOTES[s.id].walk}</small></button>`; }).join(""); }
+  function openMenu() { renderTiles(); $("#menu-ov").hidden = false; $("#menu-x").focus(); }
+  function closeMenu() { $("#menu-ov").hidden = true; }
+  $("#menu").addEventListener("click", openMenu); $("#menu-x").addEventListener("click", closeMenu);
+  $("#menu-ov").addEventListener("click", e => { if (e.target.id === "menu-ov") closeMenu(); });
+
+  function renderDrawer() {
+    const n = NOTES[current], i = SCENES.findIndex(s => s.id === current);
+    $("#drawer").innerHTML = `<button class="iconbtn close" id="drawer-x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <span class="walk">Scene ${i + 1} of 7 · ${SCENES[i].who} · ${n.walk}</span>
+      <h2>${n.t}</h2><p>${n.what}</p>
+      ${n.nw ? `<div class="newidea"><b>New in this version:</b> ${n.nw}</div>` : ""}
+      <h3>Behind the scenes</h3><ul>${n.b.map(x => `<li>${x}</li>`).join("")}</ul>
+      <h3>Netlify primitives here</h3><div class="prims">${n.p.map(([a, b]) => `<span class="prim"><b>${a}</b> · ${b}</span>`).join("")}</div>
+      <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-top:8px">
+        ${i > 0 ? `<button class="big-btn teal" style="padding:10px 16px;font-size:15px" data-go="${SCENES[i - 1].id}">← ${SCENES[i - 1].label}</button>` : "<span></span>"}
+        ${i < 6 ? `<button class="big-btn" style="padding:10px 16px;font-size:15px" data-go="${SCENES[i + 1].id}">${SCENES[i + 1].label} →</button>` : ""}
+      </div>`;
+  }
+  $("#info").addEventListener("click", () => $("#drawer").classList.toggle("open"));
+  $("#drawer").addEventListener("click", e => { if (e.target.closest("#drawer-x")) $("#drawer").classList.remove("open"); });
+  addEventListener("keydown", e => { if (e.key === "Escape") { closeMenu(); $("#drawer").classList.remove("open"); } });
+
+  // Countdown to Noche Buena: midnight starting Dec 25, 2026, Manila (UTC+8)
+  const NB = Date.UTC(2026, 11, 24, 16, 0, 0);
+  function cd() {
+    let s = Math.max(0, Math.floor((NB - Date.now()) / 1000));
+    const d = Math.floor(s / 86400); s %= 86400; const h = Math.floor(s / 3600); s %= 3600; const m = Math.floor(s / 60); s %= 60;
+    [["d", d, "days"], ["h", h, "hrs"], ["m", m, "min"], ["s", s, "sec"]].forEach(([k, v, l]) => $("#cd-" + k).innerHTML = `${String(v).padStart(2, "0")}<small>${l}</small>`);
+  }
+  cd(); setInterval(cd, 1000);
+
+  $("#stall2").addEventListener("click", () => { $("#stall2-sign").textContent = "Only Lola's stall is open in this mockup"; $("#stall2-cta").textContent = "The real site has both"; sfx.blip(); });
+
+  // ================= INTERVIEW =================
+  const TOK = {
+    tag: `<svg viewBox="0 0 40 40"><path d="M6 10h20l8 10-8 10H6z" fill="#FFC83D"/><circle cx="12" cy="20" r="3" fill="#130D33"/></svg>`,
+    heart: `<svg viewBox="0 0 40 40"><path d="M20 34S4 24 4 14a8 8 0 0 1 16-2 8 8 0 0 1 16 2c0 10-16 20-16 20z" fill="#FFF5E6"/></svg>`,
+    bubble: `<svg viewBox="0 0 40 40"><path d="M6 8h28v18H18l-8 7v-7H6z" fill="#F5EEDB"/><path d="M12 15h16M12 20h10" stroke="#36206B" stroke-width="2.5" stroke-linecap="round"/></svg>`,
+    pin: `<svg viewBox="0 0 40 40"><path d="M20 36s-11-11-11-19a11 11 0 0 1 22 0c0 8-11 19-11 19z" fill="#22CDB8"/><circle cx="20" cy="17" r="4" fill="#130D33"/></svg>`,
+    note: `<svg viewBox="0 0 40 40"><path d="M15 28V9l16-4v19" stroke="#FFC83D" stroke-width="3.5" fill="none"/><circle cx="11" cy="29" r="5" fill="#FFC83D"/><circle cx="27" cy="25" r="5" fill="#FFC83D"/></svg>`,
+    star: `<svg viewBox="0 0 40 40"><polygon points="20,3 25,15 38,15 28,23 32,36 20,28 8,36 12,23 2,15 15,15" fill="#FF9466"/></svg>`,
+    letter: `<svg viewBox="0 0 40 40"><rect x="4" y="9" width="32" height="22" rx="3" fill="#F5EEDB"/><path d="M4 11l16 11 16-11" stroke="#E8392F" stroke-width="2.5" fill="none"/></svg>`,
+    sign: `<svg viewBox="0 0 40 40"><rect x="5" y="8" width="30" height="24" rx="4" fill="#22CDB8"/><path d="M11 22 q4 -8 8 0 t8 0" stroke="#130D33" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`,
+    pola: `<svg viewBox="0 0 40 40"><rect x="6" y="4" width="28" height="32" rx="2" fill="#fff"/><rect x="9" y="7" width="22" height="20" fill="#C98E64"/><circle cx="20" cy="15" r="5" fill="#F3E3C3"/></svg>`,
+  };
+  const Q = [
+    { ask: "Hi! I'm Tala, and I'll be building the gift. First things first: what do you call them?", type: "text", max: 40, val: "Lola Ising", tok: "tag", react: v => `${v}. Love it. I'm writing that on the tag.` },
+    { ask: "Who are they to you?", type: "chips", opts: ["Lola", "Best friend", "Partner", "Kuya", "Other"], val: "Lola", tok: "heart", react: v => v === "Lola" ? "A lola gift. My favourite kind to make." : "Got it." },
+    { ask: "And how should the gift sign off from you?", type: "text", max: 40, val: "Mara", tok: "sign", react: v => `Hi, ${v}!` },
+    { ask: "Now the good part. Tell me a story or an inside joke only you two get.", type: "area", max: 300, val: "Every Christmas she burns the bibingka and says it's the smoky kind on purpose.", tok: "bubble", react: () => "Smoky on purpose. Oh, I can work with that." },
+    { ask: "A place that matters to you both? You can skip this one.", type: "text", max: 120, val: "Her kitchen in Malolos", tok: "pin", optional: true, react: v => v ? "One kitchen, one oven. Noted." : "No problem." },
+    { ask: "A song that reminds you of her? Just the title. The gift shows the name and never plays it.", type: "text", max: 80, val: "Silent Night", tok: "note", optional: true, react: v => v ? "A carol. Perfect for Noche Buena." : "We'll go without." },
+    { ask: "How should the gift feel?", type: "chips", opts: ["Cozy", "Funny", "Sentimental", "Festive"], val: "Funny", tok: "star", react: () => "Funny it is. I'm already thinking of a game." },
+    { ask: "Anything you want to say to her at the end? I'll keep it word for word.", type: "area", max: 400, val: "Salamat, La, for every smoky bibingka. Miss you. See you on Noche Buena.", tok: "letter", optional: true, react: () => "That goes at the very end. She'll love it." },
+    { ask: "Last one: up to three photos. They stay with Unwrap. I never see them; the gift loads them itself.", type: "photo", tok: "pola", optional: true, react: () => "That smile! The box is full. Here's what happens next." },
+  ];
+  let qi = 0, ivBusy = false, tokCount = 0, ivStarted = false;
+  const chat = $("#chat"), comp = $("#composer");
+  function say(cls, text, html) { const m = el("div", "msg " + cls); if (html) m.innerHTML = html; else m.textContent = text; chat.append(m); chat.scrollTop = chat.scrollHeight; return m; }
+  function talaSays(text, then) {
+    const t = el("div", "msg tala typing", "<i></i><i></i><i></i>"); chat.append(t); chat.scrollTop = chat.scrollHeight;
+    setTimeout(() => { t.remove(); say("tala", text); sfx.blip(); then && then(); }, reduced ? 150 : 650);
+  }
+  function ivStart() { if (!ivStarted) { ivStarted = true; qi = 0; talaSays(Q[0].ask, () => renderComposer(Q[0])); } }
+  function renderComposer(q) {
+    comp.innerHTML = "";
+    if (q.type === "chips") {
+      const c = el("div", "chips");
+      q.opts.forEach(o => { const b = el("button", "chip" + (o === q.val ? " on" : "")); b.textContent = o; b.onclick = () => answer(q, o); c.append(b); });
+      comp.append(c, el("div", "meta-row", "<span>Tap one</span><span></span>")); return;
+    }
+    if (q.type === "photo") {
+      const r = el("div", "chips");
+      const a = el("button", "big-btn", "Add Lola's photo"); a.style.cssText = "padding:12px 18px;font-size:16px"; a.onclick = () => answer(q, "__photo");
+      const s = el("button", "chip", "Skip"); s.onclick = () => answer(q, "");
+      r.append(a, s); comp.append(r, el("div", "meta-row", "<span>The sample uses a drawing, not a real photo</span><span>Up to 3</span>")); return;
+    }
+    const row = el("div", "row");
+    const inp = el(q.type === "area" ? "textarea" : "input"); inp.maxLength = q.max; inp.value = q.val; inp.id = "iv-input"; inp.setAttribute("aria-label", q.ask);
+    const send = el("button", "send", `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`); send.setAttribute("aria-label", "Send");
+    row.append(inp, send);
+    const meta = el("div", "meta-row"); const cnt = el("span"); const upd = () => cnt.textContent = `${inp.value.trim().length} / ${q.max}`; upd();
+    meta.append(el("span", "", "Enter to send"));
+    if (q.optional) { const sk = el("button", "link-btn", "Skip"); sk.onclick = () => answer(q, ""); meta.append(sk); }
+    meta.append(cnt);
+    inp.addEventListener("input", upd);
+    inp.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send.click(); } });
+    send.onclick = () => { const v = inp.value.trim(); if (!v && !q.optional) { inp.focus(); return; } answer(q, v); };
+    comp.append(row, meta);
+    setTimeout(() => { try { inp.focus({ preventScroll: true }); } catch (e) {} }, 50);
+  }
+  function dropToken(kind) {
+    const t = el("div", "token", TOK[kind]); const slots = [[2, 8], [38, 0], [72, 6], [8, 46], [42, 40], [76, 48], [22, 78], [58, 80], [40, 64]];
+    const [x, y] = slots[tokCount % slots.length]; t.style.left = x + "%"; t.style.top = y + "%"; t.style.rotate = (Math.random() * 30 - 15).toFixed(0) + "deg";
+    $("#tokens").append(t); tokCount++; $("#boxcount").textContent = `${tokCount} of 9 memories`; setTimeout(sfx.pop, 450);
+  }
+  function answer(q, v) {
+    if (ivBusy) return; ivBusy = true; comp.innerHTML = "";
+    if (v === "__photo") say("me", "", `<span class="pola">${portrait()}</span>`);
+    else if (!v) say("me skip", "Skipped");
+    else say("me", v);
+    if (v) dropToken(q.tok);
+    const react = q.react(v === "__photo" ? "photo" : v);
+    talaSays(react, () => {
+      qi++; ivBusy = false;
+      if (qi < Q.length) talaSays(Q[qi].ask, () => renderComposer(Q[qi]));
+      else showPledge();
+    });
+  }
+  function showPledge() {
+    comp.innerHTML = `<div class="pledge-card"><b>Before I start</b><ul>
+      <li>An AI agent reads your answers to build this one gift. Your photos never leave Unwrap.</li>
+      <li>Only someone with the link can open it, and it's hidden from search engines.</li>
+      <li>Lola can take it down in one tap, which deletes the photos and answers.</li>
+      <li>Everything is deleted by Jan 31, 2027 at the latest.</li></ul></div>
+      <button class="big-btn pink" id="build-go" style="justify-content:center">Build it, Tala!</button>
+      <span class="meta-row"><span>Uses your one gift for today</span><span>Free</span></span>`;
+    $("#build-go").onclick = () => { confetti(innerWidth / 2, innerHeight * .6, 60); sfx.chime(); makingState = "building"; mkIdx = -1; go("making"); };
+  }
+  $("#iv-restart").addEventListener("click", () => { chat.innerHTML = ""; comp.innerHTML = ""; $("#tokens").innerHTML = ""; tokCount = 0; $("#boxcount").textContent = "0 of 9 memories"; ivBusy = false; ivStarted = false; ivStart(); });
+
+  // ================= MAKING =================
+  const ST = {
+    brief: `<svg viewBox="0 0 52 52"><rect x="10" y="8" width="32" height="38" rx="4" fill="#F5EEDB"/><path d="M16 18h20M16 25h20M16 32h12" stroke="#36206B" stroke-width="3" stroke-linecap="round"/></svg>`,
+    paint: `<svg viewBox="0 0 52 52"><rect x="6" y="20" width="12" height="22" rx="3" fill="#3A1013"/><rect x="20" y="16" width="12" height="26" rx="3" fill="#F2C14E"/><rect x="34" y="22" width="12" height="20" rx="3" fill="#2F6B47"/><path d="M26 16 q-4 -8 2 -10" stroke="#F2C14E" stroke-width="3" fill="none"/></svg>`,
+    words: `<svg viewBox="0 0 52 52"><rect x="4" y="12" width="44" height="22" rx="4" fill="#E8392F"/><path d="M12 23h28" stroke="#FFF5E6" stroke-width="4" stroke-linecap="round"/><path d="M14 34v12M38 34v12" stroke="#8A5A2B" stroke-width="4"/></svg>`,
+    letter: `<svg viewBox="0 0 52 52"><rect x="6" y="12" width="40" height="28" rx="4" fill="#F5EEDB"/><path d="M6 14l20 14 20-14" stroke="#E8392F" stroke-width="3" fill="none"/><circle cx="26" cy="30" r="5" fill="#E8392F"/></svg>`,
+    oven: `<svg viewBox="0 0 52 52"><rect x="6" y="8" width="40" height="38" rx="5" fill="#5B3A1C"/><rect x="11" y="18" width="30" height="22" rx="3" fill="#FF7A2F"/><circle cx="14" cy="13" r="2.5" fill="#FFC83D"/><circle cx="22" cy="13" r="2.5" fill="#FFC83D"/></svg>`,
+    cake: `<svg viewBox="0 0 52 52"><circle cx="26" cy="28" r="18" fill="#2F6B47"/><circle cx="26" cy="28" r="13" fill="#C9822E"/><circle cx="22" cy="25" r="3" fill="#FFF4E0"/><circle cx="30" cy="31" r="2.5" fill="#E8392F"/></svg>`,
+    pad: `<svg viewBox="0 0 52 52"><rect x="4" y="16" width="44" height="22" rx="11" fill="#22CDB8"/><path d="M14 23v8M10 27h8" stroke="#130D33" stroke-width="3" stroke-linecap="round"/><circle cx="34" cy="25" r="3" fill="#130D33"/><circle cx="40" cy="29" r="3" fill="#130D33"/></svg>`,
+    check: `<svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="20" fill="none" stroke="#FF4D8D" stroke-width="5"/><path d="M16 27l7 7 13-15" stroke="#FF4D8D" stroke-width="5" fill="none" stroke-linecap="round"/></svg>`,
+  };
+  const TASKS = [
+    ["brief", "Brief", "Reading the gift brief and the slot rules"],
+    ["paint", "Palette", "Choosing the noche-buena palette for a funny gift"],
+    ["words", "Words", "Writing the title, subtitle and caption in content.json"],
+    ["letter", "Message", "Keeping Mara's message word for word"],
+    ["oven", "Oven", "Writing game.js: bibingka that rise in Lola's oven"],
+    ["cake", "Bibingka", "Making each bibingka darken over a few seconds"],
+    ["pad", "Controls", "Adding tap and space-bar controls, ten saves to win"],
+    ["check", "Check", "Checking content.json against every slot"],
+  ];
+  $("#stations").innerHTML = TASKS.map(([ic, l], i) => `<div class="station" id="st-${i}"><div class="ic">${ST[ic]}</div>${l}</div>`).join("");
+  let makingState = "building", mkIdx = -1, mkTimer = null, celebrated = false;
+  function renderMaking() {
+    TASKS.forEach((_, i) => { const s = $("#st-" + i); s.classList.toggle("done", i < mkIdx); s.classList.toggle("cur", i === mkIdx); });
+    const done = mkIdx >= TASKS.length;
+    $("#mk-now").textContent = done ? "Done. Unwrap's own check is looking at the gift" : TASKS[Math.max(0, mkIdx)][2];
+    const pct = Math.max(0, Math.min(1, mkIdx / TASKS.length));
+    $("#mk-glow").style.width = pct * 100 + "%";
+    $(".tala-big").style.setProperty("--glowo", (.3 + pct * .7).toFixed(2));
+    const mins = Math.min(4, Math.floor(Math.max(0, mkIdx) / 2));
+    $("#mk-time").textContent = done ? "Finished" : mins ? `Started ${mins} min ago` : "Started just now";
+    $("#mk-done").hidden = !done;
+    if (done && !celebrated) {
+      celebrated = true; clearInterval(mkTimer); mkTimer = null; sfx.fanfare();
+      setTimeout(() => { $("#mk-done").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" }); setTimeout(() => { const r = $("#mk-done .ink").getBoundingClientRect(); confetti(r.left + r.width / 2, r.top + r.height / 2, 140); }, 400); }, 50);
+    }
+  }
+  function tick() { mkIdx++; if (mkIdx < TASKS.length) sfx.pop(); renderMaking(); }
+  function setMakingState(s) {
+    makingState = s;
+    $("#mk-build").hidden = s !== "building"; $("#mk-queued").hidden = s !== "queued"; $("#mk-help").hidden = s !== "help"; $("#mk-resting").hidden = s !== "resting";
+    $$(".statebar button").forEach(b => b.setAttribute("aria-pressed", b.dataset.state === s));
+    stopMaking();
+    if (s === "building") { mkIdx = 0; celebrated = false; renderMaking(); mkTimer = setInterval(tick, 2400); startStars(); } else stopStars();
+  }
+  function startMaking() {
+    if (makingState === "building" && mkIdx >= TASKS.length) { renderMaking(); startStars(); return; }
+    setMakingState(makingState);
+  }
+  function stopMaking() { clearInterval(mkTimer); mkTimer = null; }
+  $("#mk-skip").addEventListener("click", () => { stopMaking(); mkIdx = TASKS.length; renderMaking(); });
+
+  // Wait game: catch falling parols
+  const sc = $("#stars"), sx = sc.getContext("2d"); let sraf = 0, sObjs = [], sScore = 0, sLast = 0, sW = 0; const sH = 200;
+  function starsSize() { const r = sc.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); sW = r.width || 300; sc.width = Math.round(sW * d); sc.height = Math.round(sH * d); sx.setTransform(d, 0, 0, d, 0, 0); }
+  function drawParol(x, y, r, c, rot) {
+    sx.save(); sx.translate(x, y); sx.rotate(rot);
+    sx.strokeStyle = c; sx.lineWidth = 2.5; sx.beginPath(); sx.moveTo(-r * .3, r * .8); sx.quadraticCurveTo(-r * .5, r * 1.4, -r * .2, r * 1.8); sx.moveTo(r * .3, r * .8); sx.quadraticCurveTo(r * .5, r * 1.4, r * .2, r * 1.8); sx.stroke();
+    sx.fillStyle = c; sx.shadowColor = c; sx.shadowBlur = 14; sx.beginPath();
+    for (let k = 0; k < 10; k++) { const rr = k % 2 ? r * .45 : r, a = -Math.PI / 2 + k * Math.PI / 5; sx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } sx.closePath(); sx.fill();
+    sx.shadowBlur = 0; sx.fillStyle = "#FFF6D6"; sx.beginPath(); sx.arc(0, 0, r * .2, 0, 7); sx.fill(); sx.restore();
+  }
+  function starsLoop(t) {
+    const dt = Math.min(.05, (t - (sLast || t)) / 1000); sLast = t;
+    if (Math.random() < dt * 1.5 && sObjs.length < 6) sObjs.push({ x: 20 + Math.random() * (sW - 40), y: -20, v: 40 + Math.random() * 50, r: 13 + Math.random() * 6, c: ["#FF4D8D", "#FFC83D", "#22CDB8"][Math.floor(Math.random() * 3)], rot: 0, vr: (Math.random() - .5) * 2, pop: 0 });
+    sx.clearRect(0, 0, sW, sH); sx.fillStyle = "#0B0824"; sx.fillRect(0, sH - 18, sW, 18);
+    sObjs.forEach(o => {
+      if (o.pop) { o.pop += dt; sx.globalAlpha = Math.max(0, 1 - o.pop * 2); sx.fillStyle = "#FFC83D"; sx.font = "400 22px 'Bagel Fat One', sans-serif"; sx.textAlign = "center"; sx.fillText("+1", o.x, o.y - o.pop * 40); sx.globalAlpha = 1; return; }
+      o.y += o.v * dt; o.rot += o.vr * dt; drawParol(o.x, o.y, o.r, o.c, o.rot);
+    });
+    sObjs = sObjs.filter(o => (o.pop ? o.pop < .5 : o.y < sH + 20));
+    sraf = requestAnimationFrame(starsLoop);
+  }
+  sc.addEventListener("pointerdown", e => {
+    const r = sc.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+    const hit = sObjs.find(o => !o.pop && Math.hypot(o.x - px, o.y - py) < o.r * 1.9);
+    if (hit) { hit.pop = .001; sScore++; $("#star-score").textContent = `Caught: ${sScore}`; sfx.pop(); if (sScore % 10 === 0) { confetti(e.clientX, e.clientY, 50, .7); toast(`${sScore} parols! Tala is impressed.`); } }
+  });
+  function startStars() { if (sraf) return; starsSize(); sLast = 0; sraf = requestAnimationFrame(starsLoop); }
+  function stopStars() { cancelAnimationFrame(sraf); sraf = 0; }
+
+  // ================= TWEAK BENCH =================
+  let wishes = 2, wishBusy = false, snowing = false;
+  $("#wish-ideas").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) { $("#wish").value = b.textContent; sfx.blip(); } });
+  $("#wish").addEventListener("keydown", e => { if (e.key === "Enter") $("#wish-go").click(); });
+  $("#wish-go").addEventListener("click", () => {
+    const text = $("#wish").value.trim(); if (!text || wishBusy) return;
+    if (!wishes) { $("#runner").textContent = "No changes left for this gift. It's ready to wrap."; return; }
+    wishBusy = true; const steps = ["Tala is reading your change", "Editing the gift's files", "Checking the gift again"]; let i = 0;
+    $("#coin" + (3 - wishes)).classList.add("spent"); wishes--; $("#coins-left").textContent = `${wishes} change${wishes === 1 ? "" : "s"} left`;
+    const run = () => {
+      if (i < steps.length) { $("#runner").textContent = steps[i++] + "…"; sfx.blip(); setTimeout(run, 1000); return; }
+      $("#runner").textContent = ""; wishBusy = false;
+      const li = el("li"); const a = el("span"); a.textContent = `“${text}”`; li.append(a, el("span", "", "✓ Checked")); $("#wishlog").prepend(li);
+      const r = $("#mini-gift").getBoundingClientRect(); confetti(r.left + r.width / 2, r.top + r.height / 2, 70, .8); sfx.chime();
+      if (/snow/i.test(text)) letItSnow();
+      if (/\bla\b/i.test(text)) { $("#mini-for").textContent = "For La"; $("#g-kick").textContent = "For La · from Mara"; }
+    };
+    run();
+  });
+  function letItSnow() {
+    snowing = true; $("#mini-gift").classList.add("snowing"); const L = $("#snowlayer"); if (L.childElementCount) return;
+    for (let i = 0; i < 34; i++) { const f = el("span", "flake"); f.style.left = Math.random() * 100 + "%"; f.style.animationDuration = 3 + Math.random() * 4 + "s"; f.style.animationDelay = -Math.random() * 6 + "s"; f.style.scale = (.5 + Math.random()).toFixed(2); L.append(f); }
+  }
+
+  // ================= WRAP & SEND =================
+  const wrap = { paper: "banig", rib: "#2F6B47" };
+  function paintBox(box) {
+    box.innerHTML = boxInner("");
+    $$(".base,.lid", box).forEach(p => p.classList.add("paper-" + wrap.paper));
+    box.style.setProperty("--rib", wrap.rib);
+    $(".t-to", box).textContent = $("#tag-to").value; $(".t-from", box).textContent = $("#tag-from").value;
+  }
+  function paintWrap() { paintBox($("#wrapbox")); }
+  $("#papers").addEventListener("click", e => { const b = e.target.closest("[data-paper]"); if (!b) return; wrap.paper = b.dataset.paper; $$("#papers .swatch").forEach(x => x.setAttribute("aria-pressed", x === b)); paintWrap(); sfx.pop(); });
+  $("#ribbons").addEventListener("click", e => { const b = e.target.closest("[data-rib]"); if (!b) return; wrap.rib = b.dataset.rib; $$("#ribbons .swatch").forEach(x => x.setAttribute("aria-pressed", x === b)); paintWrap(); sfx.pop(); });
+  ["#tag-to", "#tag-from"].forEach(s => $(s).addEventListener("input", paintWrap));
+  $("#send-zone").addEventListener("click", async e => {
+    if (e.target.closest("#wrap-go")) {
+      const r = $("#wrapbox").getBoundingClientRect(); confetti(r.left + r.width / 2, r.top + 60, 90); sfx.fanfare();
+      $("#send-zone").innerHTML = `<div class="linkcard"><b style="font:400 22px var(--display);color:var(--plum)">Wrapped! Here's Lola's link.</b>
+        <div class="lk"><code id="giftlink">unwrap-pim.netlify.app/g/q8Zf3kT0vN2mYw7LrA5cXe1HbJ9sUoP4dGtKiRa6WlE</code><button class="copy" id="copy">Copy</button></div>
+        <small id="copy-note">Copy it now. For privacy we keep only a scrambled version, so we can't show it again. Send it only to Lola: anyone with the link can open it.</small></div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:16px"><button class="big-btn" data-go="unwrap">Open it as Lola will →</button></div>`;
+    }
+    if (e.target.closest("#copy")) {
+      const txt = "https://" + $("#giftlink").textContent;
+      try { await navigator.clipboard.writeText(txt); $("#copy").textContent = "Copied"; } catch (err) { const rg = document.createRange(); rg.selectNodeContents($("#giftlink")); const s = getSelection(); s.removeAllRanges(); s.addRange(rg); $("#copy").textContent = "Selected"; }
+      $("#copy-note").textContent = "A mockup link: it doesn't open anything yet.";
+    }
+  });
+
+  // ================= UNWRAP =================
+  const ub = $("#uwbox"); let uwStage = 0, drag = null, justUntied = false;
+  function resetUnwrap() {
+    uwStage = 0; drag = null; justUntied = false; paintBox(ub); ub.classList.remove("untied", "t1", "t2", "t3");
+    ub.append(el("div", "pull"));
+    $("#s-unwrap").classList.remove("burst"); $("#uw-hint").textContent = "Pull the ribbon"; $("#uw-sub2").textContent = "Drag it, or tap the box";
+  }
+  function untie() { uwStage = 1; ub.classList.add("untied"); sfx.rip(); $("#uw-hint").textContent = "Now tear the paper!"; $("#uw-sub2").textContent = "Tap the box three times"; }
+  function tear(px, py) {
+    if (reduced) { ub.classList.add("t1", "t2", "t3"); return reveal(); }
+    uwStage++; ub.classList.add("t" + (uwStage - 1)); sfx.rip();
+    const r = ub.getBoundingClientRect();
+    for (let i = 0; i < 4; i++) { const s = el("div", "shard paper-" + wrap.paper); s.style.left = (px - r.left - 35) + "px"; s.style.top = (py - r.top - 40) + "px"; s.style.setProperty("--dx", (Math.random() * 500 - 250) + "px"); s.style.setProperty("--dy", (Math.random() * 300 - 380) + "px"); s.style.setProperty("--r", (Math.random() * 720 - 360) + "deg"); ub.append(s); setTimeout(() => s.remove(), 1100); }
+    const left = 4 - uwStage; $("#uw-sub2").textContent = left > 0 ? `${left} more` : "";
+    if (uwStage >= 4) reveal();
+  }
+  function reveal() {
+    uwStage = 9; ub.classList.add("t3"); $("#s-unwrap").classList.add("burst"); $("#uw-hint").textContent = "Ta-da!"; $("#uw-sub2").textContent = "";
+    const r = ub.getBoundingClientRect(); confetti(r.left + r.width / 2, r.top + r.height / 2, 220, 1.2); sfx.fanfare();
+    setTimeout(() => go("gift"), reduced ? 600 : 1700);
+  }
+  ub.addEventListener("pointerdown", e => { if (uwStage === 0) { drag = { x: e.clientX }; try { ub.setPointerCapture(e.pointerId); } catch (err) {} } });
+  ub.addEventListener("pointermove", e => {
+    if (!drag || uwStage !== 0) return;
+    const dx = e.clientX - drag.x, p = $(".pull", ub); if (p) p.style.transform = `translateX(${Math.max(-40, Math.min(160, dx))}px)`;
+    if (Math.abs(dx) > 90) { drag = null; justUntied = true; untie(); }
+  });
+  ub.addEventListener("pointerup", e => {
+    if (justUntied) { justUntied = false; return; }
+    if (uwStage === 0) { drag = null; untie(); return; }
+    if (uwStage >= 1 && uwStage < 4) tear(e.clientX, e.clientY);
+  });
+  ub.addEventListener("keydown", e => { if (e.key !== "Enter" && e.key !== " ") return; e.preventDefault(); const r = ub.getBoundingClientRect(); if (uwStage === 0) untie(); else if (uwStage < 4) tear(r.left + r.width / 2, r.top + r.height / 2); });
+
+  // ================= TAKEDOWN =================
+  function resetTD() { $("#td-zone").innerHTML = `<button class="td-btn" id="td-open">Take this gift down</button>`; }
+  $("#td-zone").addEventListener("click", e => {
+    if (e.target.id === "td-open") $("#td-zone").innerHTML = `<div class="confirm"><b>Take this gift down?</b><span>This deletes the photos and answers and closes the link for everyone, for good.</span><div class="row"><button class="keep" id="td-keep">Keep it</button><button class="danger" id="td-yes">Take it down</button></div></div>`;
+    else if (e.target.id === "td-keep") resetTD();
+    else if (e.target.id === "td-yes") { stopGame(); $("#gift-live").hidden = true; $("#gift-gone").hidden = false; sfx.thud(); window.scrollTo(0, 0); }
+  });
+  $("#td-reset").addEventListener("click", () => { $("#gift-live").hidden = false; $("#gift-gone").hidden = true; resetTD(); game = null; $("#letter").classList.add("locked"); $("#lockmsg").textContent = "Save ten bibingka to open Mara's message."; go("home"); });
+
+  // ================= THE GAME: roughly what the agent's gift/game.js does =================
+  const canvas = $("#game"), box = $("#gamebox"), ctx = canvas.getContext("2d");
+  const P = { bg: "#24090B", primary: "#F2C14E", accent: "#2F6B47", text: "#FFF4E0" };
+  let W = 0, raf = 0, game = null; const H = 380;
+  const lolaImg = new Image();
+  lolaImg.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(portrait().replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" '));
+  function gsize() { const r = box.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); W = r.width || 340; canvas.width = Math.round(W * d); canvas.height = Math.round(H * d); ctx.setTransform(d, 0, 0, d, 0, 0); }
+  const COOK = 4.4;
+  function newGame() { const slots = []; for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) slots.push({ c, r, t: -(0.3 + Math.random() * 1.2), cook: 0, pop: 0, burnt: 0, label: "" }); return { phase: "title", saved: 0, smoky: 0, combo: 0, best: 0, slots, last: 0, fx: [], say: null }; }
+  const lerp = (a, b, t) => a + (b - a) * t;
+  function cakeColor(k) { const st = [[0, [246, 214, 128]], [.45, [214, 140, 52]], [.8, [110, 56, 22]], [1, [30, 20, 16]]]; for (let i = 1; i < st.length; i++) if (k <= st[i][0]) { const [a, ca] = st[i - 1], [b, cb] = st[i], t = (k - a) / (b - a); return `rgb(${ca.map((v, j) => Math.round(lerp(v, cb[j], t))).join(",")})`; } return "rgb(30,20,16)"; }
+  function pos(s) { const ox = 16, oy = 92, ow = W - 32, oh = H - 116, cw = ow / 3, ch = oh / 2; return { x: ox + cw * s.c + cw / 2, y: oy + ch * s.r + ch / 2, rad: Math.min(cw, ch) * .34 }; }
+  function lolaSays(text) { game.say = { text, t: 1.4 }; }
+  function update(dt) {
+    if (game.say) { game.say.t -= dt; if (game.say.t <= 0) game.say = null; }
+    game.fx.forEach(f => { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += (f.smoke ? -20 : 300) * dt; f.life -= dt * 1.4; }); game.fx = game.fx.filter(f => f.life > 0);
+    if (game.phase !== "play") return;
+    game.slots.forEach(s => {
+      if (s.pop > 0) s.pop -= dt;
+      if (s.burnt > 0) { s.burnt -= dt; if (s.burnt <= 0) s.t = -(0.4 + Math.random()); return; }
+      s.t += dt;
+      if (s.t >= 0) { s.cook = s.t / COOK; if (s.cook >= 1) {
+        s.burnt = .9; game.smoky++; game.combo = 0; sfx.smoky(); lolaSays(["Smoky on purpose!", "That one's for Tito.", "Extra smoky. Perfect."][game.smoky % 3]);
+        box.classList.remove("shake"); void box.offsetWidth; box.classList.add("shake");
+        const p = pos(s); for (let i = 0; i < 6; i++) game.fx.push({ x: p.x, y: p.y, vx: (Math.random() - .5) * 60, vy: -60 - Math.random() * 60, life: 1, smoke: true });
+      } }
+    });
+  }
+  function rr(x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); }
+  function draw(t) {
+    ctx.fillStyle = P.bg; ctx.fillRect(0, 0, W, H);
+    if (game.phase !== "play") {
+      const cx = W / 2, won = game.phase === "won";
+      for (let i = 0; i < 14; i++) { const a = t / 3000 + i * Math.PI / 7; ctx.fillStyle = "rgba(242,193,78,.08)"; ctx.beginPath(); ctx.moveTo(cx, 130); ctx.arc(cx, 130, 500, a, a + .12); ctx.fill(); }
+      ctx.save(); ctx.beginPath(); ctx.arc(cx, 130, 76, 0, 7); ctx.clip(); if (lolaImg.complete) ctx.drawImage(lolaImg, cx - 76, 54, 152, 152); ctx.restore();
+      ctx.strokeStyle = P.primary; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(cx, 130, 76, 0, 7); ctx.stroke();
+      ctx.textAlign = "center"; ctx.fillStyle = P.primary; ctx.font = "400 30px 'Bagel Fat One', sans-serif";
+      ctx.fillText(won ? "Ten saved!" : "Save the Bibingka!", cx, 252);
+      ctx.fillStyle = P.text; ctx.font = "700 15px Nunito, sans-serif";
+      ctx.fillText(won ? "Lola says they were smoky on purpose." : "Lola's oven is on. Tap to start.", cx, 282);
+      if (won) ctx.fillText(`Best streak: ${game.best} · Smoky ones: ${game.smoky}`, cx, 306);
+      ctx.globalAlpha = .55 + .45 * Math.sin(t / 300); ctx.font = "700 12px 'Space Mono', monospace"; ctx.fillText(won ? "TAP TO PLAY AGAIN" : "TAP · OR PRESS SPACE", cx, 344); ctx.globalAlpha = 1;
+    } else {
+      rr(8, 74, W - 16, H - 84, 18); ctx.fillStyle = "#14090A"; ctx.fill(); ctx.strokeStyle = "#5A2A22"; ctx.lineWidth = 4; ctx.stroke();
+      const glow = ctx.createLinearGradient(0, H, 0, 74); glow.addColorStop(0, `rgba(255,120,40,${.35 + .08 * Math.sin(t / 200)})`); glow.addColorStop(1, "rgba(255,120,40,0)"); ctx.fillStyle = glow; ctx.fillRect(12, 78, W - 24, H - 92);
+      ctx.save(); ctx.beginPath(); ctx.arc(34, 38, 24, 0, 7); ctx.clip(); if (lolaImg.complete) ctx.drawImage(lolaImg, 10, 14, 48, 48); ctx.restore();
+      ctx.strokeStyle = P.primary; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(34, 38, 24, 0, 7); ctx.stroke();
+      if (game.say) { ctx.font = "700 14px Nunito, sans-serif"; const tw = ctx.measureText(game.say.text).width; rr(66, 20, tw + 20, 34, 12); ctx.fillStyle = P.text; ctx.fill(); ctx.fillStyle = "#3A1013"; ctx.textAlign = "left"; ctx.fillText(game.say.text, 76, 42); }
+      else { ctx.fillStyle = P.text; ctx.textAlign = "left"; ctx.font = "400 18px 'Bagel Fat One', sans-serif"; ctx.fillText("Lola's oven", 66, 44); }
+      ctx.textAlign = "right"; ctx.fillStyle = P.primary; ctx.font = "700 13px 'Space Mono', monospace"; ctx.fillText(`${game.saved}/10 saved`, W - 14, 34);
+      if (game.combo > 1) { ctx.fillStyle = "#FF4D8D"; ctx.fillText(`streak x${game.combo}`, W - 14, 54); }
+      game.slots.forEach(s => {
+        const { x, y, rad } = pos(s);
+        ctx.fillStyle = P.accent; ctx.beginPath(); ctx.arc(x, y, rad * 1.24, 0, 7); ctx.fill();
+        ctx.strokeStyle = "rgba(0,0,0,.25)"; ctx.lineWidth = 1; for (let a = 0; a < 8; a++) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a * .785) * rad * 1.22, y + Math.sin(a * .785) * rad * 1.22); ctx.stroke(); }
+        if (s.pop > 0) { ctx.fillStyle = s.label === "Perfect!" ? "#FF4D8D" : P.primary; ctx.textAlign = "center"; ctx.font = "400 22px 'Bagel Fat One', sans-serif"; ctx.fillText(s.label, x, y - (1 - s.pop / .6) * 34); return; }
+        if (s.burnt > 0) { ctx.fillStyle = "rgb(30,20,16)"; ctx.beginPath(); ctx.arc(x, y, rad, 0, 7); ctx.fill(); ctx.fillStyle = P.text; ctx.textAlign = "center"; ctx.font = "700 11px 'Space Mono', monospace"; ctx.fillText("smoky!", x, y + 4); return; }
+        if (s.t < 0) return;
+        const g = Math.min(1, s.t / .35), bob = Math.sin(t / 180 + s.c) * 1.5;
+        ctx.fillStyle = cakeColor(s.cook); ctx.beginPath(); ctx.arc(x, y + bob, rad * g, 0, 7); ctx.fill();
+        ctx.fillStyle = "rgba(255,244,224,.85)"; ctx.beginPath(); ctx.arc(x - rad * .25, y - rad * .15 + bob, rad * .18 * g, 0, 7); ctx.fill();
+        ctx.fillStyle = "rgba(200,53,44,.85)"; ctx.beginPath(); ctx.arc(x + rad * .28, y + rad * .1 + bob, rad * .14 * g, 0, 7); ctx.fill();
+        if (s.cook > .35 && s.cook < .6) { ctx.strokeStyle = `rgba(255,236,150,${.5 + .5 * Math.sin(t / 90)})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y + bob, rad * 1.05, 0, 7); ctx.stroke(); }
+        ctx.strokeStyle = s.cook > .75 ? "#FF4D8D" : P.primary; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y, rad * 1.36, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * s.cook); ctx.stroke();
+      });
+    }
+    game.fx.forEach(f => { if (f.smoke) { ctx.fillStyle = `rgba(170,160,150,${f.life * .5})`; ctx.beginPath(); ctx.arc(f.x, f.y, 8 + (1 - f.life) * 14, 0, 7); ctx.fill(); } else { ctx.fillStyle = f.c; ctx.globalAlpha = Math.max(0, f.life); ctx.fillRect(f.x, f.y, 5, 5); ctx.globalAlpha = 1; } });
+    if (snowing) { ctx.fillStyle = "rgba(255,255,255,.75)"; for (let i = 0; i < 34; i++) { const fx = ((i * 73.3 + Math.sin(t / 900 + i) * 12) % W + W) % W, fy = ((t / 1000) * (18 + (i % 5) * 7) + i * 41) % H; ctx.beginPath(); ctx.arc(fx, fy, 1.8, 0, 7); ctx.fill(); } }
+  }
+  function save(s) {
+    const perfect = s.cook > .35 && s.cook < .6, p = pos(s);
+    s.label = perfect ? "Perfect!" : "+1"; s.pop = .6; s.t = -(0.5 + Math.random() * 1.1); s.cook = 0; game.saved++; game.combo++; game.best = Math.max(game.best, game.combo);
+    for (let i = 0; i < (perfect ? 22 : 10); i++) game.fx.push({ x: p.x, y: p.y, vx: (Math.random() - .5) * 260, vy: -Math.random() * 260, life: 1, c: ["#F2C14E", "#FFF4E0", "#FF4D8D"][i % 3] });
+    perfect ? sfx.chime() : sfx.pop();
+    if (perfect && Math.random() < .5) lolaSays(["Golden! Just like mine.", "Ay, perfect!", "Now that's bibingka."][Math.floor(Math.random() * 3)]);
+    if (game.saved >= 10) win();
+  }
+  function win() {
+    game.phase = "won"; sfx.fanfare();
+    const r = box.getBoundingClientRect(); confetti(r.left + r.width / 2, r.top + 120, 200, 1.1);
+    $("#letter").classList.remove("locked"); $("#lockmsg").textContent = "Ten saved! Lola says they were smoky on purpose.";
+    setTimeout(() => $("#letter").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" }), 900);
+  }
+  function input(px, py) {
+    if (game.phase !== "play") { game = newGame(); game.phase = "play"; sfx.blip(); return; }
+    let best = null, bd = Infinity;
+    game.slots.forEach(s => { if (s.t < 0 || s.burnt > 0 || s.pop > 0) return; const p = pos(s), d = Math.hypot(px - p.x, py - p.y); if (d < p.rad * 1.5 && d < bd) { bd = d; best = s; } });
+    if (best) save(best);
+  }
+  function keyInput() { if (game.phase !== "play") return input(0, 0); const live = game.slots.filter(s => s.t >= 0 && s.burnt <= 0 && s.pop <= 0).sort((a, b) => b.cook - a.cook); if (live[0]) save(live[0]); }
+  box.addEventListener("pointerdown", e => { const r = canvas.getBoundingClientRect(); input(e.clientX - r.left, e.clientY - r.top); });
+  box.addEventListener("keydown", e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); keyInput(); } });
+  function loop(t) { const dt = Math.min(.05, (t - (game.last || t)) / 1000); game.last = t; update(dt); draw(t); raf = requestAnimationFrame(loop); }
+  function startGame() { stopGame(); gsize(); if (!game) game = newGame(); raf = requestAnimationFrame(loop); }
+  function stopGame() { cancelAnimationFrame(raf); raf = 0; if (game) game.last = 0; }
+  addEventListener("resize", () => { if (current === "gift") gsize(); if (current === "making") starsSize(); });
+
+  go(location.hash.slice(1) || "home");
+})();
+</script>
+</body>
+</html>

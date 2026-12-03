@@ -33,18 +33,23 @@ three things the judges score.
 The gift is software. An agent builds a one-of-a-kind microsite or mini-game about the recipient while
 the giver watches.
 
-1. **Interview.** The giver answers a few short questions (their name and who they are to you, an inside
-   joke, a place, a song title, what the gift should feel like, a closing message) and adds up to three
-   photos. No prompt writing.
+1. **Interview.** Tala, the workshop's head elf, asks a few short questions in a chat (their name and
+   who they are to you, an inside joke, a place, a song title, what the gift should feel like, a
+   closing message), and the giver adds up to three photos. No prompt writing.
 2. **Build.** Unwrap's server code fills a fixed gift prompt with the answers, as quoted data, and starts
    a Netlify Agent Runner run on a separate gift template site through the Agent Runners API. The agent
    fills a few slots and writes one small game. Photos never go to the agent: the gift loads them from
    Unwrap by the gift's ID.
-3. **Watch.** While the run works, the page shows the agent's real current task as an elf at work.
+3. **Watch.** While the run works, the workshop shows the agent's real current task in Tala's speech
+   bubble, and the giver plays a small game while they wait.
 4. **Tweak.** The giver opens the result and asks for changes in plain words ("make it snow", "call her
    Lola Ising"). Each one is a follow-up session on the same run.
-5. **Send.** The giver copies a private link. It opens with an unwrapping animation, then the gift. The
-   recipient can take the gift down in one tap.
+5. **Send.** The giver picks the wrapping paper and ribbon and copies a private link. The recipient
+   pulls the ribbon, tears the paper, and the gift opens. They can take it down in one tap.
+
+The whole app is one world: a Filipino barrio on Christmas Eve night, with a countdown to Noche Buena,
+sound you can turn on, and something to play at every wait. How it looks, sounds and moves, and the
+rules that keep it honest, are in [look-and-feel.md](look-and-feel.md).
 
 ### Example
 
@@ -73,12 +78,15 @@ the files the agent writes. The samples on the live site are fictional people.
    online. Runs are capped per visitor and per day, queued when the team's run limit is reached, and
    stopped by an AI Credit Usage Limit before the balance runs out. Sample gifts need no run.
 6. **Review before sending.** The giver sees and can change the gift before anyone else does.
+7. **Delight never fakes a signal.** The festive world is decoration around real state: Tala's bubble is
+   the run's own current task, the workshop's queue sign is the real queue, and nothing moves forward
+   on a timer.
 
 ## The parts
 
-1. **The Unwrap app** (`unwrap-pim`): the home page with sample gifts, the interview, the making page with
-   the elf, the preview and tweaks, the private link and the reveal. Its functions hold the only Netlify
-   token and are the only code that calls the Agent Runners API.
+1. **The Unwrap app** (`unwrap-pim`): the home page with sample gifts, Tala's interview, the workshop
+   where the gift is made, the preview and tweaks, the wrapping and private link, and the reveal. Its
+   functions hold the only Netlify token and are the only code that calls the Agent Runners API.
 2. **The gift template site**: a separate Netlify project with no build step. It has fixed slots, one
    bounded game component and a strict content security policy. Every gift is one agent run on it, and
    lives on that run's Deploy Preview, because the API can't publish a run to production.

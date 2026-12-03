@@ -6,7 +6,8 @@ the agent fills a few slots and writes one small game; the gift lives on that ru
 reaches the recipient through a private link. Read `CLAUDE.md` (the two Netlify projects, the
 guardrails and the Agent Runner rules), `docs/architecture.md` (the Agent Runners module, caps, the build
 check, privacy and takedown), `docs/data-dictionary.md` (Blobs keys, limits, the two editable files) and
-`docs/build-plan.md` (decisions made, the order of work) first. Review the diff against them. Be short
+`docs/build-plan.md` (decisions made, the order of work) first, and `docs/look-and-feel.md` for any change
+to a page. Review the diff against them. Be short
 and specific.
 
 The site is public and free for anyone to use until Dec 31, and every agent run spends credits from a
@@ -69,8 +70,9 @@ These are the failures that matter here. Any instance is **Important**, never a 
    logging it; a deliberate ignore needs a comment saying why.
 10. **Real or unsafe content.** A real person's name, photo or story in sample gifts, tests, docs or
     screenshots (samples are fictional); third-party trademarks, characters, logos or music anywhere
-    in the app or the samples (hackathon rules); the content check on interview answers removed or
-    weakened.
+    in the app or the samples (hackathon rules), including art, characters, layouts or sounds copied
+    from Google's Santa Tracker, which inspired the look but is not ours to copy; audio files or music
+    added to the app; the content check on interview answers removed or weakened.
 11. **Demo-only code paths.** A gift ID, run ID, deploy ID, site ID or name written into logic instead
     of read from settings or data; code that branches on the sample gifts; a page that works only for
     a sample. Sample gift data itself is fine.
@@ -79,7 +81,13 @@ These are the failures that matter here. Any instance is **Important**, never a 
     untrue; a task the diff finishes whose status in `docs/build-plan.md` isn't updated; a spike
     answered without its row in the spike log; a Blobs key, field, limit or slot changed without
     `docs/data-dictionary.md`; a rule's status changed without its row in `docs/requirements-map.md`.
-13. **Dependencies and license.** Changes to `package.json` or a lockfile not asked for in the PR; a new
+13. **Fake signals.** Progress or state the page shows that doesn't come from real data: a workshop
+    station, progress bar, "Checked!" result, queue place or "benches free" count driven by a timer,
+    a random number or a fixed script instead of the run's state, its `current_task`, the build check
+    or the queue; Tala's lines written by a model; sound that plays before the visitor turns it on; an
+    animation with no reduced-motion version (`docs/look-and-feel.md`). The mockup fakes these on
+    purpose; the app must not.
+14. **Dependencies and license.** Changes to `package.json` or a lockfile not asked for in the PR; a new
     framework, external service, model provider or paid plan not flagged; code copied in from
     elsewhere, including from Pim's other projects (Overnight, Qorren, Kako); a license file added or
     changed.
