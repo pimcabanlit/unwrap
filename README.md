@@ -1,6 +1,6 @@
 # Unwrap
 
-The gift is software: a giver answers a short memory interview, and a Netlify Agent Runner builds a one-of-a-kind microsite or mini-game about the recipient. Netlify Unwrapped hackathon, Week 1. See `CLAUDE.md` for the plan.
+The gift is software: a giver answers a short memory interview, and a Netlify Agent Runner builds a one-of-a-kind microsite or mini-game about the recipient. Netlify Unwrapped hackathon, Week 1. See `CLAUDE.md` for the concept and rules, and [docs/build-plan.md](docs/build-plan.md) for the order of work.
 
 ## Claude Code setup
 

@@ -9,7 +9,7 @@ The concept comes from Pim's use-case recommendation of December 3. Unwrap is th
 An Agent Runner builds a one-of-a-kind microsite or mini-game about the recipient while the giver watches.
 
 1. **Interview.** The giver answers a short memory interview: inside jokes, places, a song title, up to three photos.
-2. **Build.** The app fills a prompt for a constrained gift template and starts an Agent Runner run on the gift template site through the Agent Runners API, passing the photos as uploaded files.
+2. **Build.** The app fills a prompt for a constrained gift template and starts an Agent Runner run on the gift template site through the Agent Runners API. Photos stay in Unwrap's Blobs; the gift loads them by its ID, so the agent never handles them.
 3. **Watch.** While the run works, the page shows the agent's current task as an elf at work.
 4. **Tweak.** The giver opens the run's Deploy Preview and asks for changes in plain words, sent as follow-up sessions on the same run.
 5. **Send.** The giver sends a private link that opens with an unwrapping animation.
@@ -37,7 +37,7 @@ Both sit on Pim's team `ephraim-cabanlit`. Use `--project <name>` with `netlify 
 | Private link and unwrapping reveal | Edge Functions or Functions | `netlify-edge-functions`, `netlify-functions` |
 | Thank-you notes from the recipient (stretch) | Netlify Forms | `netlify-forms` |
 
-The API details above (upload URL, follow-up sessions, run fields) come from the December 3 research, not from a skill. Check each endpoint against the OpenAPI spec before writing code that calls it.
+The API details come from Netlify's OpenAPI spec (checked December 3; the endpoints and fields the app uses are listed in `docs/build-plan.md`), not from a skill. The spec marks the upload URL endpoint internal, so don't depend on it. Check each endpoint against the spec again before writing code that calls it.
 
 ## Guardrails
 
@@ -62,18 +62,9 @@ The API details above (upload URL, follow-up sessions, run fields) come from the
 - A run does not commit to the base branch. Its work lands on a new branch with a Deploy Preview. There are no callbacks, so poll (`netlify agents:show <id>` from the CLI, or the run endpoint from the app) until the status is `done`, `error` or `cancelled`.
 - Keep the prompts in `prompts/`: the build prompts sent to Agent Runners and the gift template prompt the app fills in, so the submission can show how Unwrap and each gift are built.
 
-## Week 1 schedule (Manila time)
+## Order of work
 
-| Day | Work |
-|---|---|
-| Thu Dec 3 | Gift template site with fixed slots and one bounded component; measure the cost per run on 2 to 3 models |
-| Fri Dec 4 | Memory interview, photo upload, start a run, elf progress view |
-| Sat Dec 5 | Preview, plain-words tweaks, build check with automatic fix request, unwrapping reveal page |
-| Sun Dec 6 | Queue, per-visitor caps, usage limit, two sample gifts, empty and error states |
-| Mon Dec 7 | Polish, demo video, submission write-up |
-| Tue Dec 8 | Final production deploy before 3:59 PM, then no more production deploys |
-
-Submission needs: name and email, app name and one-line description, live site URL, Netlify team slug, theme (gifting), the primitive (Agent Runners) with a line on how the app uses it, and optionally the code link.
+`docs/build-plan.md` is the order of work: decisions made and still open, phases by day with a "Done when" test for each task, risks and fallbacks, the judge's walkthrough, the submission checklist and the spike log. Update a task's status there in the same PR that finishes it, and record each spike's answer in its log.
 
 ## Netlify AI development toolkit (use it, don't work from memory)
 
