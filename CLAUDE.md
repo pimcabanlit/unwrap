@@ -14,10 +14,13 @@ The docs in `docs/` are the source of truth, and code follows them. If code and 
 - `docs/data-dictionary.md`: the data contract. Every Blobs store and key, the gift record and its states, the interview's limits, the settings, and the template's two editable files (`gift/content.json` slots and the `gift/game.js` API). A change to a key, field, limit or slot updates it in the same PR.
 - `docs/netlify-setup.md`: the Netlify setup as it is, how to set it up again, what was verified, lessons learned, observed cost, follow-ups. No secrets.
 - `docs/requirements-map.md`: every Netlify Unwrapped rule and judging criterion against what is built. Update a row when its status changes.
+- `docs/look-and-feel.md`: how Unwrap looks, sounds and moves (the night barrio, Tala the elf, colour tokens, type, motion, sound, each screen's must-haves), with the clickable mockup in `docs/mockup/index.html` as the reference. Every page of `unwrap-pim` and the template's fixed layout follow it; a screen that departs from it updates it in the same PR.
 
 ## The concept in brief
 
 The gift is software: an Agent Runner builds a one-of-a-kind microsite or mini-game about the recipient while the giver watches. The giver answers a short memory interview, the app's server code starts a run on the gift template site through the Agent Runners API, the page shows the agent's current task as an elf at work, the giver tweaks the result in plain words (follow-up sessions), and sends a private link that opens with an unwrapping animation. Photos stay in Unwrap's Blobs; the gift loads them by its ID, so the agent never handles them. The full version is `docs/concept.md`.
+
+The whole app is one world, a Filipino barrio on Christmas Eve night: Tala the head elf runs the interview as a chat and works in the workshop while the giver plays a small game, the giver wraps the gift, and the recipient pulls the ribbon to open it. Everything that looks like progress comes from the run's real state, never a timer (`docs/look-and-feel.md`).
 
 Demo moment: the giver types "she always burns the bibingka" and a few minutes later opens a tiny game where lola rescues bibingka from the oven, with her photo on the title screen.
 

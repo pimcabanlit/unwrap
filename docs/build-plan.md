@@ -21,8 +21,8 @@ caps, the build check and the cost plan in [architecture.md](architecture.md); t
 template's two editable files in [data-dictionary.md](data-dictionary.md); the Netlify setup in
 [netlify-setup.md](netlify-setup.md); every hackathon rule against its status in
 [requirements-map.md](requirements-map.md). The guardrails and the Agent Runner rules are in
-[CLAUDE.md](../CLAUDE.md). This plan is the order of work. Update a task's status in the same PR that
-finishes it.
+[CLAUDE.md](../CLAUDE.md); how it looks, sounds and moves in [look-and-feel.md](look-and-feel.md). This
+plan is the order of work. Update a task's status in the same PR that finishes it.
 
 ## Decisions already made
 
@@ -36,6 +36,7 @@ finishes it.
 | Runtime API (Dec 3, PR #1) | The app's server code calls the public Agent Runners API with a Netlify token stored only as a secret environment variable that Pim sets. Claude's own work still uses the documented CLI only |
 | Commits (Dec 3) | Authored as Pim with the Claude co-author trailer. The Free plan builds private-repo commits from one linked Git contributor only |
 | Runs need a yes (Dec 3) | Every run Claude starts, including test runs, needs Pim's go-ahead with the agent and model named |
+| Look and feel (Dec 3) | A Filipino barrio on Christmas Eve night: Tala the elf, the workshop, a countdown to Noche Buena, sound off by default, a game at every wait, pull-the-ribbon reveal. Inspired by what keeps people on Google's Santa Tracker, with nothing copied from it. Every page follows [look-and-feel.md](look-and-feel.md); its mockup, [mockup/index.html](mockup/index.html), is the reference |
 
 ## Open decisions (Pim)
 
@@ -58,12 +59,12 @@ environment variable or deploys to production waits for Pim's go-ahead (see `CLA
 
 ### Phase 1: Foundations and the cost spike (Thu Dec 3)
 
-**Status (Dec 3):** task 1 is done (PRs #2, #3 and #4). Tasks 2 to 4 are not started; the spike runs wait
-for the plan decision and Pim's go-ahead.
+**Status (Dec 3):** task 1 is done (PRs #2, #3 and #4, then the look and feel with its mockup). Tasks 2
+to 4 are not started; the spike runs wait for the plan decision and Pim's go-ahead.
 
 1. **Docs and decisions.** This plan, `REVIEW.md` and the PR template, and the design docs (concept,
-   architecture, data dictionary, Netlify setup, requirements map), reviewed and merged, with `CLAUDE.md`
-   pointing to them.
+   architecture, data dictionary, Netlify setup, requirements map, look and feel), reviewed and merged,
+   with `CLAUDE.md` pointing to them.
    Done when: the PRs are merged and `CLAUDE.md` lists the docs as the source of truth.
 2. **Gift template site.** A static site with fixed slots and one bounded component. The agent may edit
    only `gift/content.json` (the recipient's name, a title, a message, captions, a song title, colours)
@@ -72,6 +73,9 @@ for the plan decision and Pim's go-ahead.
    Photos are not in the site: it loads them at run time from Unwrap by the gift's ID (spike 5), and it
    hides the gift when Unwrap says it was taken down. It lives in this repo under `template/`. The gift
    prompt, `prompts/gift.md`, tells the agent which files it may edit and never to ask a question.
+   Its fixed layout is the mockup's gift page ([look-and-feel.md](look-and-feel.md), The gift): title,
+   photo ring and caption, the game, then the giver's letter, which unfolds on a win or on "Just open the
+   message".
    Done when: served locally, it shows a sample gift built from a sample `content.json` and `game.js`, at
    375px and 1280px wide, with no console errors.
 3. **Template project on Netlify.** Created on Pim's team, deployed to production from `template/` with
@@ -106,21 +110,27 @@ for the plan decision and Pim's go-ahead.
 ### Phase 2: The gift loop (Fri Dec 4)
 
 1. **App skeleton.** The stack above on `unwrap-pim`: a home page, the interview, a "making" page and the
-   reveal page, a Blobs store for gifts, and Deploy Previews on every PR.
-   Done when: a PR's Deploy Preview shows each page with placeholder content.
-2. **Memory interview.** Short questions (their name and who they are to you, an inside joke, a place, a
-   song title, what the gift should feel like, a closing message; the fields and caps are in
-   [data-dictionary.md](data-dictionary.md)) and up to three photos, saved to Blobs. A plain notice says
-   what is stored, that the answers go to an AI agent to build the gift, and how to delete it. Photos are
-   resized in the browser before upload and served through the Image CDN.
+   reveal page, a Blobs store for gifts, and Deploy Previews on every PR. The look's base comes first:
+   the colour tokens, the four self-hosted fonts, the top bar (logo, countdown, sound, behind the
+   scenes) and the night barrio on home ([look-and-feel.md](look-and-feel.md)).
+   Done when: a PR's Deploy Preview shows each page with placeholder content inside the barrio's frame
+   and top bar, at 375px and 1280px.
+2. **Memory interview.** Tala's chat: short questions, one at a time (their name and who they are to you,
+   an inside joke, a place, a song title, what the gift should feel like, a closing message; the fields
+   and caps are in [data-dictionary.md](data-dictionary.md)) and up to three photos, saved to Blobs. A
+   plain notice says what is stored, that the answers go to an AI agent to build the gift, and how to
+   delete it. Photos are resized in the browser before upload and served through the Image CDN. Tala's
+   replies are fixed lines in code, and the memory box counts the answers.
    Done when: a filled interview saves a draft, the review step shows it back, and a photo over the size
    cap or of the wrong type is refused with a readable message.
 3. **Start a run.** A server function fills `prompts/gift.md` from the answers and the gift's ID, starts a
    run on the template with the chosen agent and model, and stores the run ID with the gift. The token
    never reaches the browser.
    Done when: with Pim's go-ahead, one click starts a run, and the gift record holds its ID and state.
-4. **The elf at work.** The making page polls the run through a function every few seconds and shows the
-   agent's `current_task` as the elf's job, the state, and when `preview_state` is `ready`, the preview.
+4. **The elf at work.** The making page is the workshop. It polls the run through a function every few
+   seconds and shows the agent's `current_task` in Tala's bubble, the state, and when `preview_state` is
+   `ready`, the preview. The stations light only from real signals (look-and-feel.md, Making), and the
+   catch-the-parols game fills the wait.
    A run in `await_input` is skipped with "decide yourself" so it doesn't hold the team's slot.
    Done when: a run is followed from `new` to `done` with the preview shown, and a stopped or failed run
    shows a plain message and a way to try again.
@@ -135,12 +145,13 @@ for the plan decision and Pim's go-ahead.
    every required slot. On a failure it sends one automatic fix request, then stops.
    Done when: a deliberately broken gift gets one fix request and either passes or shows "the elf needs a
    hand" with a retry, and a diff that touches another file fails the check.
-3. **The reveal.** A private link (`/g/{token}`, an unguessable token) opens an unwrapping animation, then
-   the gift. The recipient can take it down in one tap, which deletes the photos and answers and hides
-   the gift (spike 7 decides whether its preview deploys can be deleted too). The page is `noindex`.
-   Done when: on a phone, logged out, the link plays the animation and opens the gift, and after a
-   takedown the link, the gift's preview URL and the photo URLs all show a plain "this gift was taken
-   down".
+3. **The reveal.** The giver picks the wrap (paper and ribbon) and gets a private link (`/g/{token}`, an
+   unguessable token). It opens on the wrapped box: pull the ribbon, tear the paper, then the gift. The
+   recipient can take it down in one tap, which deletes the photos and answers and hides the gift (spike
+   7 decides whether its preview deploys can be deleted too). The page is `noindex`.
+   Done when: on a phone, logged out, the link opens the box in the chosen wrap, the ribbon and the tear
+   work by touch and by keyboard, and the gift opens; and after a takedown the link, the gift's preview
+   URL and the photo URLs all show a plain "this gift was taken down".
 
 ### Phase 4: Guardrails and product readiness (Sun Dec 6)
 
@@ -154,11 +165,13 @@ for the plan decision and Pim's go-ahead.
    offers the sample gifts.
    Done when: a simulated credit refusal shows that message, and the sample gifts still open.
 3. **Sample gifts.** Two finished gifts, made by real runs: lola and the burnt bibingka, and one for a
-   barkada. One click from the home page unwraps one, with no run.
+   barkada. They are the two stalls in the home page's tiangge; one tap unwraps one, with no run.
    Done when: logged out, each sample unwraps from the home page in under 5 seconds.
-4. **States and polish.** Empty, loading and error states on every page; mobile first; keyboard
-   reachable; readable contrast; the unwrapping animation respects reduced motion.
-   Done when: every page has been opened in each state at 375px and 1280px, with a screenshot.
+4. **States and polish.** Empty, loading and error states on every page, each in the barrio's style
+   (queued, resting and needs-help each with its own Tala); mobile first; keyboard reachable; readable
+   contrast; sound off until tapped; every animation has a reduced-motion version.
+   Done when: every page has been opened in each state at 375px and 1280px, with a screenshot, and
+   checked against [look-and-feel.md](look-and-feel.md) with reduced motion on and off.
 
 **Feature freeze: end of Sun Dec 6.** After this, only bug fixes and submission material.
 
@@ -191,7 +204,9 @@ Only after the core loop works end to end, in this order:
 | --- | --- |
 | A run costs more credits than planned, or a visitor burns the balance | Measured on day 1; caps per visitor and per day; the AI Credit Usage Limit stops runs before sites go offline; sample gifts need no run |
 | Credits run out and Netlify takes every site on the team offline | The usage limit is set below the balance; on Personal, auto recharge (500 credits for $5) is an option through Dec 31. The rules say a credit pause doesn't disqualify the entry, but it costs polish |
-| Runs take minutes, which feels broken | The elf shows the agent's own current task; the template is small and has no build step; low effort |
+| Runs take minutes, which feels broken | Tala shows the agent's own current task; the catch-the-parols game fills the wait; the template is small and has no build step; low effort |
+| The festive look takes more of five days than planned | Build it in layers: tokens, fonts, top bar and the barrio frame first (Phase 2, task 1), then each screen's must-haves. Cut in this order if short: the jeepney route, the tear (the ribbon alone opens the box), the waiting game, sound. Never cut: real signals, reduced motion, the privacy notice |
+| The look reads as a copy of Santa Tracker | Only the ideas are borrowed (a world, a countdown, characters at work, games, sound). Every drawing is our own Filipino Christmas; REVIEW.md rule 10 reports anything copied |
 | The agent's output varies or breaks the page | It edits two files only; the build check reads the diff and the preview and sends one fix request; the fixed layout never changes |
 | The agent stops to ask a question and holds the team's slot | The prompt tells it never to ask; the app skips any pending question with "decide yourself" |
 | The team's run limit (1 on Free, 3 on Personal) is reached by several visitors at once | The queue; a judge can unwrap a sample gift at once |
@@ -210,11 +225,11 @@ This is the path the home page leads a judge through.
 
 | Time | What the judge sees | What it proves |
 | --- | --- | --- |
-| 0:00–0:15 | The home page: "Give a gift that was built just for them." A sample gift to unwrap and a "Make one" button | The idea in one line |
-| 0:15–0:40 | They unwrap a sample: the animation, then lola rescuing bibingka from the oven, with her photo on the title screen | It delights before it asks for anything |
-| 0:40–1:10 | "Make one": the memory interview, a few short questions and a photo | Anyone can do it, with no prompting skill |
-| 1:10–2:00 | The elf at work: the agent's real current task, step by step. A run takes minutes (spike 1 gives the number), so the page says how long and lets them keep exploring the samples | An Agent Runner is the core feature, live |
-| When it's done | Their gift's preview, a tweak in plain words, and the private link that opens with the unwrapping animation | Review before sending, and the recipient's view |
+| 0:00–0:15 | The barrio at night: "Give a gift built just for them.", the countdown to Noche Buena, two sample gifts on the tiangge's stalls and "Make a gift" | The idea in one line, and a world worth staying in |
+| 0:15–0:40 | They unwrap a sample: pull the ribbon, tear the paper, then lola rescuing bibingka from the oven, with her photo on the title screen and the letter unfolding on a win | It delights before it asks for anything |
+| 0:40–1:10 | "Make a gift": Tala's chat, a few short questions and a photo, filling the memory box | Anyone can do it, with no prompting skill |
+| 1:10–2:00 | The workshop: Tala's bubble shows the agent's real current task, the stations light as it works, and the catch-the-parols game fills the wait. A run takes minutes (spike 1 gives the number), so the page says how long and lets them keep exploring the samples. The ⓘ drawer names the primitive behind each screen | An Agent Runner is the core feature, live |
+| When it's done | Their gift's preview on the tweak bench, a tweak in plain words, the wrapping, and the private link that opens on the wrapped box | Review before sending, and the recipient's view |
 
 ## Submission checklist
 

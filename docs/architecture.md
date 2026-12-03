@@ -15,7 +15,7 @@ this page in the same PR.
 A giver fills the interview on `unwrap-pim`. A function saves the answers and photos to Netlify Blobs,
 checks the caps, fills `prompts/gift.md` with the answers as quoted data, and starts an agent run on the
 gift template site through the Agent Runners API with a token only functions can read. The making page
-polls a function that reads the run and shows its `current_task` as the elf's job. When the run is
+polls a function that reads the run and shows its `current_task` in Tala's speech bubble. When the run is
 `done`, a build check reads the run's diff and its preview: only the two editable files changed, the
 preview answers, and `content.json` fills every slot. A failed check sends one fix request. The giver
 then tweaks the gift in plain words (follow-up sessions, capped) and copies a private link. The link's
@@ -57,10 +57,12 @@ flowchart LR
 ## How one gift flows
 
 1. **Interview.** The giver opens `/make`. The page explains what is stored and why before the first
-   question. Each answer has a length cap shown as you type. Photos are resized and re-encoded to JPEG in
-   the browser, then uploaded one per request to `POST /api/photos`, which checks the size and the file's
-   first bytes, and stores them under the gift's ID. `POST /api/gifts` saves the answers as a draft and
-   returns the gift's ID and an edit cookie.
+   question, then Tala asks the questions one at a time in a chat. Tala's replies are fixed lines in the
+   app's code, picked by code, never written by a model, so the interview costs no credits. Each answer
+   has a length cap shown as you type. Photos are resized and re-encoded to JPEG in the browser, then
+   uploaded one per request to `POST /api/photos`, which checks the size and the file's first bytes, and
+   stores them under the gift's ID. `POST /api/gifts` saves the answers as a draft and returns the gift's
+   ID and an edit cookie.
 2. **Content check.** Before a run, the answers go through a short content check (a word list first; an
    AI Gateway check only if the word list proves too blunt). A refused answer is shown back with a reason.
 3. **Start.** `POST /api/gifts/{id}/start` checks the edit cookie, claims the visitor's gift and a slot
@@ -72,24 +74,29 @@ flowchart LR
    after two minutes. The function reads the run at most once every 3 seconds per gift (it keeps the last
    read on the gift record), and returns the state, the elf's line (`current_task`, cut to 140
    characters, shown as text) and the preview state. A queued gift's poll tries to start it when it is
-   first in line.
+   first in line. The page lights the workshop's stations from these values only (the run's state, a
+   fixed keyword list matched against `current_task`, the build check's result), never on a timer
+   ([look-and-feel.md](look-and-feel.md), Making).
 5. **Questions.** A session in `await_input` is answered by the module with the fixed skip ("Decide
    yourself and note your choice"), never with the giver's text, at most twice per session. A third
    question stops the session and the gift shows "the elf needs a hand" with a retry.
 6. **Build check.** When the run is `done`, the status function runs the build check (below). Pass: the
-   gift goes to `ready`. Fail: one fix request as a follow-up session, then `ready` or `needs_help`.
+   gift goes to `ready`, with its `palette` copied onto the gift record for the reveal page. Fail: one
+   fix request as a follow-up session, then `ready` or `needs_help`.
 7. **Preview and tweaks.** The preview page shows the gift in a frame and a box for a change in plain
    words. `POST /api/gifts/{id}/tweak` claims one of the gift's tweak slots, then starts a follow-up
    session with the tweak quoted as data. `409 active_session_exists` means a session is still running:
    the page waits. After each tweak the build check runs again.
 8. **Send.** `POST /api/gifts/{id}/link` makes the private link: 32 random bytes from the platform's
    cryptographic source, base64url. Only its SHA-256 hash is stored, so a Blobs read can't produce a
-   working link. The giver sees the link once and can copy or share it.
+   working link. The giver sees the link once and can copy or share it. Before that, the giver picks the
+   wrapping (paper and ribbon), which the same request stores on the gift record as `wrap`.
 9. **Reveal.** `/g/{token}` is served by a function: it hashes the token, finds the gift, and returns the
-   reveal page with `noindex`, the unwrapping animation (still if the device asks for reduced motion),
-   then the gift in a full-screen frame of the run's Deploy Preview. A link to a taken-down or unknown
-   gift shows the same plain "this gift isn't here any more" page, so a missing gift and a wrong token
-   look alike.
+   reveal page with `noindex` and the unwrapping in the gift's palette: the box in the chosen wrap, a tag
+   with the names from the answers, then pull the ribbon and tear the paper (one "Open" button and a fade
+   if the device asks for reduced motion), then the gift in a full-screen frame of the run's Deploy
+   Preview. A link to a taken-down or unknown gift shows the same plain "this gift isn't here any more"
+   page, so a missing gift and a wrong token look alike.
 10. **Takedown.** The reveal page has "Take this gift down". It deletes the photos and answers, marks the
     gift `taken_down`, archives the run and deletes the run's preview deploys (spike 7). Until the deploys
     are gone, the template asks Unwrap whether the gift is live before showing anything.
@@ -98,7 +105,7 @@ flowchart LR
 
 | Part | Where | What it does |
 | --- | --- | --- |
-| Pages | `unwrap-pim`, Vite and React (open decision in [build-plan.md](build-plan.md)) | Home with sample gifts, interview, making page, preview and tweaks, link, reveal, privacy notice |
+| Pages | `unwrap-pim`, Vite and React (open decision in [build-plan.md](build-plan.md)) | Home with sample gifts, Tala's interview, the workshop (making page), preview and tweaks, wrapping and the link, reveal, privacy notice. They follow [look-and-feel.md](look-and-feel.md) |
 | Functions | `unwrap-pim`, `netlify/functions/` | The API above. Every function that writes or starts work validates its input and sets a `rateLimit` per IP |
 | Agent Runners module | `unwrap-pim`, one server-side file | The only code that reads the token and calls `api.netlify.com`. Caps on retries, back-off, error mapping, logging without personal data |
 | Blobs stores | `unwrap-pim` | Gifts, answers, photos, link hashes, cap claims and the queue. Keys and fields in [data-dictionary.md](data-dictionary.md) |

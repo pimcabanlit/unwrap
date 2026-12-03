@@ -44,7 +44,7 @@ The rules use Pacific Time; Manila is 16 hours ahead.
 | Starter kits and AI tools allowed; the app is substantially Pim's own work | Implemented | Pim came up with the idea and design and directs and reviews the build; Claude Code writes code under review | — |
 | No harmful, offensive, adult or misleading content | Not started | A content check on the answers and tweaks before a run; the agent edits a fixed template; private links; one-tap takedown | 2, 3 |
 | Doesn't collect personal data without saying how it's used | Not started | A plain notice before the interview: what is stored, that an AI agent builds the gift, how long it is kept, how to delete it | 2 |
-| No one else's trademarks, characters, music or content without permission | In progress | REVIEW.md rule 10 reports any; the gift prompt forbids them; songs appear as titles only; samples are fictional | 4 |
+| No one else's trademarks, characters, music or content without permission | In progress | REVIEW.md rule 10 reports any; the gift prompt forbids them; songs appear as titles only; samples are fictional; the look takes only ideas from Santa Tracker, and every drawing, character (Tala) and sound is Unwrap's own, with fonts under the Open Font License ([look-and-feel.md](look-and-feel.md)) | 4 |
 | No malware, nothing unlawful | In progress | The template's content security policy blocks outside scripts and network calls from the agent's game | 1 |
 
 ## Who can enter (sections 2 and 5)
@@ -90,9 +90,9 @@ The rules use Pacific Time; Manila is 16 hours ahead.
 
 | Criterion | What the rules ask | Status | How Unwrap answers it |
 | --- | --- | --- | --- |
-| Creativity | How original and delightful the idea and its execution are, and how well it fits the theme | In progress | The gift is software: a game written for one person, from a memory interview, with an unwrapping reveal. The judge's walkthrough opens on a sample gift ([build-plan.md](build-plan.md)) |
+| Creativity | How original and delightful the idea and its execution are, and how well it fits the theme | In progress | The gift is software: a game written for one person, from a memory interview, with a pull-the-ribbon reveal. The whole app is a Filipino barrio on Christmas Eve night with Tala the elf and a game at every wait ([look-and-feel.md](look-and-feel.md)). The judge's walkthrough opens on a sample gift ([build-plan.md](build-plan.md)) |
 | Use of the Netlify primitive | How meaningfully and effectively the app uses the featured primitive | Not started | Runs started by the app through the API, not by a developer; follow-up sessions for tweaks; a build check on the diff and preview; questions skipped automatically; credits measured per session; Netlify Server as a stretch for both primitives |
-| Polish | Design, usability, and how reliably it works | Not started | The template keeps every gift looking finished; empty, loading and error states; mobile first; the queue and the resting message instead of errors; sample gifts that always work |
+| Polish | Design, usability, and how reliably it works | Not started | One style for every screen, set in [look-and-feel.md](look-and-feel.md) with a clickable mockup; reduced motion and sound off by default; the template keeps every gift looking finished; empty, loading and error states; mobile first; the queue and the resting message instead of errors; sample gifts that always work |
 
 ## Prizes
 

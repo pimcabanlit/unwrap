@@ -12,6 +12,7 @@ The gift is software: a giver answers a short memory interview, and a Netlify Ag
 | [docs/data-dictionary.md](docs/data-dictionary.md) | The data contract: Blobs keys, the gift record, the interview's limits, settings, and the template's two editable files |
 | [docs/netlify-setup.md](docs/netlify-setup.md) | The Netlify setup as it is, how to set it up again, lessons learned, follow-ups |
 | [docs/requirements-map.md](docs/requirements-map.md) | Every Netlify Unwrapped rule and judging criterion against what is built |
+| [docs/look-and-feel.md](docs/look-and-feel.md) | How Unwrap looks, sounds and moves, screen by screen, with a clickable mockup in [docs/mockup/index.html](docs/mockup/index.html) |
 
 ## Pull requests
 

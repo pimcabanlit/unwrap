@@ -1,0 +1,197 @@
+# Look and feel
+
+How Unwrap looks, sounds and moves, and the rules that keep every screen in that style. The pages of
+`unwrap-pim` and the gift template's fixed layout follow this page. **A screen that departs from it
+changes this page in the same PR, or doesn't merge.**
+
+**Status (Dec 3):** v1, set by Pim on Dec 3 from the second round of mockups. Nothing is built yet.
+
+**The reference** is the clickable mockup in [mockup/index.html](mockup/index.html): open it in a
+browser and press the ⓘ button on any screen for what runs behind it. Where this page and the mockup
+differ, this page wins. The mockup's shortcuts are listed under "Mockup only" below.
+
+## The idea
+
+Unwrap is a place, not a form: **a Filipino barrio on Christmas Eve night**, where a workshop of elves
+builds gifts. Every screen is somewhere in that barrio, so the giver walks through a world instead of
+filling in pages.
+
+The inspiration is Google's Santa Tracker, for what keeps people there: one world to explore, a
+countdown, characters at work, small games at every turn, and sound. **Only those ideas are borrowed.**
+Its art, characters, names, layout and sounds are never copied, traced or imitated, and nothing from it
+is in this repo (hackathon rules; `REVIEW.md`, rule 10). The look is ours: parols, capiz windows, bahay
+na bato, a jeepney, banig, bibingka, Noche Buena.
+
+| Screen | Where it is in the barrio | What makes it a place |
+| --- | --- | --- |
+| Home | The plaza at night, then the tiangge, the workshop window and the jeepney route | A swaying parol, a skyline of lit capiz windows, bulb-light dividers, stalls that hold the two sample gifts |
+| Interview | A chat with Tala, the workshop's head elf | Tala asks one question at a time and drops each answer into a memory box ("3 of 9 memories") |
+| Making | The workshop | Tala at the bench with the agent's current task in a speech bubble, a row of stations, and a game while you wait |
+| Preview and tweaks | The tweak bench | The gift on an easel; each of the two tweaks is a coin |
+| Send | The wrapping table | Paper and ribbon to pick, a gift tag with the names, then the private link |
+| Reveal | The box itself | Pull the ribbon, tear the paper, the lid pops |
+| The gift | The template's own page | Its palette, the photo in a ring, the game, then the giver's letter |
+
+## Rules
+
+1. **Something always moves, nothing waits on it.** Every screen has life (a parol sways, bulbs blink,
+   Tala bobs), but no animation blocks a click, and every long one can be skipped.
+2. **Every signal is real.** Anything that looks like progress or state comes from real data, never a
+   timer: Tala's bubble is the run's `current_task`, word for word; a station lights only from a real
+   signal (see Making below); the workshop sign's "benches free" and "in line" come from the queue; the
+   "Checked!" stamp lists the build check's real results. If there is no signal, nothing moves forward.
+3. **Every wait is play.** The making page has a game while the run works, and the gift is a game.
+   Nobody stares at a spinner.
+4. **Tala's lines are ours.** Tala speaks fixed lines written in the app, chosen by code, never by a
+   model. She may echo the giver's answer back (as text, never markup), and that is the only giver text
+   in her mouth.
+5. **Filipino Christmas, our own.** Tagalog where it is warm and clear ("Para kay Lola Ising",
+   "Salamat"), English for everything a judge must understand. No third-party characters, brands,
+   music or lyrics.
+6. **Phone first.** Designed at 375px, checked at 1280px. No sideways scroll at any width.
+
+## Colour
+
+Dark night, warm light. One meaning per colour. Tokens are CSS custom properties on `:root`.
+
+| Token | Hex | Meaning |
+| --- | --- | --- |
+| `--night` | `#130D33` | The page background: the night sky |
+| `--night-2` | `#1F1656` | Raised panels on the night |
+| `--plum` | `#36206B` | Cards, the chat, the workshop frame |
+| `--ink` | `#FFF5E6` | Text on the night |
+| `--dim` | `#C2B8E6` | Secondary text on the night |
+| `--gold` | `#FFC83D` | The main action and the giver's own words (their chat bubbles, the countdown) |
+| `--magenta` | `#FF4D8D` | The headline action ("Make a gift", "Build it, Tala!") and celebrations |
+| `--teal` | `#22CDB8` | Passed and done: the build check's ticks, finished stations |
+| `--red` | `#E8392F` | Festive red: stall awnings, ribbons, the jeepney. Never an error on its own |
+| `--leaf` | `#2DA45E` | Christmas green: elves, ribbons, wreaths |
+| `--capiz` | `#F5EEDB` | Paper surfaces: Tala's bubble, the privacy promise, gift tags |
+| `--wood` | `#8A5A2B` | Benches, easels, the workshop window |
+
+Errors use a capiz card with red text and say what to do next. Text meets WCAG AA contrast on its
+background; `--dim` is for text of 15px or more.
+
+**The gift has its own palette.** The template's palettes (`parol`, `noche-buena`, `snowfall`, `sunny`,
+`midnight`; [data-dictionary.md](data-dictionary.md)) belong to the gift, not to Unwrap. The reveal and
+the gift switch to the gift's palette (the reveal reads it from the gift record), so the recipient's
+screen feels like their gift, not like the app. `noche-buena` is `#3A1013` background, `#F2C14E` primary, `#2F6B47` accent, `#FFF4E0` text.
+
+## Type
+
+| Role | Font | Used for |
+| --- | --- | --- |
+| Display | Bagel Fat One | Headlines, the logo, scene titles, the "Checked!" stamp |
+| Body | Nunito (600, 800, 900) | Everything people read |
+| Mono | Space Mono | Small labels in capitals, the countdown, Tala's current-task line (it is the agent's own words) |
+| Hand | Caveat | Gift tags, signatures, "Opening soon" stickers |
+
+All four are under the SIL Open Font License. The app **self-hosts** them; it doesn't load them from
+Google Fonts at run time. The template self-hosts its own fixed fonts too: its content security policy
+blocks outside fonts, and the agent never picks a font.
+
+## Shapes
+
+- Chunky and rounded: 16 to 24px corners on cards, fully round buttons.
+- Hard offset shadows instead of soft ones: a button sits on a darker copy of itself, 4px down
+  (`box-shadow: 0 4px 0 <darker>`), and presses down when tapped.
+- Strings of bulb lights divide the home page's districts.
+- Illustrations are flat SVG drawn for Unwrap: no stock art, no photos except the giver's own.
+
+## Motion
+
+- Ease with a little overshoot for things that arrive (a stamp thumps in, a token drops into the box).
+- Confetti only for real wins: the gift built and checked, the box opened, the game won. Once each.
+- **Reduced motion** (`prefers-reduced-motion: reduce`): every animation has a still version. Parols
+  stop swaying, the jeepney parks, confetti is off, and the reveal is one "Open" button with a fade.
+  The waiting game and the gift's game get `api.reducedMotion` and slow down.
+
+## Sound
+
+- **Off by default.** A sound button in the top bar turns it on; nothing plays before a tap.
+- Short sounds made in the browser with the Web Audio API: a chime, a pop, a blip, a rip, a fanfare.
+  No audio files, no music, no third-party sounds. The gift's song is a title only.
+- Sound adds to a moment, never carries it: everything works muted.
+
+## The top bar
+
+On every screen of `unwrap-pim`, fixed at the top:
+
+- **The logo**, back to home.
+- **A countdown to Noche Buena**: days, hours, minutes and seconds to midnight starting Dec 25, Manila
+  time, whatever the visitor's time zone. From then until Dec 31 it reads "Maligayang Pasko!".
+- **Sound** on and off.
+- **ⓘ Behind the scenes**: a drawer that says, for the screen you are on, what runs behind it and which
+  Netlify primitive does the work. It is for judges and the curious, and it is the plain-words answer
+  to "use of the primitive".
+
+## Screen by screen
+
+**Home.** The headline "Give a gift built just for them." with "Make a gift" and "Unwrap a sample".
+Below: the tiangge with the two sample gifts as stalls (one tap unwraps one, no run), the workshop window
+with its real "benches free" and "in line" sign, the jeepney route with the three stops (tell Tala,
+watch it get built, wrap and send), and the privacy promise on capiz.
+
+**Interview.** The privacy notice comes first, as a capiz card at the top of the chat, before Tala asks
+anything (what is stored, that an AI agent builds the gift from the answers, that photos stay in Unwrap,
+how long it is kept, and the one-tap takedown). Then Tala's chat, one question per bubble, the composer
+below with the cap shown as you type (`12 / 300`). Lists are tap-to-pick chips. The photo step says
+plainly that photos stay in Unwrap. The memory box fills as answers come in. Before the build, the notice
+is shown again in short, then "Build it, Tala!".
+
+**Making.** Tala hammers at the bench. Her bubble shows the run's `current_task` (cut to 140 characters,
+as text), how long it has run, and how long a gift usually takes. Below her, eight stations: Brief,
+Palette, Words, Message, Oven, the game's sprite, Controls, Check. A station lights when its signal
+arrives:
+
+| Station | Lights when |
+| --- | --- |
+| Brief | The run has started (`running`) |
+| Palette to Controls | The `current_task` text mentions that station's work (a fixed keyword list in code). A station never goes back out, and the bubble stays the source of truth |
+| Check | The build check runs; its three ticks are its real rules |
+
+The waiting game (catch the falling parols) sits under the stations. The queued ("Tala's next in line",
+with the real place), resting (the elves are resting, with the samples) and needs-help states each get
+their own Tala picture and one clear button.
+
+**Preview and tweaks.** The gift on the easel, framed from its Deploy Preview. Two coins for the two
+tweaks; spending one starts a follow-up session and Tala goes back to work. Ideas to tap ("make it snow",
+"use her nickname"). "Play the whole gift" and "Wrap it up".
+
+**Send.** Pick the paper (banig, parol, capiz) and the ribbon (leaf green, gold, red), stored as the
+gift's `wrap`; the tag shows the recipient's and giver's names from the answers. "Wrap it and get the
+link" shows the link once, with Copy and "Open it as they will".
+
+**Reveal.** The gift's palette, the box in the chosen paper and ribbon, the tag ("Para kay Lola Ising,
+from Mara"), and the hint "Pull the ribbon". Drag the ribbon (or tap, or Enter) to untie it, tap the
+paper to tear it, and the lid pops into the gift. No sign-in, `noindex`.
+
+**The gift.** The template's fixed layout: the title and subtitle, the photo in a ring with its caption,
+the game with its how-to-play line, then the giver's letter, folded until the game is won. A "Just open
+the message" link sits under the game from the start, so no one is kept from the letter by a game they
+can't win. Then the song title and, on the reveal page below the frame, "Take this gift down".
+
+## Accessibility
+
+- Every interaction has a keyboard path: the chips, the ribbon (Enter or Space), the tear, both games.
+- Focus is always visible (a gold ring).
+- Buttons are at least 44px tall on phones.
+- Live text (Tala's bubble, the memory count) is announced politely to screen readers.
+- Nothing depends on colour alone: stations get a tick, not just a colour.
+
+## Mockup only
+
+The mockup fakes what needs a server. The real app doesn't:
+
+- Its stations advance on a timer, and "Skip ahead" jumps to the end. The real ones follow the table
+  above.
+- Its answers are pre-filled with Mara's, and Tala's chat starts over on a tap.
+- The state buttons under the workshop, the "whole journey" menu and the "Now you're Lola" toast exist
+  to tour the mockup.
+- The second sample stall says "Opening soon"; the real home has both samples.
+- The gift is drawn inside the page instead of framed from a Deploy Preview, and its takedown button is
+  inside the gift. In the real app the takedown belongs to the reveal page, below the frame
+  ([architecture.md](architecture.md)), because the template can't change a gift.
+- Its interview shows the full privacy notice only before the build. The real one shows it before the
+  first question, because the answers are saved as they come in.
+- It loads its fonts from Google Fonts.
