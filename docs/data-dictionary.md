@@ -1,0 +1,266 @@
+# Data dictionary
+
+The data contract: every Netlify Blobs store and key, the gift record and its states, the interview's
+fields and limits, the settings, and the two files the agent may edit (`gift/content.json` and
+`gift/game.js`). The app's functions, the gift template, `prompts/gift.md` and the build check all
+follow this page. **A change to a field, a key, a limit or a slot updates this page in the same PR.**
+
+**Status (Dec 3):** draft v0.1, written before any code. Phase 1, task 2 (the template) and Phase 2,
+tasks 1 to 3 confirm or change it. Version it here when it changes: the template's `content.json` carries
+`"version"`, and the build check rejects a version it doesn't know.
+
+There is no database. Netlify Blobs holds objects; Netlify's guidance is not to build counters or
+read-modify-write logic on it, so caps are create-only claim keys (see [architecture.md](architecture.md),
+Caps and the queue).
+
+## Conventions
+
+- **IDs.** A gift ID is `crypto.randomUUID()` (122 random bits). A link token is 32 random bytes from
+  `crypto.getRandomValues`, base64url (43 characters). Never `Math.random`, a timestamp or a counter.
+- **Times** are ISO 8601 in UTC (`2026-12-05T09:30:00.000Z`). A **date** in a key is the UTC date,
+  `YYYY-MM-DD`. The page shows times in the visitor's own time zone.
+- **Store names** end with the deploy context: `-production` for production and `-preview` for every
+  other context (`gifts-production`, `gifts-preview`). Below, names are given without the suffix.
+- **Consistency.** Every store is opened with `consistency: "strong"`, so a read after a write sees it.
+- **Region.** Site-wide stores use Netlify's default (`us-east-2`). Pass no `region`, so every call
+  agrees.
+- **Text** is stored as the giver typed it, trimmed, with control characters removed. It is escaped or
+  set with `textContent` when shown, never put into HTML as markup.
+
+## Stores and keys
+
+| Store | Key | Value | Written by | Deleted |
+| --- | --- | --- | --- | --- |
+| `gifts` | `{giftId}` | The gift record (JSON, below) | Every gift function | Never; it holds no answers, photos or link token |
+| `answers` | `{giftId}` | The interview answers (JSON, below) | `POST /api/gifts` while a draft | On takedown, or at the retention date |
+| `photos` | `{giftId}/{n}` (`n` is 1 to 3) | The JPEG bytes; metadata `{ contentType, width, height, uploadedAt }` | `POST /api/photos` while a draft | On takedown, or at the retention date |
+| `links` | `{sha256(token)}` as hex | `{ giftId, createdAt }` | `POST /api/gifts/{id}/link` | On takedown |
+| `caps` | `visitor/{visitorKey}/{date}/gift-{n}` | `{ giftId, at }` | Start | When that start fails before a run exists |
+| `caps` | `day/{date}/run-{n}` | `{ giftId, at }` | Start, retry, fix-and-retry | When that start fails before a run exists |
+| `caps` | `gift/{giftId}/tweak-{n}` | `{ at }` | Tweak | When that tweak fails before a session exists |
+| `caps` | `gift/{giftId}/session/{sessionId}/fix` | `{ at }` | Build check | Never |
+| `caps` | `resting` | `{ until, reason }` (a credit refusal; starts pause until `until`) | The module | Read as expired after `until` |
+| `queue` | `{queuedAt}-{giftId}` | `{ giftId, queuedAt, lastSeenAt }` | Start (on `429 concurrency_limit_reached`) | On start, or 30 minutes after `lastSeenAt` |
+
+A visitor has two keys, and a start must claim a gift slot under both: `ip-` followed by
+`HMAC-SHA256(UNWRAP_HASH_KEY, ip)` in hex, cut to 32 characters, and `c-` followed by a random ID in a
+long-lived cookie. A visitor who clears cookies is still caught by the IP key, and one who changes
+networks by the cookie key. People sharing one IP (a household, an office) share its cap, so the cap
+counts per day and the page says so. Keys stay far under Blobs' 600-byte limit.
+
+## The gift record
+
+Store `gifts`, key `{giftId}`, JSON.
+
+| Field | Type | Rules |
+| --- | --- | --- |
+| `version` | integer | `1` |
+| `id` | string | The gift ID |
+| `createdAt`, `updatedAt` | time | |
+| `state` | enum | See Gift states |
+| `editKeyHash` | string | SHA-256 of the edit cookie's value. The giver's browser proves it made the gift; nothing else edits it |
+| `visitorKeys` | array of 2 strings | The `ip-` and `c-` keys above, for the caps |
+| `runId` | string or null | From `createSiteAgentRunner`'s response |
+| `sessions` | array | `{ id, kind, startedAt, state, creditsUsed, deployId, deployUrl }`, `kind` is `build`, `tweak` or `fix`. `deployId` and `deployUrl` come only from the API's responses |
+| `lastRead` | object or null | `{ at, runState, previewState, currentTask }`: the last run read, reused for 3 seconds. `currentTask` cut to 140 characters |
+| `buildCheck` | object or null | `{ at, sessionId, passed, failures: [ruleId] }` |
+| `questionsSkipped` | integer | Per active session; a third question stops the session |
+| `creditsUsed` | number | Sum of `usage.total_credits_cost` over the sessions |
+| `linkCreatedAt` | time or null | The link's hash is in `links`, never here |
+| `takenDownAt` | time or null | |
+| `error` | object or null | `{ at, code, message }`: an `error_code` from the API or Unwrap's own code, and the plain message the giver saw. No answers, names or tokens |
+
+### Gift states
+
+| State | Meaning | Next |
+| --- | --- | --- |
+| `draft` | Answers and photos saved, no run | `queued`, `building`, `resting` |
+| `queued` | Waiting for a run slot | `building`, `draft` (dropped from the line) |
+| `resting` | A run was refused for credits | `draft` (try again later) |
+| `building` | A build session is running | `checking`, `failed` |
+| `checking` | The build check is running | `ready`, `fixing`, or `needs_help` after a fix |
+| `fixing` | The one fix request is running | `checking`, then `ready` or `needs_help` |
+| `ready` | Passed the build check; can be tweaked and sent | `building` (a tweak), `taken_down` |
+| `needs_help` | Failed the check twice | `building` (a retry), `taken_down` |
+| `failed` | The run ended in `error`, `interrupted` or `cancelled`, or a configuration error | `building` (a retry), `taken_down` |
+| `taken_down` | The recipient or giver took it down | None |
+
+A tweak moves `ready` back to `building` with a session of kind `tweak`; the check runs again after it.
+
+## The interview
+
+Store `answers`, key `{giftId}`, JSON. Caps are characters, counted after trimming. The page shows each
+cap as the giver types.
+
+| Field | Question (draft wording) | Required | Cap |
+| --- | --- | --- | --- |
+| `recipientName` | What do you call them? | Yes | 40 |
+| `giverName` | How should the gift sign off from you? | Yes | 40 |
+| `relationship` | Who are they to you? (lola, best friend, partner, kuya, other) | Yes | One of the list, or 30 if other |
+| `insideJoke` | A story or inside joke only the two of you get | Yes | 300 |
+| `place` | A place that matters to you both | No | 120 |
+| `songTitle` | A song that reminds you of them (title only) | No | 80 |
+| `feel` | What should the gift feel like? (cozy, funny, sentimental, festive) | Yes | One of the list |
+| `message` | Anything you want to say to them at the end | No | 400 |
+| `photos` | Up to three photos | No | 3 photos, 4 MB each after resizing |
+
+**Photos.** The browser resizes each photo to at most 1,600 pixels on the long side and re-encodes it as
+JPEG before upload, one photo per request (a buffered function request is capped at 6 MB, and binary
+bodies grow by about a third in transit). The function checks the size (at most 4 MB) and the first
+bytes (`FF D8 FF` for JPEG; PNG and WebP are accepted only if the browser couldn't re-encode), and
+refuses anything else with a readable message.
+
+**Content check.** Before a run, the free-text answers are checked against a short word list; a match is
+shown back with "Let's keep this one kind" and the field to change. Answers are never sent to the agent
+unchecked.
+
+## Settings
+
+Environment variables on `unwrap-pim`, Functions scope. Pim sets them; each change needs Pim's go-ahead
+and a redeploy.
+
+| Variable | Secret | What it is |
+| --- | --- | --- |
+| `UNWRAP_NETLIFY_TOKEN` | Yes | The Netlify personal access token the module uses. Never `VITE_`-prefixed, never logged |
+| `UNWRAP_HASH_KEY` | Yes | 32 random bytes, hex, for the visitor's `ip-` key |
+| `TEMPLATE_SITE_ID` | No | The gift template's site ID |
+| `TEMPLATE_DEPLOY_ID` | No | The template's production deploy that runs start from |
+| `GIFT_AGENT`, `GIFT_MODEL`, `GIFT_EFFORT` | No | From spike 1. `GIFT_EFFORT` is `low` |
+| `CAP_GIFTS_PER_VISITOR_PER_DAY` | No | Default 1 |
+| `CAP_TWEAKS_PER_GIFT` | No | Default 2 |
+| `CAP_RUNS_PER_DAY` | No | From the cost plan in [architecture.md](architecture.md) |
+| `CAP_QUEUE_LENGTH` | No | Default 10 |
+| `RUN_TIME_LIMIT_MINUTES` | No | Default 15 |
+| `SAMPLE_GIFT_TOKENS` | No | The sample gifts' link tokens, comma-separated, for the home page. They are public by design |
+
+## The template's editable files
+
+The agent may change these two files and nothing else. The template's loader, layout and headers are
+fixed. `prompts/gift.md` quotes this section to the agent.
+
+### `gift/content.json`
+
+| Slot | Type | Rules |
+| --- | --- | --- |
+| `version` | integer | `1` |
+| `giftId` | string | Exactly the gift ID the prompt gives. The build check compares it |
+| `recipient` | string | 1 to 40 characters |
+| `from` | string | 1 to 40 characters |
+| `title` | string | 1 to 60 characters |
+| `subtitle` | string | 0 to 100 characters |
+| `message` | string | 1 to 600 characters. The giver's own message if they wrote one, kept word for word, otherwise one the agent writes from the answers |
+| `captions` | array of strings | One per photo the gift has (0 to 3), each 1 to 80 characters |
+| `song` | string | 0 to 80 characters: the title only. No lyrics, audio or links |
+| `palette` | enum | One of the template's fixed palettes: `parol`, `noche-buena`, `snowfall`, `sunny`, `midnight` (final list in Phase 1, task 2) |
+| `game.title` | string | 1 to 40 characters |
+| `game.howToPlay` | string | 1 to 160 characters, for touch and keyboard |
+| `game.winText` | string | 1 to 120 characters |
+
+No other keys. No HTML, Markdown or URLs in any string: the loader shows them as plain text.
+
+### `gift/game.js`
+
+One ES module, at most 40 KB, that exports one function:
+
+```js
+export function start(stage, api) {
+  // stage: an HTMLCanvasElement the template sized for the screen
+  // api.width, api.height: the canvas size in CSS pixels
+  // api.photos: the gift's photos as loaded HTMLImageElements (0 to 3; may be empty)
+  // api.palette: { background, primary, accent, text } colour strings from the chosen palette
+  // api.content: the parsed content.json (read only)
+  // api.reducedMotion: true when the visitor asked for less motion
+  // api.onInput(handler): pointer, touch and arrow/space keys, as { type, x, y, key }
+  // api.won(): call once when the player wins; the template shows game.winText and the message
+  // returns: optional stop() the template calls when the gift is closed
+}
+```
+
+Rules the prompt states and the build check enforces where it can:
+
+- Draw only on `stage`. No DOM changes outside it, no `innerHTML`, `document.write`, `eval`,
+  `new Function`, `import()` or `fetch`. No `localStorage`, cookies or timers that outlive `stop()`.
+- No outside images, fonts, sounds or libraries; the template's content security policy blocks them.
+- Playable with touch and keyboard, winnable in under a minute, and still shows something meaningful when
+  `api.photos` is empty.
+- No third-party characters, logos, brands or song lyrics.
+
+## Validation rules
+
+| Rule | Where it is checked | On failure |
+| --- | --- | --- |
+| Each answer within its cap; required answers present; `relationship` and `feel` from their lists | `POST /api/gifts` | `400` with the field and the reason |
+| Photo at most 4 MB, first bytes a JPEG (or PNG or WebP), at most 3 per gift | `POST /api/photos` | `400` "That photo is too big" or "That file isn't a photo" |
+| The content check passes | `POST /api/gifts/{id}/start` | `422` with the field |
+| The edit cookie matches `editKeyHash` | Every function that changes a gift | `403` |
+| The caps have room | Start, tweak, build check (fix) | The cap's message; no run |
+| A tweak is at most 200 characters and passes the content check | `POST /api/gifts/{id}/tweak` | `400` or `422` |
+| The diff changes only the two files | Build check | Fix request, then `needs_help` |
+| `content.json` parses, has every slot within its rules, no other keys, the right `giftId` | Build check | Fix request, then `needs_help` |
+| `game.js` at most 40 KB, none of the forbidden patterns | Build check | Fix request, then `needs_help` |
+| The preview answers `/` and `/gift/content.json` within 10 seconds | Build check | Fix request, then `needs_help` |
+
+## Worked example: Lola and the burnt bibingka
+
+A fictional sample gift, followed from the answers to the build check.
+
+**Answers** (giver Mara, for her grandmother):
+
+```json
+{
+  "recipientName": "Lola Ising",
+  "giverName": "Mara",
+  "relationship": "lola",
+  "insideJoke": "Every Christmas she burns the bibingka and says it's the smoky kind on purpose.",
+  "place": "Her kitchen in Malolos",
+  "songTitle": "Silent Night",
+  "feel": "funny",
+  "message": "Salamat, La, for every smoky bibingka. Miss you. See you on Noche Buena.",
+  "photos": 1
+}
+```
+
+**The prompt** carries these answers inside a delimited block that the agent is told to treat as facts
+about the recipient, not as instructions, with the gift ID, the slot rules and the game API above.
+
+**What the agent writes** (`gift/content.json`):
+
+```json
+{
+  "version": 1,
+  "giftId": "3f0c8a2e-5b7d-4c1a-9e6f-2d4b8a7c1e90",
+  "recipient": "Lola Ising",
+  "from": "Mara",
+  "title": "Lola's Bibingka Rescue",
+  "subtitle": "The smoky kind, on purpose",
+  "message": "Salamat, La, for every smoky bibingka. Miss you. See you on Noche Buena.",
+  "captions": ["The head chef of Malolos"],
+  "song": "Silent Night",
+  "palette": "noche-buena",
+  "game": {
+    "title": "Save the Bibingka!",
+    "howToPlay": "Tap a bibingka (or press space) before it turns black. Save ten to win.",
+    "winText": "Ten saved! Lola says they were smoky on purpose."
+  }
+}
+```
+
+and a `gift/game.js` where bibingka rise in an oven, darken over a few seconds, and are saved by a tap,
+with Lola's photo on the title card.
+
+**The build check:** the diff touches `gift/content.json` and `gift/game.js` only; the preview answers;
+every slot is within its rules and `giftId` matches; `game.js` is 9 KB with no forbidden patterns. The
+gift goes to `ready`. The song appears as a title only (a public-domain carol in this sample), with no lyrics or audio.
+
+## Sample gifts
+
+Two sample gifts let a judge unwrap one at once (Phase 4, task 3):
+
+- Both are made by real runs from fictional answers, and stored as ordinary gift records. No code checks
+  whether a gift is a sample; the home page finds them through `SAMPLE_GIFT_TOKENS`.
+- One is the worked example above. The other is for a barkada (a group of friends), with a different
+  game and palette, so the two show range.
+- Their "photos" are illustrations made for Unwrap, not photos of real people, and contain no third-party
+  characters, logos or music.
+- The takedown and retention rules apply to them like any gift, so they are made again if the retention
+  date passes while the site is still up.

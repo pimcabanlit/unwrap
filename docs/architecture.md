@@ -1,0 +1,323 @@
+# Architecture
+
+How Unwrap is put together: the parts, how one gift flows through them, the one module that talks to
+the Agent Runners API, the caps and the queue, the build check, privacy and takedown, the controls,
+deployment and the cost plan. [concept.md](concept.md) says what Unwrap is for;
+[data-dictionary.md](data-dictionary.md) is the data contract (Blobs keys, records, the template's
+editable files); [build-plan.md](build-plan.md) is the order of work.
+
+**Status (Dec 3):** designed, not built. Parts that depend on an unanswered spike say which one (the
+Spike log is at the end of [build-plan.md](build-plan.md)). When a spike answers differently, change
+this page in the same PR.
+
+## In one paragraph
+
+A giver fills the interview on `unwrap-pim`. A function saves the answers and photos to Netlify Blobs,
+checks the caps, fills `prompts/gift.md` with the answers as quoted data, and starts an agent run on the
+gift template site through the Agent Runners API with a token only functions can read. The making page
+polls a function that reads the run and shows its `current_task` as the elf's job. When the run is
+`done`, a build check reads the run's diff and its preview: only the two editable files changed, the
+preview answers, and `content.json` fills every slot. A failed check sends one fix request. The giver
+then tweaks the gift in plain words (follow-up sessions, capped) and copies a private link. The link's
+reveal page plays the unwrapping animation and shows the gift from the run's Deploy Preview, which loads
+its photos from Unwrap by the gift's ID. A takedown deletes the photos and answers and hides the gift.
+
+## Diagram
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    G[Giver]
+    R[Recipient]
+  end
+  subgraph App["unwrap-pim (this repo)"]
+    UI[Pages: home, interview, making, preview, reveal]
+    F[Functions]
+    M[Agent Runners module]
+    B[(Netlify Blobs: gifts, answers, photos, links, caps, queue)]
+    IMG[Image CDN]
+  end
+  subgraph Netlify["Netlify API"]
+    AR[Agent Runners API]
+  end
+  subgraph Template["Gift template site"]
+    PROD[Production deploy: the template]
+    PREV[Run's Deploy Preview: one gift]
+  end
+  G --> UI --> F
+  F --> B
+  F --> M --> AR
+  AR -- "run starts from" --> PROD
+  AR -- "agent edits content.json, game.js" --> PREV
+  R -- "/g/{token}" --> UI
+  UI -- "shows" --> PREV
+  PREV -- "photos by gift ID" --> IMG --> F
+```
+
+## How one gift flows
+
+1. **Interview.** The giver opens `/make`. The page explains what is stored and why before the first
+   question. Each answer has a length cap shown as you type. Photos are resized and re-encoded to JPEG in
+   the browser, then uploaded one per request to `POST /api/photos`, which checks the size and the file's
+   first bytes, and stores them under the gift's ID. `POST /api/gifts` saves the answers as a draft and
+   returns the gift's ID and an edit cookie.
+2. **Content check.** Before a run, the answers go through a short content check (a word list first; an
+   AI Gateway check only if the word list proves too blunt). A refused answer is shown back with a reason.
+3. **Start.** `POST /api/gifts/{id}/start` checks the edit cookie, claims the visitor's gift and a slot
+   in today's run cap (create-only keys, see Caps and the queue), fills `prompts/gift.md`, and asks the
+   Agent Runners module to start a run on the template's production deploy. On `200` the gift stores the
+   run ID and goes to `building`. On `429 concurrency_limit_reached` it goes to `queued` with a place in
+   line. On a credit refusal it goes to `resting` and the page offers the sample gifts.
+4. **Watch.** The making page polls `GET /api/gifts/{id}/status` every 5 seconds, then every 15 seconds
+   after two minutes. The function reads the run at most once every 3 seconds per gift (it keeps the last
+   read on the gift record), and returns the state, the elf's line (`current_task`, cut to 140
+   characters, shown as text) and the preview state. A queued gift's poll tries to start it when it is
+   first in line.
+5. **Questions.** A session in `await_input` is answered by the module with the fixed skip ("Decide
+   yourself and note your choice"), never with the giver's text, at most twice per session. A third
+   question stops the session and the gift shows "the elf needs a hand" with a retry.
+6. **Build check.** When the run is `done`, the status function runs the build check (below). Pass: the
+   gift goes to `ready`. Fail: one fix request as a follow-up session, then `ready` or `needs_help`.
+7. **Preview and tweaks.** The preview page shows the gift in a frame and a box for a change in plain
+   words. `POST /api/gifts/{id}/tweak` claims one of the gift's tweak slots, then starts a follow-up
+   session with the tweak quoted as data. `409 active_session_exists` means a session is still running:
+   the page waits. After each tweak the build check runs again.
+8. **Send.** `POST /api/gifts/{id}/link` makes the private link: 32 random bytes from the platform's
+   cryptographic source, base64url. Only its SHA-256 hash is stored, so a Blobs read can't produce a
+   working link. The giver sees the link once and can copy or share it.
+9. **Reveal.** `/g/{token}` is served by a function: it hashes the token, finds the gift, and returns the
+   reveal page with `noindex`, the unwrapping animation (still if the device asks for reduced motion),
+   then the gift in a full-screen frame of the run's Deploy Preview. A link to a taken-down or unknown
+   gift shows the same plain "this gift isn't here any more" page, so a missing gift and a wrong token
+   look alike.
+10. **Takedown.** The reveal page has "Take this gift down". It deletes the photos and answers, marks the
+    gift `taken_down`, archives the run and deletes the run's preview deploys (spike 7). Until the deploys
+    are gone, the template asks Unwrap whether the gift is live before showing anything.
+
+## Components
+
+| Part | Where | What it does |
+| --- | --- | --- |
+| Pages | `unwrap-pim`, Vite and React (open decision in [build-plan.md](build-plan.md)) | Home with sample gifts, interview, making page, preview and tweaks, link, reveal, privacy notice |
+| Functions | `unwrap-pim`, `netlify/functions/` | The API above. Every function that writes or starts work validates its input and sets a `rateLimit` per IP |
+| Agent Runners module | `unwrap-pim`, one server-side file | The only code that reads the token and calls `api.netlify.com`. Caps on retries, back-off, error mapping, logging without personal data |
+| Blobs stores | `unwrap-pim` | Gifts, answers, photos, link hashes, cap claims and the queue. Keys and fields in [data-dictionary.md](data-dictionary.md) |
+| Image CDN | `unwrap-pim`, `/.netlify/images` | Resizes photos for the gift and the interview review |
+| Gift template | Separate Netlify project, source in `template/` | Plain HTML, CSS and JavaScript with no build step. Fixed layout, a strict content security policy, and two editable files |
+| Gift prompt | `prompts/gift.md` | The fixed instructions the app fills with quoted answers: the two files, the slots, the game API, never ask a question |
+| Agent run | Netlify Agent Runners on the template site | One run per gift; follow-up sessions for tweaks and the one fix request |
+
+## The Agent Runners module
+
+Every call to the Agent Runners API, and the one call to the Netlify API that takedown needs, goes
+through one module in `unwrap-pim`'s functions. Nothing else reads the token or calls `api.netlify.com`,
+and the browser never does. The operations come from Netlify's OpenAPI spec (`swagger.yml` in
+`netlify/open-api`), checked on Dec 3; check each one again before writing the call.
+
+| Use | Operation | Notes |
+| --- | --- | --- |
+| Start a gift | `POST /sites/{site_id}/agent_runners` (`createSiteAgentRunner`) | Body: `prompt`, `deploy_id` of the template's production deploy (or `branch`), `agent`, `model`, `effort: low`. Errors: `400 prompt_required`/`invalid_request`, `403 plan_not_eligible`/`ai_credit_limit_disabled`, `404 deploy_not_found`/`deploy_zip_unavailable`, `422 deploy_zip_unavailable`, `429 concurrency_limit_reached`/`ai_credit_limit_exceeded`/`ai_credit_limit_reached` |
+| Read a run | `GET /agent_runners/{agent_runner_id}` (`getAgentRunner`) | `state`, `current_task`, `preview_state`, `latest_session_deploy_id`, `latest_session_deploy_url`, `has_result_diff` |
+| Read a session | `GET /agent_runners/{id}/sessions/{session_id}` | `state`, `interactions` (pending questions), `usage.total_credits_cost`, `deploy_id`, `deploy_url`, `result` |
+| List a run's sessions | `GET /agent_runners/{id}/sessions` | To find the active session and add up credits |
+| Tweak or fix | `POST /agent_runners/{id}/sessions` (`createAgentRunnerSession`) | Body: `prompt` (and `agent`, `model`). Errors as for start, plus `409 active_session_exists` and `409 follow_up_unavailable` |
+| Skip a question | `POST /agent_runners/{id}/sessions/{session_id}/answers` | `{ refId, skipped: true, instruction }`. Errors: `400`, `422 interaction_not_found`/`interaction_not_pending`, `429 concurrency_limit_reached` |
+| Build check | `GET /agent_runners/{id}/diff` (`getAgentRunnerDiff`) | A unified diff; `404` when the run has no changes. Use `strip_binary=true` |
+| Stop | `POST /agent_runners/{id}/stop` | A run that passes the time limit. `202`, no body |
+| Takedown | `POST /agent_runners/{id}/archive`, then `DELETE /deploys/{deploy_id}` (`deleteDeploy`) for each session deploy | Spike 7 checks that the preview URL then stops serving |
+| Daily count check | `GET /agent_runners?site_id=…&account_id=…&from=…` (`listAgentRunners`) | Optional cross-check of the daily cap against what Netlify actually ran |
+
+Not used: `POST /agent_runners/upload_url` (marked internal in the spec), and the pull request and
+commit operations (also internal, and gifts never merge).
+
+**Run and session states** and what the giver sees:
+
+| State | Gift state | The giver sees |
+| --- | --- | --- |
+| `new`, `running` | `building` (or `fixing`) | The elf at work with the agent's current task |
+| `await_input` | unchanged | Nothing new; the module skips the question (at most twice per session) |
+| `done` | `checking`, then `ready` or `fixing` | "Checking the gift", then the preview |
+| `error`, `interrupted` | `failed` | "The elf tripped." A retry that doesn't use the giver's gift cap but does use the daily cap |
+| `cancelled` | `failed` | As `error`; the module also cancels a run that passes 15 minutes |
+| `archived` | `taken_down` | The takedown page |
+
+**Errors.** No error is dropped (REVIEW.md, rule 9). Each one maps to a gift state, a plain message and
+a log line with the operation, the status, the `error_code` and the gift's ID, never the token, a
+request header, the answers or the link token.
+
+| Response | What the module does |
+| --- | --- |
+| `429 concurrency_limit_reached` | Queue the gift; the page says "your elf is next in line" with its place |
+| `429 ai_credit_limit_reached` or `ai_credit_limit_exceeded`, `403 ai_credit_limit_disabled` | Gift to `resting`; the page says the elves are resting and offers the sample gifts. Stop starting runs for 10 minutes (a flag in Blobs) |
+| `403 plan_not_eligible`, `404 deploy_not_found`, `deploy_zip_unavailable` | Configuration error: `failed`, logged loudly; Pim fixes the template or plan |
+| `409 active_session_exists` | Wait for the running session, poll again |
+| `409 follow_up_unavailable` | No more tweaks on this gift; say so |
+| `5xx` or a network error | Retry at most twice, after 1 and then 4 seconds, then `failed` with a retry button |
+| `401` | The token is wrong or expired: `failed`, logged as a configuration error, never retried |
+
+The Netlify API allows 500 requests a minute for most operations (Netlify docs, Get started with the
+API). Polling stays well under it: one read per gift every 3 seconds at most, and only gifts that are
+building or checking are read.
+
+## Caps and the queue
+
+Netlify Blobs has no transactions and last write wins, so the caps are never counters. Each cap is a set
+of **claim keys** written with `onlyIfNew`, which succeeds for exactly one writer. The cap values are
+settings (environment variables), never constants in code.
+
+| Cap | Claim key | Default (until spike 1) |
+| --- | --- | --- |
+| Gifts per visitor per day | `visitor/{visitorKey}/{date}/gift-{n}` | 1 |
+| Tweaks per gift | `gift/{giftId}/tweak-{n}` | 2 |
+| Fix requests per session | `gift/{giftId}/session/{sessionId}/fix` | 1, fixed (not a setting) |
+| Runs per day, all visitors | `day/{date}/run-{n}` | Set from the cost plan below |
+| Queue length | `queue/{queuedAt}-{giftId}` entries | 10; beyond it the page offers the samples and "try again later" |
+
+A start claims the first free `n` in order; when every `n` up to the cap is taken, the cap is reached.
+A visitor's gift cap is claimed under two keys, an HMAC of their IP with a secret key and a random
+cookie ID ([data-dictionary.md](data-dictionary.md)), so clearing cookies or changing networks alone
+doesn't reset it, and the IP itself is never stored. A claim made for a run that then fails to start is
+deleted, so a refused start doesn't use up the cap.
+
+**The queue.** A queued gift has a `queue/` entry. When its page polls, the status function lists the
+queue, and if this gift is first (oldest), it tries to start it. `429 concurrency_limit_reached` leaves
+it in line. Two pages trying at once is harmless: the API refuses the second. A queued gift whose page
+has been closed for 30 minutes is dropped from the line and shows "start again" when reopened. There is
+no background loop, so nothing runs when nobody is waiting. A scheduled function would only run on the
+published deploy and at most once a minute, so it isn't needed.
+
+## The build check
+
+Runs after every session that ends `done`. Every rule must pass. It never passes on its own error: if the
+diff or the preview can't be read, the check fails.
+
+1. **The diff touches only the two files.** Every file header in `GET /agent_runners/{id}/diff` is
+   `gift/content.json` or `gift/game.js`.
+2. **The preview answers.** The session's `deploy_url`, taken from the API's response and never from the
+   request, returns `200` for `/` and for `/gift/content.json` within 10 seconds.
+3. **`content.json` is valid.** It parses, matches the slot rules in
+   [data-dictionary.md](data-dictionary.md), and its `giftId` is this gift's ID.
+4. **`game.js` is within bounds.** Under the size cap, and without the forbidden patterns listed in
+   [data-dictionary.md](data-dictionary.md). The template's content security policy blocks network
+   calls and outside scripts anyway; this rule catches them earlier with a clear reason.
+
+On a failure the check sends one fix request, quoting the failed rules, as a follow-up session. If the
+fix fails too, the gift is `needs_help`: the giver sees "the elf needs a hand" with a retry that starts a
+new run (using the daily cap, not the giver's gift cap).
+
+## The template's fence
+
+The template site is the agent's whole world, so its fixed files carry the controls the agent must not
+change:
+
+- **Headers** in the template's `netlify.toml`: a content security policy that allows scripts and styles
+  only from the template itself, images from the template and `unwrap-pim`, network calls only to
+  `unwrap-pim`'s status endpoint, and framing only by `unwrap-pim`; `X-Robots-Tag: noindex`;
+  `Referrer-Policy: no-referrer`.
+- **The loader** reads `content.json`, sets the text slots with `textContent` only, picks one of the fixed
+  palettes, asks `unwrap-pim` whether the gift is live, loads the photos, and calls the game's `start`
+  with a canvas and a small API. A game that throws shows the gift without the game, not a blank page.
+
+The agent may change only `gift/content.json` and `gift/game.js`; the build check's first rule enforces
+it, so these controls can't be edited away by a run.
+
+On `unwrap-pim`'s side, the gift's status endpoint and photo route are the only ones the template calls.
+Both are read-only. The status endpoint answers cross-origin only to the template project's own preview
+origins (`https://*--{template}.netlify.app`); photos load as plain images, which need no CORS. The
+functions that write or start work send no CORS headers at all.
+
+## Privacy and takedown
+
+- **What is stored:** the answers, up to three photos, the gift record, the hash of the link token, and
+  claim keys. No names of the giver beyond what they type, no email, no account.
+- **Who sees it:** the giver while making it; the link holder; the AI agent, which receives the answers
+  (never the photos) in its prompt. The privacy notice names Netlify as the host and says that an AI
+  model builds the gift. Which model provider is named follows the agent and model chosen in spike 1.
+- **Photos** live in Unwrap's Blobs, never in the template's deploy, the repo or the prompt. They are
+  served by a function that checks the gift is live, and resized through the Image CDN. Spike 5 checks
+  cross-origin loading, that a transformed photo drops location data, and how long a transformed copy
+  stays cached after the original is deleted. If the CDN keeps it too long, photos are served straight
+  from the function with `Cache-Control: no-store`, resized in the browser before upload.
+- **Takedown** (one tap on the reveal page, no login): deletes the photos and answers, marks the gift
+  `taken_down`, archives the run, and deletes its preview deploys. The reveal link, the preview URL and
+  the photo URLs then show "this gift was taken down". Spike 7 confirms the preview stops serving.
+- **Retention (proposed, Pim to confirm):** gifts are kept until taken down, or until Jan 31, 2027, when
+  every gift's photos, answers and previews are deleted, or sooner if the template project's automatic
+  deploy deletion removes the preview first (below). The privacy notice states the real rule. Sample
+  gifts are fictional.
+- **Logs** carry IDs and states, never answers, names, photos, link tokens, IPs or the token.
+
+**Residual risk:** anyone who has a run's preview URL can open the gift while it is live. The
+`netlify-deploy` skill gives an agent run's preview as `agent-<runID>--<site>.netlify.app`, and each
+session's deploy also has a permalink, `<deploy_id>--<site>.netlify.app`; Netlify's deploy IDs begin with
+a timestamp. Spike 6 records the real forms. Such URLs are hard, not impossible, to guess, so previews are
+`noindex`, the URL appears only inside the reveal page's frame, and the template checks with Unwrap
+before showing anything: a taken-down gift stays hidden even before its deploys are deleted.
+
+**Netlify deletes old deploys.** Deploys are deleted automatically after 30 days, or 90 days on paid
+plans (Project configuration > Developer settings > Automatic Deletion). A gift made on Dec 5 on the Free
+plan would lose its preview in early January. The retention date and the privacy notice must not promise
+longer than the template project keeps deploys, and the template's setting is checked in Phase 1, task 3.
+
+## Controls
+
+How the Important rules in [REVIEW.md](../REVIEW.md) are met by design. "Test" names the check that
+proves it once built. Rules 12 (docs) and 13 (dependencies) are about each PR, so review checks them.
+
+| Control | Design | Test |
+| --- | --- | --- |
+| The token stays on the server (rule 1) | Secret environment variable, Functions scope only, read only by the module; never `VITE_`-prefixed; Netlify's secret scanning fails a build that contains it | Secret scanning on every deploy; a test that the client bundle has no `api.netlify.com` |
+| Spending has a ceiling (rule 2) | Per-visitor, per-gift and daily claim keys; one fix request; retries bounded; time limit per run; AI Credit Usage Limit | Unit tests per cap with a fake module; a simulated `429` per error code |
+| The agent's reach (rule 3) | Two editable files, the build check, the template's fixed CSP, the fixed skip for questions | A diff fixture touching a third file fails the check |
+| Untrusted text (rule 4) | Answers quoted, delimited and capped in the prompt; `textContent` only; URLs only from API responses | Tests with answers containing prompt instructions and HTML |
+| A gift's privacy (rule 5) | 32-byte link tokens stored as hashes; gift IDs from `crypto.randomUUID()`; `noindex`; takedown; no personal data in logs | Takedown test: link, preview and photos all show the taken-down page |
+| Uploads and abuse (rule 6) | Size cap, first-bytes type check, three photos per gift, per-IP `rateLimit` on every writing function, no CORS on writing functions | Upload tests with an oversized file and a renamed non-image |
+| Netlify config and live state (rule 7) | `netlify.toml` keeps its `$schema` line; private pages set `noindex` and no-store in code; no script deploys to production or starts a run | `netlify.toml` validated against the schema in CI |
+| Documented surfaces only (rule 8) | Only the operations in the module's table; nothing marked internal | A check that `api.netlify.com` appears only in the module |
+| Swallowed run errors (rule 9) | Every error code maps to a gift state and a message | One test per row of the errors table |
+| Real or unsafe content (rule 10) | The content check on answers and tweaks; the prompt forbids third-party characters, logos and lyrics; fictional samples | Content-check tests with refused and allowed answers |
+| Demo-only paths (rule 11) | Sample gifts are ordinary gift records made by real runs; their links come from settings | No code checks whether a gift is a sample |
+
+## Deployment
+
+| Project | Source | Production | Previews |
+| --- | --- | --- | --- |
+| `unwrap-pim` | This repo, `main`, continuous deployment | Every merge to `main` until the deadline, then none until Dec 18 | A Deploy Preview for every PR |
+| Gift template | This repo's `template/` folder, deployed with the CLI (open decision: without Git first) | Only when the template changes, with Pim's go-ahead, and none after the deadline | One per agent run session: each gift |
+
+**Deploy contexts and data.** Site-wide Blobs stores are shared by every deploy context, so a Deploy
+Preview of `unwrap-pim` would read and write real gifts. Store names carry the context (`gifts-production`,
+`gifts-preview`), so a preview never touches a real gift. The token is set for the production context;
+it is set for Deploy Previews only while Pim is testing runs on a PR, and removed after. Functions run in
+`cmh` (US East) and site-wide Blobs live in `us-east-2`, both Netlify's defaults (seen on the Dec 3
+production deploy).
+
+**Settings** (environment variables, Functions scope): the template's site ID and production deploy ID,
+the agent, the model, the effort, the caps, the sample gifts' link tokens, the HMAC key and the token. The
+last two are marked secret. Changing any of them needs Pim's go-ahead and a redeploy, since values are
+fixed per deploy.
+
+## Cost plan
+
+Every gift costs agent credits: the first run, up to two tweaks and at most one fix request. The numbers
+come from spike 1; until then the formula is what matters.
+
+- **Credits per gift** = first run + 2 × tweak + (share of gifts that need a fix) × fix, each measured as
+  `usage.total_credits_cost` in spike 1.
+- **Daily run cap** = (credits available − a reserve for the samples and the fresh-visitor test) ÷ credits
+  per gift ÷ days left until Dec 31, rounded down.
+- **Price:** 180 credits per $1 (Netlify, Pricing for AI features). Free gives 300 credits a month with a
+  hard stop; Personal gives 1,000 with auto recharge at 500 credits for $5.
+- **Guard:** the AI Credit Usage Limit is set below the balance, so runs stop before the sites go
+  offline, and the sample gifts keep working. It applies to Agent Runners, not AI Gateway.
+
+Spike 1's results go in the Spike log and in [netlify-setup.md](netlify-setup.md), Observed cost. Set the
+daily cap from them before launch.
+
+## Stretch: Netlify Server for the elf
+
+If the core loop is done early: a Netlify Server route holds the polling loop and streams the run's
+progress to the making page over server-sent events, so the entry uses both Week 1 primitives. It calls
+the same module, keeps the same 3-second read limit, and ends the stream when the run reaches a final
+state or after 15 minutes. Netlify Server is Early Access, has one instance on Free and Personal, and
+sleeps after a few idle minutes, so the polling function stays as the fallback.

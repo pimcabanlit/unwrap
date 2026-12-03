@@ -3,9 +3,11 @@
 Unwrap is a gift app for Netlify Unwrapped, Week 1 (gifting). A giver answers a short memory
 interview; the app's server code starts a Netlify Agent Runner run on a separate gift template site;
 the agent fills a few slots and writes one small game; the gift lives on that run's Deploy Preview and
-reaches the recipient through a private link. Read `CLAUDE.md` (the concept, the two Netlify projects,
-the guardrails and the Agent Runner rules) and `docs/build-plan.md` (decisions made, the order of
-work) first. Review the diff against them. Be short and specific.
+reaches the recipient through a private link. Read `CLAUDE.md` (the two Netlify projects, the
+guardrails and the Agent Runner rules), `docs/architecture.md` (the Agent Runners module, caps, the build
+check, privacy and takedown), `docs/data-dictionary.md` (Blobs keys, limits, the two editable files) and
+`docs/build-plan.md` (decisions made, the order of work) first. Review the diff against them. Be short
+and specific.
 
 The site is public and free for anyone to use until Dec 31, and every agent run spends credits from a
 team balance that also keeps the sites online. Givers type personal stories and upload photos of real
@@ -72,10 +74,11 @@ These are the failures that matter here. Any instance is **Important**, never a 
 11. **Demo-only code paths.** A gift ID, run ID, deploy ID, site ID or name written into logic instead
     of read from settings or data; code that branches on the sample gifts; a page that works only for
     a sample. Sample gift data itself is fine.
-12. **Docs that lie.** `CLAUDE.md`, `README.md`, `REVIEW.md` or `docs/build-plan.md` stating commands,
-    files, endpoints, caps, decisions, statuses or checklist items that the diff makes untrue; a task
-    the diff finishes whose status in `docs/build-plan.md` isn't updated; a spike answered without its
-    row in the spike log.
+12. **Docs that lie.** `CLAUDE.md`, `README.md`, `REVIEW.md` or a file in `docs/` stating commands,
+    files, endpoints, keys, caps, slots, decisions, statuses or checklist items that the diff makes
+    untrue; a task the diff finishes whose status in `docs/build-plan.md` isn't updated; a spike
+    answered without its row in the spike log; a Blobs key, field, limit or slot changed without
+    `docs/data-dictionary.md`; a rule's status changed without its row in `docs/requirements-map.md`.
 13. **Dependencies and license.** Changes to `package.json` or a lockfile not asked for in the PR; a new
     framework, external service, model provider or paid plan not flagged; code copied in from
     elsewhere, including from Pim's other projects (Overnight, Qorren, Kako); a license file added or
