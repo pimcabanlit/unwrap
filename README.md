@@ -2,6 +2,10 @@
 
 The gift is software: a giver answers a short memory interview, and a Netlify Agent Runner builds a one-of-a-kind microsite or mini-game about the recipient. Netlify Unwrapped hackathon, Week 1. See `CLAUDE.md` for the concept and rules, and [docs/build-plan.md](docs/build-plan.md) for the order of work.
 
+## Pull requests
+
+Every pull request follows `.github/pull_request_template.md` and states its risk tier from [REVIEW.md](REVIEW.md), which also tells the AI reviewer what to report as Important.
+
 ## Claude Code setup
 
 This repo ships Netlify's Claude Code setup: `.claude/settings.json` enables Netlify's official plugin (`netlify-skills@netlify-context-and-tools`), `.mcp.json` adds Netlify's hosted MCP server, and `CLAUDE.md` tells Claude which Netlify skill or tool to use for each job.
