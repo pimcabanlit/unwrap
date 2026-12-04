@@ -1,0 +1,6 @@
+# Check text out with LF everywhere, whatever core.autocrlf says (a Windows
+# checkout with CRLF broke three tests and would deploy CRLF gift files).
+* text=auto eol=lf
+*.woff2 binary
+*.png binary
+*.jpg binary
