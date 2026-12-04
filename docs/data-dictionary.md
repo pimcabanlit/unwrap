@@ -130,7 +130,7 @@ and a redeploy.
 | `UNWRAP_HASH_KEY` | Yes | 32 random bytes, hex, for the visitor's `ip-` key |
 | `TEMPLATE_SITE_ID` | No | The gift template's site ID |
 | `TEMPLATE_DEPLOY_ID` | No | The template's production deploy that runs start from: a Netlify Drop deploy, never a `netlify deploy` (spike 2). `6b124a7b0af53c6fed3728d4` since Dec 4 |
-| `GIFT_AGENT`, `GIFT_MODEL`, `GIFT_EFFORT` | No | From spike 1. `GIFT_EFFORT` is `low` |
+| `GIFT_AGENT`, `GIFT_MODEL`, `GIFT_EFFORT` | No | `claude`, `claude-haiku-5-5` (Pim's choice from spike 1, Dec 4) and `low` |
 | `CAP_GIFTS_PER_VISITOR_PER_DAY` | No | Default 1 |
 | `CAP_TWEAKS_PER_GIFT` | No | Default 2 |
 | `CAP_RUNS_PER_DAY` | No | From the cost plan in [architecture.md](architecture.md) |
