@@ -223,8 +223,13 @@ change:
   template itself and `unwrap-pim` (`default-src 'none'`, no inline script or style, no forms, workers,
   objects or media); `X-Robots-Tag: noindex, nofollow`; `Referrer-Policy: no-referrer`;
   `X-Content-Type-Options: nosniff`; and a `Permissions-Policy` that turns off camera, microphone,
-  location, payment, USB and clipboard. Spikes 2 and 6 confirm the headers reach a run's preview.
-- **The reveal page frames the gift sandboxed:** `sandbox="allow-scripts allow-same-origin"`, with no
+  location, payment, USB and clipboard. Production serves them as written. **A run's preview doesn't
+  get the CSP** (seen Dec 4, [netlify-setup.md](netlify-setup.md) lesson 16): Netlify replaces it with
+  `frame-ancestors https://*.netlify.com` so its dashboard can frame and annotate the preview, and adds
+  its own same-origin script. The other headers arrive. Until the open decision on how the reveal shows
+  the gift is settled ([build-plan.md](build-plan.md)), the script, connect and framing limits below
+  hold only on production, not on a gift's preview.
+- **The reveal page frames the gift sandboxed** (blocked on run previews today; see the headers above): `sandbox="allow-scripts allow-same-origin"`, with no
   `allow-top-navigation`, `allow-popups` or `allow-forms`. The game runs in the gift's page, so the
   build check's word list can't stop a hostile `game.js` from rewriting that page or navigating its own
   frame; the sandbox keeps it from navigating `unwrap-pim` or opening windows. Opened directly (not in
@@ -232,9 +237,9 @@ change:
 - **`frame-ancestors` names production `unwrap-pim` only.** A CSP source can't hold a wildcard in the
   middle of a host name, so `unwrap-pim`'s own Deploy Previews (`deploy-preview-12--unwrap-pim...`) can't
   frame a gift. Test the reveal's frame on production, or open the gift's preview directly on a PR.
-- **The Netlify Drawer is off** on the template project (Project configuration > Build & deploy >
-  Collaboration). Netlify injects it into previews as an outside script, which the CSP blocks; with it
-  on, every gift would log CSP errors and show a broken toolbar.
+- **No Netlify Drawer.** Its setting shows only on a project linked to Git, and none appeared on a run's
+  preview (checked Dec 4). The script Netlify adds there is its agent run annotation script, served from
+  the preview's own origin.
 - **The loader** (`template/assets/loader.js`) reads `content.json` with the same slot limits as the build
   check (`template/assets/content-rules.js`), cuts text that is too long, sets the text slots with
   `textContent` only, picks one of the fixed palettes (the default for an unknown name), asks `unwrap-pim` whether the gift is live, loads the photos, and

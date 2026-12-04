@@ -23,7 +23,7 @@ New to Netlify? Terms used throughout:
 | Team | `ephraim-cabanlit`, created Dec 3. Pim is the only member and the Owner. Plan: **Free**, credit-based (300 credits a month, 1 active agent run); Pim chose to stay on Free for now on Dec 4 |
 | App project | `unwrap-pim`, https://unwrap-pim.netlify.app, admin at https://app.netlify.com/projects/unwrap-pim. Linked to `pimcabanlit/unwrap` (private) through the Netlify GitHub App; production from `main`, a Deploy Preview for every PR. No build settings, functions or redirects yet; `netlify.toml` holds only the `$schema` line. Last production deploy: PR #3's merge, Dec 3, ready |
 | Regions | Functions `cmh` (US East), site-wide Blobs `us-east-2`, both Netlify's defaults (from the Dec 3 production deploy) |
-| Gift template project | `unwrap-gifts-pim`, https://unwrap-gifts-pim.netlify.app, admin at https://app.netlify.com/projects/unwrap-gifts-pim, site ID `cae4187c-0d2f-4389-b6f8-1bdac78dfc29` (created Dec 4). No Git. Production is the Netlify Drop deploy `6b124a7b0af53c6fed3728d4` of `template/` at commit `06ead92` (Dec 4, 05:07 UTC). Team login still on; the Drawer and Automatic Deletion not yet checked |
+| Gift template project | `unwrap-gifts-pim`, https://unwrap-gifts-pim.netlify.app, admin at https://app.netlify.com/projects/unwrap-gifts-pim, site ID `cae4187c-0d2f-4389-b6f8-1bdac78dfc29` (created Dec 4). No Git. Production is the Netlify Drop deploy `6b124a7b0af53c6fed3728d4` of `template/` at commit `06ead92` (Dec 4, 05:07 UTC). Production and Deploy Preview visibility **public** (Dec 4). No Netlify Drawer setting: the Collaboration tools section shows only on a project linked to Git (lesson 17). Automatic deploy deletion: 90 days, fixed on Free. Netlify adds its Free-plan badge script (`/.netlify/scripts/hud`) to production, and replaces the template's content security policy on agent run previews (lesson 16) |
 | Other projects on the team | `overnight-pim` (Pim's Week 2 entry). It shares the team's credits and run limit but nothing else: no code, environment variables or project |
 | Access control | **Team login on all projects**, production included. Nothing is public yet |
 | Git contributors | Pim's GitHub account `pimcabanlit` is linked under Team settings > Members > Git contributors (Dec 3), so commits authored as Pim build |
@@ -87,16 +87,17 @@ the Netlify CLI on Pim's machine, from the repo's root. Flags checked with `--he
    can't build from it (Lessons learned, 12). Take `template/` from a checkout with LF line endings,
    with no `.netlify/` folder in it (the CLI writes one), and drag the folder onto the project's Deploys
    page. The template has no build step (`publish = "."`). Only `template/` is uploaded, never the repo.
-4. Turn the **Netlify Drawer off** (Project configuration > Build & deploy > Collaboration, "Deploy
-   Previews: Netlify Drawer"). Netlify injects it into previews as an outside script, which the template's
-   content security policy blocks.
-5. Check **Automatic Deletion** (Project configuration > Developer settings): deploys are deleted after
-   30 days on Free and 90 on paid plans. It bounds how long a gift's preview lives.
+4. The **Netlify Drawer** needs no step: its setting (Project configuration > Developer settings >
+   Continuous deployment > Collaboration tools) shows only on a project linked to Git, and an agent run's
+   preview gets Netlify's own annotation script instead (lessons 16 and 17).
+5. Check **Automatic deploy deletion** (Project configuration > Developer settings): 90 days on Free,
+   which can't be changed without an upgrade (seen Dec 4). It bounds how long a gift's preview lives.
 6. Check the production URL: it serves the starter gift, which says "This gift isn't here any more." until
    Unwrap has a live route for it, and `curl -sI` shows the template's `Content-Security-Policy` and
    `X-Robots-Tag: noindex, nofollow`.
 7. Note the project's site ID and the production deploy's ID for the settings below.
-8. Make production and Deploy Previews public before launch (step 7). Agent runs on it need AI features
+8. Make production and Deploy Previews public: Project configuration > General > Visitor access > Project
+   visibility > Edit visibility, Public, for production and previews (done Dec 4). Agent runs on it need AI features
    on, which they are by default on credit-based plans.
 
 The template runs and checks locally with no Netlify account:
@@ -124,9 +125,9 @@ contains one. The list is in [data-dictionary.md](data-dictionary.md), Settings.
 
 1. **Credits:** set the AI Credit Usage Limit below the balance (Netlify docs: Manage AI features). It
    stops new agent runs, not the sites.
-2. **Access:** turn off team login for production of both projects and for the template's Deploy
-   Previews, using the `netlify-access-control` skill. Check that a gift preview opens logged out and
-   sends `X-Robots-Tag: noindex`.
+2. **Access:** make `unwrap-pim`'s production public, using the `netlify-access-control` skill (the
+   template project's production and previews are public since Dec 4). Check that a gift preview opens
+   logged out and sends `X-Robots-Tag: noindex`.
 3. **Final production deploy** of both projects, with Pim's go-ahead, before Tue Dec 8, 3:59 PM Manila.
    Then none until Dec 18.
 
@@ -140,6 +141,8 @@ contains one. The list is in [data-dictionary.md](data-dictionary.md), Settings.
 | Dec 3 | Run limits and credits per plan; the AI Credit Usage Limit; 180 credits per $1 | Netlify docs: Make changes with Agent Runners, Manage AI features, Pricing for AI features |
 | Dec 3 | Blobs consistency, limits and the shared site-wide stores; Image CDN; Functions limits; caching and purge | `get-netlify-coding-context` for `netlify-blobs`, `netlify-image-cdn` (with `references/user-uploads.md`), `netlify-functions`, `netlify-caching`, `netlify-deploy` |
 | Dec 3 | API rate limit (500 requests a minute); function `rateLimit` windows (at most 180 seconds); Secrets Controller | Netlify docs: Get started with the API, Rate limiting, Secrets Controller |
+| Dec 4 | `unwrap-gifts-pim` public: production, a run's preview (`agent-6b124ac8b929b18fe0424f8d--`) and its session deploy permalink answer `200` logged out | Project visibility set in the Netlify UI, then each URL opened in Chrome and its headers read |
+| Dec 4 | Production serves the template's `_headers` as written. A run's preview serves every header but the content security policy, which Netlify replaces (lesson 16) | Response headers read in Chrome on production, the `agent-<run id>--` preview and the session deploy permalink |
 
 ## Spikes
 
@@ -166,6 +169,8 @@ they change about the setup goes here.
 | 13 | Three tests failed on Pim's Windows clone | `core.autocrlf=true` checked files out with CRLF, and the tests read lines split on `\n` | `.gitattributes` asks for LF on every machine |
 | 14 | Without Git, `netlify agents:create` stopped at "Which branch would you like to work on? (main)" | The CLI asks when the project has no linked repo | Pass `--branch main` |
 | 15 | Claude Code on Pim's laptop, in auto mode, refused `netlify deploy --prod` approved through a card relayed from the project thread | Its permission check wants the person's own words for a step that changes live state | Pim types the go-ahead in the thread, which reaches the session on the laptop |
+| 16 | On a run's preview (both the `agent-<run id>--` alias and the session deploy permalink) the response carries `Content-Security-Policy: frame-ancestors https://*.netlify.com` instead of the template's policy, and the HTML gets `<script src="/.netlify/scripts/ar" data-agent-runner-id=…>` (Dec 4) | Netlify serves agent run previews so the dashboard can frame them and annotate them (the script draws "Add note"); it replaces the CSP header there. The template's other headers (`X-Robots-Tag`, `Referrer-Policy`, `Permissions-Policy`, `nosniff`) still arrive. Production keeps the template's CSP | Open: `unwrap-pim` can't frame a gift's preview, and the fence's script and connect limits don't hold on it. See [architecture.md](architecture.md), The template's fence, and the open decision in [build-plan.md](build-plan.md) |
+| 17 | No Netlify Drawer setting on `unwrap-gifts-pim` | The Collaboration tools section (Developer settings > Continuous deployment) shows only on a project linked to Git | Nothing to turn off. No Drawer appeared on a run's preview; the injected script is lesson 16's |
 
 ## Observed cost
 
@@ -185,12 +190,12 @@ In the order they block work:
    Usage Limit is still open, and is needed before any spike run.
 2. **Go-ahead for the spike runs (Pim),** with the agents and models named.
 3. **Create the template project** and deploy it (Pim's go-ahead; steps in "The gift template project"
-   above). Done Dec 4, but for public visibility, the Drawer and Automatic Deletion; then set
-   `TEMPLATE_SITE_ID` and `TEMPLATE_DEPLOY_ID`.
+   above). Done Dec 4, public, with no Drawer setting and 90-day deletion; then set `TEMPLATE_SITE_ID`
+   and `TEMPLATE_DEPLOY_ID`.
 4. **The token and the HMAC key (Pim),** as secret Functions variables on `unwrap-pim`.
 5. **Claude Code Review:** add the repo in claude.ai so pull requests get the reviewer that reads
    `REVIEW.md`. Branch protection on `main` needs GitHub Pro for a private repo, so for now merging after
    review is a habit, not a rule GitHub enforces.
-6. **Make it public** before launch (Phase 5, task 2).
+6. **Make `unwrap-pim` public** before launch (Phase 5, task 2); the template project is public since Dec 4.
 7. **After Dec 31:** rotate or delete the token, and decide when to delete the gifts (the privacy notice
    says when).
