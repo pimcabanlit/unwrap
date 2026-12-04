@@ -30,12 +30,13 @@ export const NOTES: Record<ScreenName, Note> = {
     what:
       "Tala asks a few questions one at a time and drops each answer into the memory box. Her lines are fixed lines written for Unwrap, never written by an AI, so the interview costs nothing.",
     behind: [
-      "Answers are saved as a draft in Netlify Blobs, under a random gift ID.",
-      "Photos are resized to JPEG in your browser, then stored in Unwrap's Blobs. The agent never sees them; the gift loads them by its ID.",
-      "A short content check runs before the workshop starts.",
+      "The privacy notice comes first, before any question.",
+      "Answers are saved as a draft in Netlify Blobs, under a random gift ID. Only this browser's edit cookie can read or change it.",
+      "Photos are resized to JPEG in your browser, then stored in Unwrap's Blobs with their location data removed. The agent never sees them; the gift loads them by its ID through the Image CDN.",
+      "A short word list checks each answer as it comes in, and again before the workshop starts.",
     ],
     primitives: [["Functions", "save answers"], ["Blobs", "answers and photos"], ["Image CDN", "resized photos"]],
-    status: "Being built: the questions arrive in the next step.",
+    status: "Working: the interview saves a draft and its photos. \"Build it, Tala!\" opens in the next step.",
   },
   workshop: {
     title: "The workshop: the agent's real current task",

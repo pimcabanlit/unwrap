@@ -27,7 +27,7 @@ New to Netlify? Terms used throughout:
 | Other projects on the team | `overnight-pim` (Pim's Week 2 entry). It shares the team's credits and run limit but nothing else: no code, environment variables or project |
 | Access control | **Team login on all projects**, production included. Nothing is public yet |
 | Git contributors | Pim's GitHub account `pimcabanlit` is linked under Team settings > Members > Git contributors (Dec 3), so commits authored as Pim build |
-| Environment variables | None set for Unwrap yet. The token and settings in [data-dictionary.md](data-dictionary.md), Settings, are set by Pim when Phase 1 and Phase 2 need them |
+| Environment variables | None set for Unwrap yet. The token and settings in [data-dictionary.md](data-dictionary.md), Settings, are set by Pim when Phase 1 and Phase 2 need them. `UNWRAP_HASH_KEY` is the first one needed: without it `POST /api/gifts` answers `503` and no draft can be saved |
 | AI Credit Usage Limit | Not set yet (open decision) |
 | Forms | Not enabled |
 | Claude Code toolkit | `.claude/settings.json` enables `netlify-skills@netlify-context-and-tools`; `.mcp.json` adds `https://mcp.netlify.com/mcp`. Cloud sessions use the claude.ai Netlify connector instead (README) |
@@ -174,6 +174,7 @@ they change about the setup goes here.
 | 18 | `vite build` failed with "Cannot read properties of undefined (reading 'Intrinsic')" from `ts-api-utils` (Dec 5) | TypeScript 7 is the native compiler and has no JavaScript API; the Netlify Vite plugin's function tooling loads `typescript` through `@typescript-eslint` | Pin TypeScript 6.0.3 until the plugin supports 7 |
 | 19 | `npm run dev` served a blank page: the local CSP blocked Vite's inline dev scripts, and the local rewrites served the built `dist/index.html` | The Netlify Vite plugin applies `netlify.toml`'s headers, redirects and static files in dev | `vite.config.ts` turns those three off locally; functions and Blobs stay emulated. Headers and rewrites are checked on the Deploy Preview |
 | 20 | A grey empty box at the bottom of every page on PR #11's Deploy Preview | Netlify adds the Drawer to previews: a same-origin script (`/.netlify/scripts/cdp`) that opens a frame from `app.netlify.com/cdp/`, which the app's CSP blocked (`frame-src` fell back to `default-src 'self'`) | `frame-src https://app.netlify.com` in `netlify.toml`'s CSP. The scripts Netlify injects (`cdp`, `hud`) are same-origin, so `script-src 'self'` allows them |
+| 21 | Locally (`npm run dev`), a photo upload arrived as a few garbled bytes, and a response that set two cookies arrived with only the last one (Dec 5) | Netlify's Vite plugin (3.1.0) treats a binary request body as base64 text and decodes it, and keeps one `Set-Cookie` per response | Photos are sent as base64 text, which costs the same third in transit as a binary body. `POST /api/gifts` sets the edit cookie last, so locally it is the one kept; both reach the browser on a Deploy Preview |
 
 ## Observed cost
 

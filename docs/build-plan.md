@@ -151,6 +151,17 @@ model are chosen: Claude `claude-haiku-5-5` (Pim, Dec 4).
    replies are fixed lines in code, and the memory box counts the answers.
    Done when: a filled interview saves a draft, the review step shows it back, and a photo over the size
    cap or of the wrong type is refused with a readable message.
+   **Built (Dec 5), checked on its Deploy Preview before merging.** The notice comes first (what is
+   stored, Claude by Anthropic reads the answers, photos stay in Unwrap, the private link, takedown,
+   deleted by Jan 31, 2027 at the latest, the two cookies). Tala asks the eight questions one at a time
+   with fixed lines; caps show as you type; lists are chips; an unkind answer gets "Let's keep this one
+   kind" before it is kept. The answers are saved as a draft, then up to three photos (resized to
+   1,600 px JPEG in the browser; the server takes JPEG only and strips its metadata), then the review step
+   reads the draft back from Unwrap, with each answer changeable and the draft deletable. "Build it,
+   Tala!" waits for task 3. The template's two routes answer for a `ready` gift only. Locally in
+   Chromium at 375px and 1280px: the whole interview, a 320-character answer refused, a text file named
+   `.jpg` and a 41 MB file refused in Tala's words, a 4 MB+ upload refused by the API, a reload finding
+   the draft again, and the draft deleted.
 3. **Start a run.** A server function fills `prompts/gift.md` from the answers and the gift's ID, starts a
    run on the template with the chosen agent and model, and stores the run ID with the gift. The token
    never reaches the browser. Before it, the template's `index.html` gets its CSP as a `<meta>` tag
