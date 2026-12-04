@@ -5,8 +5,11 @@ fields and limits, the settings, and the two files the agent may edit (`gift/con
 `gift/game.js`). The app's functions, the gift template, `prompts/gift.md` and the build check all
 follow this page. **A change to a field, a key, a limit or a slot updates this page in the same PR.**
 
-**Status (Dec 3):** draft v0.1, written before any code. Phase 1, task 2 (the template) and Phase 2,
-tasks 1 to 3 confirm or change it. Version it here when it changes: the template's `content.json` carries
+**Status (Dec 4):** v0.2. Phase 1, task 2 (the template) confirmed the two editable files: the final
+palettes, the game's API (`api.pixelRatio`, `api.fonts`, the input event's shape), the forbidden list,
+and what the gift asks Unwrap. `template/assets/content-rules.js` holds these rules as code, and
+`tests/content-rules.test.mjs` holds that code to this page. Phase 2, tasks 1 to 3 confirm or change the
+rest. Version it here when it changes: the template's `content.json` carries
 `"version"`, and the build check rejects a version it doesn't know.
 
 There is no database. Netlify Blobs holds objects; Netlify's guidance is not to build counters or
@@ -145,7 +148,7 @@ fixed. `prompts/gift.md` quotes this section to the agent.
 | Slot | Type | Rules |
 | --- | --- | --- |
 | `version` | integer | `1` |
-| `giftId` | string | Exactly the gift ID the prompt gives. The build check compares it |
+| `giftId` | string | Exactly the gift ID the prompt gives, a lowercase UUID. The build check compares it. The template's starter gift uses `00000000-0000-4000-8000-000000000000`, which Unwrap never issues |
 | `recipient` | string | 1 to 40 characters |
 | `from` | string | 1 to 40 characters |
 | `title` | string | 1 to 60 characters |
@@ -153,12 +156,15 @@ fixed. `prompts/gift.md` quotes this section to the agent.
 | `message` | string | 1 to 600 characters. The giver's own message if they wrote one, kept word for word, otherwise one the agent writes from the answers |
 | `captions` | array of strings | One per photo the gift has (0 to 3), each 1 to 80 characters |
 | `song` | string | 0 to 80 characters: the title only. No lyrics, audio or links |
-| `palette` | enum | One of the template's fixed palettes: `parol`, `noche-buena`, `snowfall`, `sunny`, `midnight` (final list in Phase 1, task 2) |
+| `palette` | enum | One of the template's fixed palettes: `parol`, `noche-buena`, `snowfall`, `sunny`, `midnight`. Their colours are in [look-and-feel.md](look-and-feel.md), The gift template |
 | `game.title` | string | 1 to 40 characters |
 | `game.howToPlay` | string | 1 to 160 characters, for touch and keyboard |
 | `game.winText` | string | 1 to 120 characters |
 
-No other keys. No HTML, Markdown or URLs in any string: the loader shows them as plain text.
+No other keys, and no spaces at the start or end of a string. No control characters, and line breaks
+only in `message`. No HTML, Markdown or URLs in any string: the loader shows them as plain text anyway,
+and the content check refuses them so a gift never shows a stray tag. Lengths count characters (code
+points), not bytes.
 
 ### `gift/game.js`
 
@@ -166,27 +172,60 @@ One ES module, at most 40 KB, that exports one function:
 
 ```js
 export function start(stage, api) {
-  // stage: an HTMLCanvasElement the template sized for the screen
-  // api.width, api.height: the canvas size in CSS pixels
+  // stage: the <canvas> the template sized for the screen. Its 2D context is already scaled
+  //   for the device, so the game draws in CSS pixels and never resizes the canvas
+  // api.width, api.height: the drawing size in CSS pixels (the box's width: about 340 on a phone, at most about 560; 380 high)
+  // api.pixelRatio: the device pixel ratio the context is scaled by (at most 2)
   // api.photos: the gift's photos as loaded HTMLImageElements (0 to 3; may be empty)
   // api.palette: { background, primary, accent, text } colour strings from the chosen palette
-  // api.content: the parsed content.json (read only)
+  // api.fonts: { display, body, mono, hand } font-family strings for ctx.font (self-hosted)
+  // api.content: the parsed content.json (frozen)
   // api.reducedMotion: true when the visitor asked for less motion
-  // api.onInput(handler): pointer, touch and arrow/space keys, as { type, x, y, key }
+  // api.onInput(handler): handler gets { type, x, y, key }. type is "down", "move", "up" (pointer
+  //   and touch; x and y in CSS pixels on the canvas) or "key" and "keyup" (key is "ArrowLeft",
+  //   "ArrowRight", "ArrowUp", "ArrowDown", " " or "Enter"; x and y are null)
   // api.won(): call once when the player wins; the template shows game.winText and unfolds the message
   //   (the template also offers "Just open the message" from the start, so the game never locks it)
-  // returns: optional stop() the template calls when the gift is closed
+  // returns: stop(), which the template calls when the page is left; it cancels frames and timers
 }
 ```
 
+If `start` throws, or the game throws an error within its first seconds, the template hides the game,
+says so in one line and opens the letter, so a broken game never hides the message.
+
 Rules the prompt states and the build check enforces where it can:
 
-- Draw only on `stage`. No DOM changes outside it, no `innerHTML`, `document.write`, `eval`,
-  `new Function`, `import()` or `fetch`. No `localStorage`, cookies or timers that outlive `stop()`.
+- Draw only on `stage` and take input only from `api.onInput`. The build check refuses these words
+  anywhere in the file, comments included (`GAME_FORBIDDEN` in `template/assets/content-rules.js`):
+  `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document`, `window`, `globalThis`, `eval(`,
+  `Function(`, `import`, `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `sendBeacon`,
+  `RTCPeerConnection`, `localStorage`, `sessionStorage`, `indexedDB`, `cookie`, `cookieStore`,
+  `caches`, `location.href` and other navigation, `open(`, `alert(`, `confirm(`, `prompt(`,
+  `postMessage`, `BroadcastChannel`, `Worker`, `importScripts`, `serviceWorker`, `navigator`,
+  `AudioContext`, `speechSynthesis` and `new Audio`. It also needs an exported `start`.
 - No outside images, fonts, sounds or libraries; the template's content security policy blocks them.
-- Playable with touch and keyboard, winnable in under a minute, and still shows something meaningful when
-  `api.photos` is empty.
-- No third-party characters, logos, brands or song lyrics.
+- One `requestAnimationFrame` loop with its time step capped. Slower, with no shaking or flashing, when
+  `api.reducedMotion` is true.
+- Starts on a title screen, playable with touch, mouse and keyboard, winnable in 30 to 60 seconds with
+  progress shown, and still looks finished when `api.photos` is empty.
+- Only the palette's colours and shades of them. No third-party characters, logos, brands or song lyrics.
+
+## What the gift asks Unwrap
+
+The gift's own files never hold photos or decide whether it may open. The template's loader asks the
+Unwrap app, `https://unwrap-pim.netlify.app` (`template/assets/config.js`), on two routes. Both answer
+with CORS for the template's origin and `Cache-Control: no-store`, and are called with no cookies and
+no referrer.
+
+| Route | Answer | The template then |
+| --- | --- | --- |
+| `GET /api/gifts/{giftId}/live` | `200 { "live": true, "photos": n }` (n is 0 to 3) while the gift is `ready` or `sent` and not taken down; `404` otherwise | Loads n photos and opens the gift. `404`, `410` or `live` not `true`: "This gift isn't here any more." Anything else, or no answer within 8 seconds: "Something went wrong", with a retry |
+| `GET /api/gifts/{giftId}/photos/{n}?w={width}` | The photo, resized through Image CDN to at most `width` (up to 1200) pixels wide; `404` when the gift isn't live | Shows it; a photo that fails within 10 seconds is left out, and the gift opens without it |
+
+The template fails closed: if Unwrap can't be reached, the gift doesn't open. Taking a gift down
+(Unwrap answers `404`) hides it at once, before its preview deploy is deleted. Served locally
+(`node scripts/serve-template.mjs`), the template asks the local server on its own origin instead,
+which fakes both routes.
 
 ## Validation rules
 

@@ -75,7 +75,20 @@ background; `--dim` is for text of 15px or more.
 **The gift has its own palette.** The template's palettes (`parol`, `noche-buena`, `snowfall`, `sunny`,
 `midnight`; [data-dictionary.md](data-dictionary.md)) belong to the gift, not to Unwrap. The reveal and
 the gift switch to the gift's palette (the reveal reads it from the gift record), so the recipient's
-screen feels like their gift, not like the app. `noche-buena` is `#3A1013` background, `#F2C14E` primary, `#2F6B47` accent, `#FFF4E0` text.
+screen feels like their gift, not like the app. The palettes, fixed in `template/assets/palettes.js`:
+
+| Palette | Feels | `background` | `primary` (title, buttons) | `accent` | `text` |
+| --- | --- | --- | --- | --- | --- |
+| `noche-buena` | Deep red and gold | `#3A1013` | `#F2C14E` | `#2F6B47` | `#FFF4E0` |
+| `parol` | Indigo and gold | `#241052` | `#FFC83D` | `#FF4D8D` | `#FFF5E6` |
+| `snowfall` | Light blue | `#E8F1F8` | `#1D4E7A` | `#C8352C` | `#14233A` |
+| `sunny` | Warm yellow | `#FFF1C9` | `#A63A0B` | `#2A8A50` | `#3B2412` |
+| `midnight` | Navy and light blue | `#0B1530` | `#9FD3FF` | `#FFC83D` | `#EEF3FF` |
+
+In each, `text` on `background` meets AA (4.5:1), `primary` on `background` meets the large-text level
+(3:1), and the letter's swapped colours (background-coloured ink on a text-coloured card) meet AA;
+`tests/palettes.test.mjs` checks all three. The gift uses Unwrap's four fonts, self-hosted in the
+template (`template/assets/fonts/`, each with its OFL licence), so it loads nothing from outside.
 
 ## Type
 
@@ -170,6 +183,10 @@ paper to tear it, and the lid pops into the gift. No sign-in, `noindex`.
 the game with its how-to-play line, then the giver's letter, folded until the game is won. A "Just open
 the message" link sits under the game from the start, so no one is kept from the letter by a game they
 can't win. Then the song title and, on the reveal page below the frame, "Take this gift down".
+Before it opens, the gift shows a wrapped box while it asks Unwrap whether it is live; a gift that was
+taken down says "This gift isn't here any more.", and one Unwrap can't answer for says so with a retry.
+Winning throws a little confetti (none with reduced motion) and unfolds the letter. The layout is one
+column up to 560px wide, from 375px phones to desktops.
 
 ## Accessibility
 

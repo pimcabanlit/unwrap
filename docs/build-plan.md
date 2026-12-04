@@ -45,7 +45,7 @@ decides.
 
 | Decision | Options | Recommendation | Needed by |
 | --- | --- | --- | --- |
-| Netlify plan | Stay on Free (1 active run, 300 credits a month with a hard stop) or move to Personal (3 active runs, 1,000 credits, auto recharge at 500 credits for $5) | **Personal.** 300 credits is about $1.67 of model use, and Netlify's docs warn one prompt can use most of it on Free | Phase 1, task 4 |
+| Netlify plan | Stay on Free (1 active run, 300 credits a month with a hard stop) or move to Personal (3 active runs, 1,000 credits, auto recharge at 500 credits for $5) | **Personal.** 300 credits is about $1.67 of model use, and Netlify's docs warn one prompt can use most of it on Free. **Pim, Dec 4: stay on Free for now.** The spikes run on the cheapest models, as few runs as answer the questions, and the plan is decided again from spike 1's credits | Phase 1, task 4 |
 | AI Credit Usage Limit | A team cap on Agent Runner inference credits | **On**, set below the balance, so runs stop before the sites do. It doesn't cap AI Gateway | Phase 1, task 4 |
 | Template site source | Connected to GitHub (its own repo) or deployed without Git from this repo's `template/` folder with the CLI (runs start from its production deploy) | **Without Git first.** Gift runs then make no branches and skip the contributor check. Connect it to GitHub only if spike 2 fails | Phase 1, task 3 |
 | Agent and model | Claude, Codex, Antigravity, Muse or OpenCode, each with its model and effort | The cheapest that passes the build check in the cost spike | Phase 2, task 3 |
@@ -59,8 +59,9 @@ environment variable or deploys to production waits for Pim's go-ahead (see `CLA
 
 ### Phase 1: Foundations and the cost spike (Thu Dec 3)
 
-**Status (Dec 3):** task 1 is done (PRs #2, #3 and #4, then the look and feel with its mockup). Tasks 2
-to 4 are not started; the spike runs wait for the plan decision and Pim's go-ahead.
+**Status (Dec 4):** task 1 is done (PRs #2, #3 and #4, then the look and feel with its mockup). Task 2
+is done: the template, the gift prompt and their checks (the PR after #5). Tasks 3 and 4 wait for Pim's
+go-ahead: creating and deploying the template project, then the spike runs, on Free (Pim, Dec 4).
 
 1. **Docs and decisions.** This plan, `REVIEW.md` and the PR template, and the design docs (concept,
    architecture, data dictionary, Netlify setup, requirements map, look and feel), reviewed and merged,
@@ -78,6 +79,13 @@ to 4 are not started; the spike runs wait for the plan decision and Pim's go-ahe
    message".
    Done when: served locally, it shows a sample gift built from a sample `content.json` and `game.js`, at
    375px and 1280px wide, with no console errors.
+   **Done (Dec 4).** `node scripts/check-template.mjs` serves the template with Unwrap's two routes faked
+   and opens it in Chromium: the Lola sample at 375px and 1280px, played to a win by keyboard and by
+   touch, with no console errors; the starter gift; three photos; reduced motion; hostile content (HTML
+   and URLs shown as plain text, a 2,000-character message cut to 600, no sideways scroll); a game that throws at once and one
+   that throws later (the letter opens); a taken-down gift; Unwrap not answering; and the CSP blocking a
+   fetch to another origin. 13 of 13 pass. `node --test tests/*.test.mjs` holds the content rules, the
+   palettes' contrast and the gift prompt to this plan's data dictionary (21 of 21 pass).
 3. **Template project on Netlify.** Created on Pim's team, deployed to production from `template/` with
    Pim's go-ahead (or linked to GitHub, as the open decision settles), with production and preview
    visibility set to public.
@@ -106,6 +114,14 @@ to 4 are not started; the spike runs wait for the plan decision and Pim's go-ahe
       deleted, and how long does a cached copy last?
    Done when: every question has an answer and a date in the Spike log, and the agent and model are
    chosen.
+   **What the CLI can't do (Netlify CLI 27.23, checked Dec 4).** `netlify agents:create` takes
+   `--agent` (`claude`, `codex`, `antigravity`), `--model`, `--branch` and `--prompt`, but no effort and
+   no `deploy_id`: on a project without Git it starts from the latest production deploy, at the agent's
+   default effort. `netlify agents:show --json` has no credits, so spike 1 reads them from the run's
+   detail view in the Netlify UI. Spike 1 therefore measures at the default effort, and the function in
+   spike 4 measures `effort: "low"` through the API. An agent run needs the deploy's source zip; whether
+   a plain `netlify deploy --prod` from `template/` provides it is the first thing spike 2 shows (if not,
+   the template is connected to GitHub, as the open decision says).
 
 ### Phase 2: The gift loop (Fri Dec 4)
 

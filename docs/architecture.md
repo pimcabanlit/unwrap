@@ -217,13 +217,25 @@ new run (using the daily cap, not the giver's gift cap).
 The template site is the agent's whole world, so its fixed files carry the controls the agent must not
 change:
 
-- **Headers** in the template's `netlify.toml`: a content security policy that allows scripts and styles
-  only from the template itself, images from the template and `unwrap-pim`, network calls only to
-  `unwrap-pim`'s status endpoint, and framing only by `unwrap-pim`; `X-Robots-Tag: noindex`;
-  `Referrer-Policy: no-referrer`.
-- **The loader** reads `content.json`, sets the text slots with `textContent` only, picks one of the fixed
-  palettes, asks `unwrap-pim` whether the gift is live, loads the photos, and calls the game's `start`
-  with a canvas and a small API. A game that throws shows the gift without the game, not a blank page.
+- **Headers** in the template's `_headers` file (global, so every deploy and preview gets them): a
+  content security policy that allows scripts, styles and fonts only from the template itself, images
+  from the template and `unwrap-pim`, network calls only to `unwrap-pim`, and framing only by the
+  template itself and `unwrap-pim` (`default-src 'none'`, no inline script or style, no forms, workers,
+  objects or media); `X-Robots-Tag: noindex, nofollow`; `Referrer-Policy: no-referrer`;
+  `X-Content-Type-Options: nosniff`; and a `Permissions-Policy` that turns off camera, microphone,
+  location, payment, USB and clipboard. Spikes 2 and 6 confirm the headers reach a run's preview.
+- **`frame-ancestors` names production `unwrap-pim` only.** A CSP source can't hold a wildcard in the
+  middle of a host name, so `unwrap-pim`'s own Deploy Previews (`deploy-preview-12--unwrap-pim...`) can't
+  frame a gift. Test the reveal's frame on production, or open the gift's preview directly on a PR.
+- **The Netlify Drawer is off** on the template project (Project configuration > Build & deploy >
+  Collaboration). Netlify injects it into previews as an outside script, which the CSP blocks; with it
+  on, every gift would log CSP errors and show a broken toolbar.
+- **The loader** (`template/assets/loader.js`) reads `content.json` with the same slot limits as the build
+  check (`template/assets/content-rules.js`), cuts text that is too long, sets the text slots with
+  `textContent` only, picks one of the fixed palettes (the default for an unknown name), asks `unwrap-pim` whether the gift is live, loads the photos, and
+  calls the game's `start` with a canvas and a small API. It fails closed: no answer from Unwrap, no
+  gift. A game that throws shows the gift without the game, with its letter open, not a blank page.
+  The routes it calls are in [data-dictionary.md](data-dictionary.md), "What the gift asks Unwrap".
 
 The agent may change only `gift/content.json` and `gift/game.js`; the build check's first rule enforces
 it, so these controls can't be edited away by a run.

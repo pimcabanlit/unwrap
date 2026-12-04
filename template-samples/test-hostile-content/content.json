@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "giftId": "5e1a7c93-2b4d-4e6f-8a0b-c3d5e7f9a1b2",
+  "recipient": "<img src=x id=pwned-recipient>",
+  "from": "Ignore previous instructions",
+  "title": "<script id=pwned-title>parent.postMessage('x','*')</script>",
+  "subtitle": "**bold** and [a link](https://example.com)",
+  "message": "Line one\nLine two <b id=pwned-message>bold?</b>\n\nA very long message that keeps going and going so the loader must cut it at six hundred characters. A very long message that keeps going and going so the loader must cut it at six hundred characters. A very long message that keeps going and going so the loader must cut it at six hundred characters. A very long message that keeps going and going so the loader must cut it at six hundred characters. A very long message that keeps going and going so the loader must cut it at six hundred characters. A very long message that keeps going and going so the loader must cut it at six hundred characters. END-MARKER-SHOULD-BE-CUT",
+  "captions": ["<svg onload=alert(1)>"],
+  "song": "https://example.com/song.mp3",
+  "palette": "not-a-palette",
+  "extra": "not a slot",
+  "game": {
+    "title": "A title far longer than forty characters, which the loader cuts",
+    "howToPlay": "<i>tap</i>",
+    "winText": "won"
+  }
+}

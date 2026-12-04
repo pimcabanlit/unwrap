@@ -34,7 +34,7 @@ The rules use Pacific Time; Manila is 16 hours ahead.
 | New, created on or after Dec 1, 2026 | Implemented | Repo `pimcabanlit/unwrap` and project `unwrap-pim` created Dec 3; the commit history shows it | — |
 | Fits the track's theme (Gifting or holiday games) | In progress | A gift made for one person, opened with an unwrapping animation, often as a small holiday game ([concept.md](concept.md)) | — |
 | A featured primitive powers a core feature, not just appears in the code | Not started | Every gift is a Netlify Agent Runner run on the template site, started by the app through the Agent Runners API; tweaks are follow-up sessions ([architecture.md](architecture.md)) | 2, 3 |
-| Deployed on Netlify | In progress | `unwrap-pim` deploys from `main`; the template site is Phase 1, task 3 | 1 |
+| Deployed on Netlify | In progress | `unwrap-pim` deploys from `main`; the template site is built in `template/` and waits for Pim's go-ahead to create and deploy it (Phase 1, task 3) | 1 |
 | Publicly accessible through Dec 31 | Not started | Team login is on for every project today. Production of both projects and the template's previews are made public in Phase 5, task 2 ([netlify-setup.md](netlify-setup.md)) | 5 |
 | Free to use, nothing for judges to pay for or install | In progress | No sign-in, no payment; caps instead of a paywall. Sample gifts need no run | 4 |
 | Test credentials if a login is needed | Not planned | No login | — |
@@ -45,7 +45,7 @@ The rules use Pacific Time; Manila is 16 hours ahead.
 | No harmful, offensive, adult or misleading content | Not started | A content check on the answers and tweaks before a run; the agent edits a fixed template; private links; one-tap takedown | 2, 3 |
 | Doesn't collect personal data without saying how it's used | Not started | A plain notice before the interview: what is stored, that an AI agent builds the gift, how long it is kept, how to delete it | 2 |
 | No one else's trademarks, characters, music or content without permission | In progress | REVIEW.md rule 10 reports any; the gift prompt forbids them; songs appear as titles only; samples are fictional; the look takes only ideas from Santa Tracker, and every drawing, character (Tala) and sound is Unwrap's own, with fonts under the Open Font License ([look-and-feel.md](look-and-feel.md)) | 4 |
-| No malware, nothing unlawful | In progress | The template's content security policy blocks outside scripts and network calls from the agent's game | 1 |
+| No malware, nothing unlawful | In progress | The template's content security policy blocks outside scripts and network calls from the agent's game (built Dec 4, checked locally), and the build check refuses a game that reaches outside its canvas | 1 |
 
 ## Who can enter (sections 2 and 5)
 
@@ -92,7 +92,7 @@ The rules use Pacific Time; Manila is 16 hours ahead.
 | --- | --- | --- | --- |
 | Creativity | How original and delightful the idea and its execution are, and how well it fits the theme | In progress | The gift is software: a game written for one person, from a memory interview, with a pull-the-ribbon reveal. The whole app is a Filipino barrio on Christmas Eve night with Tala the elf and a game at every wait ([look-and-feel.md](look-and-feel.md)). The judge's walkthrough opens on a sample gift ([build-plan.md](build-plan.md)) |
 | Use of the Netlify primitive | How meaningfully and effectively the app uses the featured primitive | Not started | Runs started by the app through the API, not by a developer; follow-up sessions for tweaks; a build check on the diff and preview; questions skipped automatically; credits measured per session; Netlify Server as a stretch for both primitives |
-| Polish | Design, usability, and how reliably it works | Not started | One style for every screen, set in [look-and-feel.md](look-and-feel.md) with a clickable mockup; reduced motion and sound off by default; the template keeps every gift looking finished; empty, loading and error states; mobile first; the queue and the resting message instead of errors; sample gifts that always work |
+| Polish | Design, usability, and how reliably it works | In progress | The gift template is built and checked in a browser at 375px and 1280px, with its loading, taken-down and error states, a broken game and hostile content (Dec 4). One style for every screen, set in [look-and-feel.md](look-and-feel.md) with a clickable mockup; reduced motion and sound off by default; the template keeps every gift looking finished; empty, loading and error states; mobile first; the queue and the resting message instead of errors; sample gifts that always work |
 
 ## Prizes
 
@@ -105,8 +105,8 @@ Things the judges did not ask for, built because they make a gift safe to send:
 
 | Item | Status | Where |
 | --- | --- | --- |
-| The agent edits two files only, enforced by a build check on the diff | Not started | [architecture.md](architecture.md), The build check |
-| A content security policy the agent can't edit, so a gift can't load outside code or send data out | Not started | [architecture.md](architecture.md), The template's fence |
+| The agent edits two files only, enforced by a build check on the diff | In progress: the diff rule and the content and game checks are written and tested (`template/assets/content-rules.js`); the build check that calls them is Phase 3 | [architecture.md](architecture.md), The build check |
+| A content security policy the agent can't edit, so a gift can't load outside code or send data out | In progress: written in `template/_headers` and checked locally (a fetch to another origin is blocked); confirmed on a run's preview in spikes 2 and 6 | [architecture.md](architecture.md), The template's fence |
 | Photos never sent to the agent or put in a deploy | Not started | [architecture.md](architecture.md), Privacy and takedown |
 | Unguessable private links, stored only as hashes | Not started | [data-dictionary.md](data-dictionary.md), Conventions |
 | One-tap takedown that deletes photos and answers and hides the preview | Not started | [architecture.md](architecture.md), Privacy and takedown |
