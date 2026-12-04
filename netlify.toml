@@ -27,11 +27,12 @@
   to = "/index.html"
   status = 200
 
-# Static responses only: functions set their own headers in code.
+# Static responses only: functions set their own headers in code. frame-src lets the Netlify Drawer,
+# which Netlify adds to Deploy Previews, load its own frame; nothing of Unwrap's is framed.
 [[headers]]
   for = "/*"
   [headers.values]
-  Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+  Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-src https://app.netlify.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
   Referrer-Policy = "no-referrer"
   X-Content-Type-Options = "nosniff"
   Permissions-Policy = "camera=(), microphone=(), geolocation=()"

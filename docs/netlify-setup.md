@@ -173,6 +173,7 @@ they change about the setup goes here.
 | 17 | No Netlify Drawer setting on `unwrap-gifts-pim` | The Collaboration tools section (Developer settings > Continuous deployment) shows only on a project linked to Git | Nothing to turn off. No Drawer appeared on a run's preview; the injected script is lesson 16's |
 | 18 | `vite build` failed with "Cannot read properties of undefined (reading 'Intrinsic')" from `ts-api-utils` (Dec 5) | TypeScript 7 is the native compiler and has no JavaScript API; the Netlify Vite plugin's function tooling loads `typescript` through `@typescript-eslint` | Pin TypeScript 6.0.3 until the plugin supports 7 |
 | 19 | `npm run dev` served a blank page: the local CSP blocked Vite's inline dev scripts, and the local rewrites served the built `dist/index.html` | The Netlify Vite plugin applies `netlify.toml`'s headers, redirects and static files in dev | `vite.config.ts` turns those three off locally; functions and Blobs stay emulated. Headers and rewrites are checked on the Deploy Preview |
+| 20 | A grey empty box at the bottom of every page on PR #11's Deploy Preview | Netlify adds the Drawer to previews: a same-origin script (`/.netlify/scripts/cdp`) that opens a frame from `app.netlify.com/cdp/`, which the app's CSP blocked (`frame-src` fell back to `default-src 'self'`) | `frame-src https://app.netlify.com` in `netlify.toml`'s CSP. The scripts Netlify injects (`cdp`, `hud`) are same-origin, so `script-src 'self'` allows them |
 
 ## Observed cost
 

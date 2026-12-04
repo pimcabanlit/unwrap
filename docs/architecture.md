@@ -130,7 +130,8 @@ gets the static `404.html`.
 | `/g/{token}` | The reveal | `noindex`, `no-store`. Served by a function from Phase 3 (step 9 above) |
 
 Static responses carry a strict content security policy (only Unwrap's own origin, no inline script or
-style, `frame-ancestors 'none'`) and `Referrer-Policy: no-referrer`, so a gift's link never leaves in a
+style, `frame-ancestors 'none'`; the one outside source is `frame-src https://app.netlify.com`, for the
+Netlify Drawer that Netlify adds to Deploy Previews) and `Referrer-Policy: no-referrer`, so a gift's link never leaves in a
 `Referer`. Functions set their own headers in code. `GET /api/health` says whether this deploy's
 functions run and its Blobs stores answer; it reads one key that never exists and writes nothing.
 
