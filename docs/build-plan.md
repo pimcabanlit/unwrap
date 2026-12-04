@@ -47,8 +47,8 @@ decides.
 | --- | --- | --- | --- |
 | Netlify plan | Stay on Free (1 active run, 300 credits a month with a hard stop) or move to Personal (3 active runs, 1,000 credits, auto recharge at 500 credits for $5) | **Personal.** 300 credits is about $1.67 of model use, and Netlify's docs warn one prompt can use most of it on Free. **Pim, Dec 4: stay on Free for now.** The spikes run on the cheapest models, as few runs as answer the questions, and the plan is decided again from spike 1's credits | Phase 1, task 4 |
 | AI Credit Usage Limit | A team cap on Agent Runner inference credits | **On**, set below the balance, so runs stop before the sites do. It doesn't cap AI Gateway | Phase 1, task 4 |
-| Template site source | Connected to GitHub (its own repo) or deployed without Git from this repo's `template/` folder with the CLI (runs start from its production deploy) | **Without Git first.** Gift runs then make no branches and skip the contributor check. Connect it to GitHub only if spike 2 fails | Phase 1, task 3 |
-| Agent and model | Claude, Codex, Antigravity, Muse or OpenCode, each with its model and effort | The cheapest that passes the build check in the cost spike | Phase 2, task 3 |
+| Template site source | Connected to GitHub (its own repo) or deployed without Git from this repo's `template/` folder with the CLI (runs start from its production deploy) | **Without Git first.** Gift runs then make no branches and skip the contributor check. Connect it to GitHub only if spike 2 fails. **Settled Dec 4 (spike 2):** without Git, deployed by Netlify Drop; a `netlify deploy` can't be a run's starting point | Phase 1, task 3 |
+| Agent and model | Claude, Codex, Antigravity, Muse or OpenCode, each with its model and effort | The cheapest that passes the build check in the cost spike. **Pim, Dec 4: Claude `claude-haiku-5-5`** (4 credits a gift in spike 1; Codex `gpt-6-luna` was 2 credits but missed the joke and hardcoded names). Effort `low` once the API can set it | Phase 2, task 3 |
 | App stack | Any framework the Netlify Vite plugin supports | **Vite and React** for the app, **Netlify Functions** for the API, **Netlify Blobs** for gifts and photos. The template is plain HTML, CSS and JavaScript with **no build step**, so runs are short and previews build in seconds | Phase 2, task 1 |
 
 ## Phases
@@ -59,9 +59,11 @@ environment variable or deploys to production waits for Pim's go-ahead (see `CLA
 
 ### Phase 1: Foundations and the cost spike (Thu Dec 3)
 
-**Status (Dec 4):** task 1 is done (PRs #2, #3 and #4, then the look and feel with its mockup). Task 2
-is done: the template, the gift prompt and their checks (the PR after #5). Tasks 3 and 4 wait for Pim's
-go-ahead: creating and deploying the template project, then the spike runs, on Free (Pim, Dec 4).
+**Status (Dec 4, afternoon):** tasks 1 and 2 are done (PR #6 for the template and the gift prompt). Task 3
+is done but for public visibility: `unwrap-gifts-pim` exists and serves the template from a Netlify Drop
+deploy. Task 4: spikes 1, 2, 3 and 6 are answered in the Spike log (three runs, 11 credits on the run
+cards); spikes 4, 5 and 7 need the function and the token, so they move to Phase 2, task 3. The agent and
+model are chosen: Claude `claude-haiku-5-5` (Pim, Dec 4).
 
 1. **Docs and decisions.** This plan, `REVIEW.md` and the PR template, and the design docs (concept,
    architecture, data dictionary, Netlify setup, requirements map, look and feel), reviewed and merged,
@@ -114,14 +116,13 @@ go-ahead: creating and deploying the template project, then the spike runs, on F
       deleted, and how long does a cached copy last?
    Done when: every question has an answer and a date in the Spike log, and the agent and model are
    chosen.
-   **What the CLI can't do (Netlify CLI 27.23, checked Dec 4).** `netlify agents:create` takes
+   **What the CLI can't do (Netlify CLI 27.22 and 27.23, checked Dec 4).** `netlify agents:create` takes
    `--agent` (`claude`, `codex`, `antigravity`), `--model`, `--branch` and `--prompt`, but no effort and
    no `deploy_id`: on a project without Git it starts from the latest production deploy, at the agent's
-   default effort. `netlify agents:show --json` has no credits, so spike 1 reads them from the run's
-   detail view in the Netlify UI. Spike 1 therefore measures at the default effort, and the function in
-   spike 4 measures `effort: "low"` through the API. An agent run needs the deploy's source zip; whether
-   a plain `netlify deploy --prod` from `template/` provides it is the first thing spike 2 shows (if not,
-   the template is connected to GitHub, as the open decision says).
+   default effort. `netlify agents:show --json` has no credits and no preview URL, so spike 1 read them
+   from the run's detail view in the Netlify UI. Spike 1 therefore measured at the default effort, and the
+   function in spike 4 measures `effort: "low"` through the API. A run can't start from a CLI deploy (spike
+   2), so the template is deployed by Netlify Drop.
 
 ### Phase 2: The gift loop (Fri Dec 4)
 
@@ -273,13 +274,13 @@ The answers to Phase 1, task 4, with what was run.
 
 | Spike | Date | What was run | Answer |
 | --- | --- | --- | --- |
-| 1. Cost per run | | | |
-| 2. Starting point | | | |
-| 3. Questions | | | |
-| 4. From a function | | | |
-| 5. Photos | | | |
-| 6. Previews | | | |
-| 7. Takedown | | | |
+| 1. Cost per run | Dec 4 | The Lola prompt (`node scripts/fill-gift-prompt.mjs prompts/examples/lola-bibingka.json`) with `netlify agents:create --project unwrap-gifts-pim --branch main`, default effort (the CLI can't set it), from the Drop deploy `6b124a7b0af53c6fed3728d4`. Credits from each run's detail view; files fetched from the preview and checked with `node tools/check-gift.mjs --gift-id 3f0c8a2e-5b7d-4c1a-9e6f-2d4b8a7c1e90 --photos 1` | **Claude `claude-haiku-5-5`: 4 credits, 1m 43s** (run `6b124ac8b929b18fe0424f8d`): two files changed, checker OK, `game.js` 7,917 bytes, a four-oven game where a late pull still counts as "Smoky on purpose!", and the summary lists its decisions. **Codex `gpt-6-luna`: 2 credits, 1m 28s** (run `6b124bbcbd2155f9e5ef3f3c`): two files changed, checker OK, `game.js` 11,010 bytes, but smoky is the fail state (it misses the joke), the title screen hardcodes "Lola Ising" and "Mara" instead of reading `api.content`, and the summary lists no decisions. The first Haiku run (from the CLI deploy) cost 5 credits. The team balance fell 160 → 136 → 133 across the two runs, more than the cards show; Pim to check billing. **Pim chose Claude `claude-haiku-5-5` (Dec 4)**: it kept the inside joke and read names from the content, at about 4 credits a gift |
+| 2. Starting point | Dec 4 | A run from the CLI production deploy (`6b1248296fe10ba088ec3f34`, `code_origin: "zip"`), then one from a Netlify Drop deploy of the same files | **A CLI deploy can't be a run's starting point.** `netlify deploy` never uploads our `netlify.toml`: it uploads one it writes from the resolved config (`hash-config.js` in CLI 27.23), with `base` and `publish` set to the local machine's absolute path, so the run's preview build failed ("resolves that under /opt/build/repo"). **A Drop deploy works:** the run starts from it with no Git (`code_origin: "netlify-git"`, `branch: main`, `base_deploy_id` the Drop deploy), and its preview builds (`preview_state: ready`) about 2 minutes after the start. Without Git, `agents:create` asks which branch to use, so it takes `--branch main` |
+| 3. Questions | Dec 4 | The three runs above, watched with `netlify agents:show` every 30 seconds | **No run reached `await_input`.** With the "never ask" rule, both runs from the Drop deploy decided on their own. The blocked first run tried its question tool once (to ask for leave to edit `netlify.toml`); with no one connected, the run ended `done` with its question in the final message. The answers endpoint is untested: Phase 2's function skips any question it meets |
+| 4. From a function | | Pending: needs the function and the token (Phase 2, task 3) | |
+| 5. Photos | | Pending: needs Unwrap's photo route (Phase 2) | |
+| 6. Previews | Dec 4 | `curl -sI` on both runs' preview URLs and session deploy permalinks | **URL forms:** `agent-<run id>--unwrap-gifts-pim.netlify.app` (the run's latest preview) and `<session deploy id>--unwrap-gifts-pim.netlify.app` (`latest_session_deploy_id` in `agents:show`). The CLI shows neither URL; the API's `latest_session_deploy_url` will. Both answer `401` while team login is on, with Netlify's login page headers (`X-Robots-Tag: noindex`), so the template's own headers and a logged-out open wait for Pim to make previews public |
+| 7. Takedown | | Pending: needs the function and the token (Phase 2, task 3) | |
 
 ## Sources
 

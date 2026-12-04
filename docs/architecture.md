@@ -307,7 +307,7 @@ proves it once built. Rules 12 (docs) and 13 (dependencies) are about each PR, s
 | Project | Source | Production | Previews |
 | --- | --- | --- | --- |
 | `unwrap-pim` | This repo, `main`, continuous deployment | Every merge to `main` until the deadline, then none until Dec 18 | A Deploy Preview for every PR |
-| Gift template | This repo's `template/` folder, deployed with the CLI (open decision: without Git first) | Only when the template changes, with Pim's go-ahead, and none after the deadline | One per agent run session: each gift |
+| Gift template (`unwrap-gifts-pim`) | This repo's `template/` folder, deployed by Netlify Drop, without Git (spike 2: runs can't start from a CLI deploy) | Only when the template changes, with Pim's go-ahead, and none after the deadline | One per agent run session: each gift |
 
 **Deploy contexts and data.** Site-wide Blobs stores are shared by every deploy context, so a Deploy
 Preview of `unwrap-pim` would read and write real gifts. Store names carry the context (`gifts-production`,

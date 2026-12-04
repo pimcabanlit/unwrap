@@ -23,7 +23,7 @@ New to Netlify? Terms used throughout:
 | Team | `ephraim-cabanlit`, created Dec 3. Pim is the only member and the Owner. Plan: **Free**, credit-based (300 credits a month, 1 active agent run); Pim chose to stay on Free for now on Dec 4 |
 | App project | `unwrap-pim`, https://unwrap-pim.netlify.app, admin at https://app.netlify.com/projects/unwrap-pim. Linked to `pimcabanlit/unwrap` (private) through the Netlify GitHub App; production from `main`, a Deploy Preview for every PR. No build settings, functions or redirects yet; `netlify.toml` holds only the `$schema` line. Last production deploy: PR #3's merge, Dec 3, ready |
 | Regions | Functions `cmh` (US East), site-wide Blobs `us-east-2`, both Netlify's defaults (from the Dec 3 production deploy) |
-| Gift template project | Not created yet (Phase 1, task 3). Its source is ready in this repo's `template/` folder (Dec 4), to deploy with the CLI, no Git (open decision in [build-plan.md](build-plan.md)). Proposed name `unwrap-gifts-pim` |
+| Gift template project | `unwrap-gifts-pim`, https://unwrap-gifts-pim.netlify.app, admin at https://app.netlify.com/projects/unwrap-gifts-pim, site ID `cae4187c-0d2f-4389-b6f8-1bdac78dfc29` (created Dec 4). No Git. Production is the Netlify Drop deploy `6b124a7b0af53c6fed3728d4` of `template/` at commit `06ead92` (Dec 4, 05:07 UTC). Team login still on; the Drawer and Automatic Deletion not yet checked |
 | Other projects on the team | `overnight-pim` (Pim's Week 2 entry). It shares the team's credits and run limit but nothing else: no code, environment variables or project |
 | Access control | **Team login on all projects**, production included. Nothing is public yet |
 | Git contributors | Pim's GitHub account `pimcabanlit` is linked under Team settings > Members > Git contributors (Dec 3), so commits authored as Pim build |
@@ -80,8 +80,13 @@ the Netlify CLI on Pim's machine, from the repo's root. Flags checked with `--he
 1. Check the template first: `node --test tests/*.test.mjs` and `node scripts/check-template.mjs`.
 2. Create the project on the team, without linking a folder:
    `netlify sites:create --name unwrap-gifts-pim --account-slug ephraim-cabanlit --disable-linking`.
-3. Deploy `template/` to production: `cd template && netlify deploy --prod --dir . --site unwrap-gifts-pim`.
-   The template has no build step (`publish = "."`). Only `template/` is uploaded, never the repo.
+   Note the site ID it prints, and use the ID (not the name) with later commands: a deploy by name
+   right after creating it failed with "Failed retrieving site data… Not Found".
+3. Deploy `template/` to production **by Netlify Drop**, never with `netlify deploy`: a CLI deploy
+   uploads a `netlify.toml` it writes itself, with the local machine's absolute paths, and agent runs
+   can't build from it (Lessons learned, 12). Take `template/` from a checkout with LF line endings,
+   with no `.netlify/` folder in it (the CLI writes one), and drag the folder onto the project's Deploys
+   page. The template has no build step (`publish = "."`). Only `template/` is uploaded, never the repo.
 4. Turn the **Netlify Drawer off** (Project configuration > Build & deploy > Collaboration, "Deploy
    Previews: Netlify Drawer"). Netlify injects it into previews as an outside script, which the template's
    content security policy blocks.
@@ -157,6 +162,10 @@ they change about the setup goes here.
 | 9 | `netlify deploy` has a hidden `--upload-source-zip` flag | Undocumented (not in `--help`); agent runs need a deploy's source zip | Not used. If a run from a plain CLI deploy answers `deploy_zip_unavailable`, connect the template to GitHub (the open decision's fallback) and record it here |
 | 10 | `open-api.netlify.com` and `www.netlify.com` answer 403 in cloud sessions | The environment's network policy | Read them in a browser on Pim's machine, or `docs.netlify.com` as Markdown |
 | 11 | A CSP `frame-ancestors` source can't be `https://*--unwrap-pim.netlify.app` | Wildcards are allowed only as a host's leftmost label | Only production `unwrap-pim` can frame a gift; on a PR, open the gift's preview directly |
+| 12 | The first agent run's preview failed: "`netlify.toml` sets [build] publish and base to a Windows scratch path… resolves that under /opt/build/repo" (Dec 4) | `netlify deploy` uploads a `netlify.toml` generated from the resolved config (`hashConfig` in the CLI's `hash-config.js`), with absolute local paths, in place of the project's own. A run starts from the deploy's files | Deploy the template by Netlify Drop, which uploads the files as they are. A run from the Drop deploy built its preview |
+| 13 | Three tests failed on Pim's Windows clone | `core.autocrlf=true` checked files out with CRLF, and the tests read lines split on `\n` | `.gitattributes` asks for LF on every machine |
+| 14 | Without Git, `netlify agents:create` stopped at "Which branch would you like to work on? (main)" | The CLI asks when the project has no linked repo | Pass `--branch main` |
+| 15 | Claude Code on Pim's laptop, in auto mode, refused `netlify deploy --prod` approved through a card relayed from the project thread | Its permission check wants the person's own words for a step that changes live state | Pim types the go-ahead in the thread, which reaches the session on the laptop |
 
 ## Observed cost
 
@@ -164,7 +173,9 @@ Filled in from spike 1 and then from real gifts. Credits are each session's `usa
 
 | Date | Run | Agent and model | Effort | Credits | Minutes to `done` | Build check |
 | --- | --- | --- | --- | --- | --- | --- |
-| | | | | | | |
+| Dec 4 | Spike 1, from the CLI deploy (preview failed, lesson 12) | Claude, `claude-haiku-5-5` | Default | 5 | 1.9 | Two files changed, agent's checker OK; no preview |
+| Dec 4 | Spike 1, from the Drop deploy | Claude, `claude-haiku-5-5` | Default | 4 | 1.9 (1m 43s on the card) | Two files, checker OK, preview ready |
+| Dec 4 | Spike 1, from the Drop deploy | Codex, `gpt-6-luna` | Default | 2 | 1.6 (1m 28s on the card) | Two files, checker OK, preview ready; game misses the joke |
 
 ## Follow-ups
 
@@ -174,7 +185,8 @@ In the order they block work:
    Usage Limit is still open, and is needed before any spike run.
 2. **Go-ahead for the spike runs (Pim),** with the agents and models named.
 3. **Create the template project** and deploy it (Pim's go-ahead; steps in "The gift template project"
-   above), then set `TEMPLATE_SITE_ID` and `TEMPLATE_DEPLOY_ID`.
+   above). Done Dec 4, but for public visibility, the Drawer and Automatic Deletion; then set
+   `TEMPLATE_SITE_ID` and `TEMPLATE_DEPLOY_ID`.
 4. **The token and the HMAC key (Pim),** as secret Functions variables on `unwrap-pim`.
 5. **Claude Code Review:** add the repo in claude.ai so pull requests get the reviewer that reads
    `REVIEW.md`. Branch protection on `main` needs GitHub Pro for a private repo, so for now merging after
