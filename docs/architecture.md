@@ -83,8 +83,9 @@ flowchart LR
 6. **Build check.** When the run is `done`, the status function runs the build check (below). Pass: the
    gift goes to `ready`, with its `palette` copied onto the gift record for the reveal page. Fail: one
    fix request as a follow-up session, then `ready` or `needs_help`.
-7. **Preview and tweaks.** The preview page shows the gift in a frame and a box for a change in plain
-   words. `POST /api/gifts/{id}/tweak` claims one of the gift's tweak slots, then starts a follow-up
+7. **Preview and tweaks.** The preview page shows the gift's preview as a picture with "Play the whole
+   gift", which opens it as its own page (no page can frame it, The template's fence), and a box for a
+   change in plain words. `POST /api/gifts/{id}/tweak` claims one of the gift's tweak slots, then starts a follow-up
    session with the tweak quoted as data. `409 active_session_exists` means a session is still running:
    the page waits. After each tweak the build check runs again.
 8. **Send.** `POST /api/gifts/{id}/link` makes the private link: 32 random bytes from the platform's
@@ -94,10 +95,11 @@ flowchart LR
 9. **Reveal.** `/g/{token}` is served by a function: it hashes the token, finds the gift, and returns the
    reveal page with `noindex` and the unwrapping in the gift's palette: the box in the chosen wrap, a tag
    with the names from the answers, then pull the ribbon and tear the paper (one "Open" button and a fade
-   if the device asks for reduced motion), then the gift in a full-screen frame of the run's Deploy
-   Preview. A link to a taken-down or unknown gift shows the same plain "this gift isn't here any more"
+   if the device asks for reduced motion), then the tab goes to the run's Deploy Preview, so Back
+   returns to the reveal page. A link to a taken-down or unknown gift shows the same plain "this gift isn't here any more"
    page, so a missing gift and a wrong token look alike.
-10. **Takedown.** The reveal page has "Take this gift down". It deletes the photos and answers, marks the
+10. **Takedown.** The reveal page has "Take this gift down", under the box, so the link opened again
+    reaches it before the unwrapping. It deletes the photos and answers, marks the
     gift `taken_down`, archives the run and deletes the run's preview deploys (spike 7). Until the deploys
     are gone, the template asks Unwrap whether the gift is live before showing anything.
 
@@ -226,17 +228,18 @@ change:
   location, payment, USB and clipboard. Production serves them as written. **A run's preview doesn't
   get the CSP** (seen Dec 4, [netlify-setup.md](netlify-setup.md) lesson 16): Netlify replaces it with
   `frame-ancestors https://*.netlify.com` so its dashboard can frame and annotate the preview, and adds
-  its own same-origin script. The other headers arrive. Until the open decision on how the reveal shows
-  the gift is settled ([build-plan.md](build-plan.md)), the script, connect and framing limits below
-  hold only on production, not on a gift's preview.
-- **The reveal page frames the gift sandboxed** (blocked on run previews today; see the headers above): `sandbox="allow-scripts allow-same-origin"`, with no
-  `allow-top-navigation`, `allow-popups` or `allow-forms`. The game runs in the gift's page, so the
-  build check's word list can't stop a hostile `game.js` from rewriting that page or navigating its own
-  frame; the sandbox keeps it from navigating `unwrap-pim` or opening windows. Opened directly (not in
-  the frame), a gift can only affect itself, and its CSP still blocks outside code and calls.
-- **`frame-ancestors` names production `unwrap-pim` only.** A CSP source can't hold a wildcard in the
-  middle of a host name, so `unwrap-pim`'s own Deploy Previews (`deploy-preview-12--unwrap-pim...`) can't
-  frame a gift. Test the reveal's frame on production, or open the gift's preview directly on a PR.
+  its own same-origin script. The other headers arrive.
+- **The same policy in the page** (Pim, Dec 4). `index.html` carries the policy as a
+  `<meta http-equiv="Content-Security-Policy">` tag too, so the script, style, image, connect, form and
+  object limits hold on a run's preview whatever header Netlify sends. A meta policy can't set
+  `frame-ancestors`, which stays in `_headers` for production only. The tag is a fixed file: adding it
+  needs a Drop redeploy of `template/` and a measured run (Phase 2, task 3).
+- **No page frames a gift.** Netlify's `frame-ancestors` on a run's preview allows only its own
+  dashboard, so `unwrap-pim` opens the gift as its own page: the reveal goes to it once the lid pops,
+  and the preview page's "Play the whole gift" opens it. Nothing on `unwrap-pim` runs in the gift's
+  page, so a hostile `game.js` can affect only the gift. It could still navigate the recipient's tab away
+  (a meta policy can't stop navigation); the build check's word list refuses `location`, `open(` and
+  other navigation, and the gift's own takedown still hides it.
 - **No Netlify Drawer.** Its setting shows only on a project linked to Git, and none appeared on a run's
   preview (checked Dec 4). The script Netlify adds there is its agent run annotation script, served from
   the preview's own origin.
@@ -280,7 +283,7 @@ functions that write or start work send no CORS headers at all.
 `netlify-deploy` skill gives an agent run's preview as `agent-<runID>--<site>.netlify.app`, and each
 session's deploy also has a permalink, `<deploy_id>--<site>.netlify.app`; Netlify's deploy IDs begin with
 a timestamp. Spike 6 records the real forms. Such URLs are hard, not impossible, to guess, so previews are
-`noindex`, the URL appears only inside the reveal page's frame, and the template checks with Unwrap
+`noindex`, the URL reaches only the recipient's address bar once the gift opens, and the template checks with Unwrap
 before showing anything: a taken-down gift stays hidden even before its deploys are deleted.
 
 **Netlify deletes old deploys.** Deploys are deleted automatically after 30 days, or 90 days on paid

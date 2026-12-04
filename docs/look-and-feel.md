@@ -167,7 +167,8 @@ The waiting game (catch the falling parols) sits under the stations. The queued 
 with the real place), resting (the elves are resting, with the samples) and needs-help states each get
 their own Tala picture and one clear button.
 
-**Preview and tweaks.** The gift on the easel, framed from its Deploy Preview. Two coins for the two
+**Preview and tweaks.** The gift on the easel, a picture of its Deploy Preview (a preview can't be framed;
+"Play the whole gift" opens it). Two coins for the two
 tweaks; spending one starts a follow-up session and Tala goes back to work. Ideas to tap ("make it snow",
 "use her nickname"). "Play the whole gift" and "Wrap it up".
 
@@ -177,12 +178,13 @@ link" shows the link once, with Copy and "Open it as they will".
 
 **Reveal.** The gift's palette, the box in the chosen paper and ribbon, the tag ("Para kay Lola Ising,
 from Mara"), and the hint "Pull the ribbon". Drag the ribbon (or tap, or Enter) to untie it, tap the
-paper to tear it, and the lid pops into the gift. No sign-in, `noindex`.
+paper to tear it, and the lid pops, then the tab opens the gift. "Take this gift down" sits under the box. No sign-in,
+`noindex`.
 
 **The gift.** The template's fixed layout: the title and subtitle, the photo in a ring with its caption,
 the game with its how-to-play line, then the giver's letter, folded until the game is won. A "Just open
 the message" link sits under the game from the start, so no one is kept from the letter by a game they
-can't win. Then the song title and, on the reveal page below the frame, "Take this gift down".
+can't win. Then the song title.
 Before it opens, the gift shows a wrapped box while it asks Unwrap whether it is live; a gift that was
 taken down says "This gift isn't here any more.", and one Unwrap can't answer for says so with a retry.
 Winning throws a little confetti (none with reduced motion) and unfolds the letter. The layout is one
@@ -206,8 +208,8 @@ The mockup fakes what needs a server. The real app doesn't:
 - The state buttons under the workshop, the "whole journey" menu and the "Now you're Lola" toast exist
   to tour the mockup.
 - The second sample stall says "Opening soon"; the real home has both samples.
-- The gift is drawn inside the page instead of framed from a Deploy Preview, and its takedown button is
-  inside the gift. In the real app the takedown belongs to the reveal page, below the frame
+- The gift is drawn inside the page instead of opened from a Deploy Preview, and its takedown button is
+  inside the gift. In the real app the takedown belongs to the reveal page, under the box
   ([architecture.md](architecture.md)), because the template can't change a gift.
 - Its interview shows the full privacy notice only before the build. The real one shows it before the
   first question, because the answers are saved as they come in.
