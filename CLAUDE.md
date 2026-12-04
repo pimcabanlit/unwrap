@@ -86,6 +86,26 @@ The template (`template/`) is plain HTML, CSS and JavaScript with no build step.
 fence around the agent ([architecture.md](docs/architecture.md), The template's fence); a change to any of
 them, to `prompts/gift.md` or to `template/assets/content-rules.js` is High tier and needs a measured run.
 
+## Working with Pim
+
+Pim's standing instructions (Dec 5):
+
+- **Use Pim's Chrome when blocked or researching.** When a website is blocked from the session (cloud
+  sessions can't reach `*.netlify.app`, `open-api.netlify.com` or `www.netlify.com`), and to research the
+  latest techniques, docs or optimization strategies while executing, use `/anthropic-skills:chrome-browser`
+  (Claude in Chrome, tools `mcp__claude-in-chrome__*`) instead of stopping.
+- **Check and configure websites yourself.** When a task needs a website (configuring a Netlify setting,
+  testing a page, checking a deploy or a Deploy Preview), do it in Pim's Chrome with
+  `/anthropic-skills:chrome-browser` instead of asking Pim to. Use the sessions already signed in there:
+  never type a password or a one-time code. If a site asks for one, ask Pim to sign in, then carry on.
+  Steps that change live state or spend credits still need Pim's go-ahead (Agent Runner rules, and the
+  Netlify rules below).
+- **Build-plan tasks.** When executing a task in `docs/build-plan.md`, include this reminder in the plan
+  and the checklist: "plan very carefully, understand deeply, absorb thoroughly and review/test
+  accordingly".
+- **Instruct one step at a time.** When Pim has to do something, give one step, wait for Pim to say it is
+  done, then give the next, rather than every step in one go.
+
 ## Order of work
 
 `docs/build-plan.md` is the order of work: decisions made and still open, phases by day with a "Done when" test for each task, risks and fallbacks, the judge's walkthrough, the submission checklist and the spike log. Update a task's status there in the same PR that finishes it, and record each spike's answer in its log.
