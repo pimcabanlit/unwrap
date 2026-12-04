@@ -28,7 +28,7 @@ Demo moment: the giver types "she always burns the bibingka" and a few minutes l
 
 | Project | What it is | Status |
 |---|---|---|
-| `unwrap-pim` (https://unwrap-pim.netlify.app, admin at https://app.netlify.com/projects/unwrap-pim) | The Unwrap app: interview, run control, elf view, reveal page. Deploys from `main` of this repo and builds Deploy Previews for pull requests | Exists, no app code yet |
+| `unwrap-pim` (https://unwrap-pim.netlify.app, admin at https://app.netlify.com/projects/unwrap-pim) | The Unwrap app: interview, run control, elf view, reveal page. Vite and React in `src/`, functions in `netlify/functions/`, shared server code in `netlify/lib/`. Deploys from `main` of this repo and builds Deploy Previews for pull requests | Exists; the app skeleton since Phase 2, task 1 |
 | Gift template site (`unwrap-gifts-pim`, https://app.netlify.com/projects/unwrap-gifts-pim) | A separate Netlify project, with its source in this repo's `template/` folder, deployed by Netlify Drop with no Git (spike 2: agent runs can't start from a `netlify deploy`). The agent may edit only `gift/content.json` and `gift/game.js`. Every gift is one agent run, so it lives on that run's Deploy Preview URL (the API can't publish a run to production) | Exists since Dec 4; production and previews public since Dec 4 |
 
 Both sit on Pim's team `ephraim-cabanlit`. Use `--project <name>` with `netlify agents:*` when a folder is not linked. Their current state and how to set them up again are in `docs/netlify-setup.md`.
@@ -75,7 +75,10 @@ The team is on the **Free** plan (1 active agent run, 300 credits a month), and 
 Run from the repo's root, with Node 22.13 or later. Keep this list current.
 
 ```
-node --test tests/*.test.mjs                 # the content rules, palettes and gift prompt, held to docs/data-dictionary.md
+npm ci                                       # install exact versions from package-lock.json
+npm run dev                                  # the app at http://localhost:5173/ with Functions and Blobs emulated (local Blobs, never production's)
+npm run check                                # types (tsc), every test, then the production build, as the Deploy Preview builds it
+npm test                                     # node --test: the template's content rules, palettes and gift prompt, and the app's routes, countdown, stores and gift record, held to docs/data-dictionary.md
 node scripts/serve-template.mjs              # the template at http://127.0.0.1:8788/, Unwrap's two routes faked (--sample lola-bibingka, --photos 0-3, --state live|gone|trouble)
 node scripts/check-template.mjs --shots <dir>   # every browser check of the template in Chromium (Playwright), with screenshots
 node scripts/fill-gift-prompt.mjs prompts/examples/lola-bibingka.json   # prompts/gift.md filled with one gift's answers

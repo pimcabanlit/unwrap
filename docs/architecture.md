@@ -107,7 +107,7 @@ flowchart LR
 
 | Part | Where | What it does |
 | --- | --- | --- |
-| Pages | `unwrap-pim`, Vite and React (open decision in [build-plan.md](build-plan.md)) | Home with sample gifts, Tala's interview, the workshop (making page), preview and tweaks, wrapping and the link, reveal, privacy notice. They follow [look-and-feel.md](look-and-feel.md) |
+| Pages | `unwrap-pim`, Vite and React (Pim, Dec 4), in `src/` | Home with sample gifts, Tala's interview, the workshop (making page), preview and tweaks, wrapping and the link, reveal, privacy notice. They follow [look-and-feel.md](look-and-feel.md) |
 | Functions | `unwrap-pim`, `netlify/functions/` | The API above. Every function that writes or starts work validates its input and sets a `rateLimit` per IP |
 | Agent Runners module | `unwrap-pim`, one server-side file | The only code that reads the token and calls `api.netlify.com`. Caps on retries, back-off, error mapping, logging without personal data |
 | Blobs stores | `unwrap-pim` | Gifts, answers, photos, link hashes, cap claims and the queue. Keys and fields in [data-dictionary.md](data-dictionary.md) |
@@ -115,6 +115,24 @@ flowchart LR
 | Gift template | Separate Netlify project, source in `template/` | Plain HTML, CSS and JavaScript with no build step. Fixed layout, a strict content security policy, and two editable files |
 | Gift prompt | `prompts/gift.md` | The fixed instructions the app fills with quoted answers: the two files, the slots, the game API, never ask a question |
 | Agent run | Netlify Agent Runners on the template site | One run per gift; follow-up sessions for tweaks and the one fix request |
+
+### Pages and their paths
+
+One React app (`index.html` and `src/`), with a small router over the History API. `netlify.toml`
+rewrites only these paths to `index.html`, so `/api/*` always reaches the functions and any other path
+gets the static `404.html`.
+
+| Path | Page | Notes |
+| --- | --- | --- |
+| `/` | Home: the plaza, the tiangge, the workshop window, the route, the promise | |
+| `/make` | Tell Tala: the interview | |
+| `/workshop/{giftId}` | The workshop (making page), then the preview and tweaks | `noindex`, `no-store` |
+| `/g/{token}` | The reveal | `noindex`, `no-store`. Served by a function from Phase 3 (step 9 above) |
+
+Static responses carry a strict content security policy (only Unwrap's own origin, no inline script or
+style, `frame-ancestors 'none'`) and `Referrer-Policy: no-referrer`, so a gift's link never leaves in a
+`Referer`. Functions set their own headers in code. `GET /api/health` says whether this deploy's
+functions run and its Blobs stores answer; it reads one key that never exists and writes nothing.
 
 ## The Agent Runners module
 
