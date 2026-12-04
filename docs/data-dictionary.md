@@ -129,7 +129,7 @@ and a redeploy.
 | `UNWRAP_NETLIFY_TOKEN` | Yes | The Netlify personal access token the module uses. Never `VITE_`-prefixed, never logged |
 | `UNWRAP_HASH_KEY` | Yes | 32 random bytes, hex, for the visitor's `ip-` key |
 | `TEMPLATE_SITE_ID` | No | The gift template's site ID |
-| `TEMPLATE_DEPLOY_ID` | No | The template's production deploy that runs start from |
+| `TEMPLATE_DEPLOY_ID` | No | The template's production deploy that runs start from: a Netlify Drop deploy, never a `netlify deploy` (spike 2). `6b124a7b0af53c6fed3728d4` since Dec 4 |
 | `GIFT_AGENT`, `GIFT_MODEL`, `GIFT_EFFORT` | No | From spike 1. `GIFT_EFFORT` is `low` |
 | `CAP_GIFTS_PER_VISITOR_PER_DAY` | No | Default 1 |
 | `CAP_TWEAKS_PER_GIFT` | No | Default 2 |

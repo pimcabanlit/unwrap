@@ -34,7 +34,7 @@ The rules use Pacific Time; Manila is 16 hours ahead.
 | New, created on or after Dec 1, 2026 | Implemented | Repo `pimcabanlit/unwrap` and project `unwrap-pim` created Dec 3; the commit history shows it | — |
 | Fits the track's theme (Gifting or holiday games) | In progress | A gift made for one person, opened with an unwrapping animation, often as a small holiday game ([concept.md](concept.md)) | — |
 | A featured primitive powers a core feature, not just appears in the code | Not started | Every gift is a Netlify Agent Runner run on the template site, started by the app through the Agent Runners API; tweaks are follow-up sessions ([architecture.md](architecture.md)) | 2, 3 |
-| Deployed on Netlify | In progress | `unwrap-pim` deploys from `main`; the template site is built in `template/` and waits for Pim's go-ahead to create and deploy it (Phase 1, task 3) | 1 |
+| Deployed on Netlify | In progress | `unwrap-pim` deploys from `main`; the template site `unwrap-gifts-pim` serves `template/` from a Netlify Drop deploy (Dec 4), and two agent runs built gift previews on it | 1 |
 | Publicly accessible through Dec 31 | Not started | Team login is on for every project today. Production of both projects and the template's previews are made public in Phase 5, task 2 ([netlify-setup.md](netlify-setup.md)) | 5 |
 | Free to use, nothing for judges to pay for or install | In progress | No sign-in, no payment; caps instead of a paywall. Sample gifts need no run | 4 |
 | Test credentials if a login is needed | Not planned | No login | — |
