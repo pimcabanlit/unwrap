@@ -29,7 +29,7 @@ Demo moment: the giver types "she always burns the bibingka" and a few minutes l
 | Project | What it is | Status |
 |---|---|---|
 | `unwrap-pim` (https://unwrap-pim.netlify.app, admin at https://app.netlify.com/projects/unwrap-pim) | The Unwrap app: interview, run control, elf view, reveal page. Deploys from `main` of this repo and builds Deploy Previews for pull requests | Exists, no app code yet |
-| Gift template site (`unwrap-gifts-pim`, https://app.netlify.com/projects/unwrap-gifts-pim) | A separate Netlify project, with its source in this repo's `template/` folder, deployed by Netlify Drop with no Git (spike 2: agent runs can't start from a `netlify deploy`). The agent may edit only `gift/content.json` and `gift/game.js`. Every gift is one agent run, so it lives on that run's Deploy Preview URL (the API can't publish a run to production) | Exists since Dec 4, behind team login |
+| Gift template site (`unwrap-gifts-pim`, https://app.netlify.com/projects/unwrap-gifts-pim) | A separate Netlify project, with its source in this repo's `template/` folder, deployed by Netlify Drop with no Git (spike 2: agent runs can't start from a `netlify deploy`). The agent may edit only `gift/content.json` and `gift/game.js`. Every gift is one agent run, so it lives on that run's Deploy Preview URL (the API can't publish a run to production) | Exists since Dec 4; production and previews public since Dec 4 |
 
 Both sit on Pim's team `ephraim-cabanlit`. Use `--project <name>` with `netlify agents:*` when a folder is not linked. Their current state and how to set them up again are in `docs/netlify-setup.md`.
 
@@ -58,7 +58,7 @@ The API details come from Netlify's OpenAPI spec (checked December 3; the operat
 
 ## Account state to fix before launch (checked December 3)
 
-The team is on the **Free** plan (1 active agent run, 300 credits a month), and **team login protects every deploy**, production included. Pim decides the plan and makes the deploys public before launch. Both are tracked, with the rest of the setup, in `docs/netlify-setup.md` (Current state and Follow-ups).
+The team is on the **Free** plan (1 active agent run, 300 credits a month), and **team login protects `unwrap-pim`'s deploys**, production included (`unwrap-gifts-pim` is public since Dec 4, so gift previews open logged out). Pim decides the plan and makes `unwrap-pim` public before launch. Both are tracked, with the rest of the setup, in `docs/netlify-setup.md` (Current state and Follow-ups).
 
 ## Agent Runner rules for this repo
 

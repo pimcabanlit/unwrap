@@ -49,6 +49,7 @@ decides.
 | AI Credit Usage Limit | A team cap on Agent Runner inference credits | **On**, set below the balance, so runs stop before the sites do. It doesn't cap AI Gateway | Phase 1, task 4 |
 | Template site source | Connected to GitHub (its own repo) or deployed without Git from this repo's `template/` folder with the CLI (runs start from its production deploy) | **Without Git first.** Gift runs then make no branches and skip the contributor check. Connect it to GitHub only if spike 2 fails. **Settled Dec 4 (spike 2):** without Git, deployed by Netlify Drop; a `netlify deploy` can't be a run's starting point | Phase 1, task 3 |
 | Agent and model | Claude, Codex, Antigravity, Muse or OpenCode, each with its model and effort | The cheapest that passes the build check in the cost spike. **Pim, Dec 4: Claude `claude-haiku-5-5`** (4 credits a gift in spike 1; Codex `gpt-6-luna` was 2 credits but missed the joke and hardcoded names). Effort `low` once the API can set it | Phase 2, task 3 |
+| How the reveal shows the gift (Dec 4) | Netlify serves a run's preview with its own `frame-ancestors https://*.netlify.com` in place of the template's CSP ([netlify-setup.md](netlify-setup.md) lesson 16), so `unwrap-pim` can't frame it and the fence's script and connect limits don't hold there. (a) The reveal plays the unwrapping on `unwrap-pim`, then opens the gift's preview as its own page, and the template adds its CSP as a `<meta>` tag, which holds everything but `frame-ancestors`. (b) `unwrap-pim` serves the gift itself, proxying the preview's files under its own origin and headers | **(a).** Small, no proxy to secure, and the meta CSP restores the script and connect limits on the gift's page. The meta tag changes a fixed template file, so it needs a Drop redeploy and a measured run | Phase 2, task 2 |
 | App stack | Any framework the Netlify Vite plugin supports | **Vite and React** for the app, **Netlify Functions** for the API, **Netlify Blobs** for gifts and photos. The template is plain HTML, CSS and JavaScript with **no build step**, so runs are short and previews build in seconds | Phase 2, task 1 |
 
 ## Phases
@@ -60,8 +61,8 @@ environment variable or deploys to production waits for Pim's go-ahead (see `CLA
 ### Phase 1: Foundations and the cost spike (Thu Dec 3)
 
 **Status (Dec 4, afternoon):** tasks 1 and 2 are done (PR #6 for the template and the gift prompt). Task 3
-is done but for public visibility: `unwrap-gifts-pim` exists and serves the template from a Netlify Drop
-deploy. Task 4: spikes 1, 2, 3 and 6 are answered in the Spike log (three runs, 11 credits on the run
+is done: `unwrap-gifts-pim` exists, serves the template from a Netlify Drop deploy, and its production and
+previews are public (Dec 4; a run's preview answers logged out). Task 4: spikes 1, 2, 3 and 6 are answered in the Spike log (three runs, 11 credits on the run
 cards); spikes 4, 5 and 7 need the function and the token, so they move to Phase 2, task 3. The agent and
 model are chosen: Claude `claude-haiku-5-5` (Pim, Dec 4).
 
@@ -93,6 +94,8 @@ model are chosen: Claude `claude-haiku-5-5` (Pim, Dec 4).
    visibility set to public.
    Done when: the production URL opens in a logged-out browser, and a preview URL does once spike 1 has
    made one.
+   **Done (Dec 4).** Both answer `200` logged out; production serves the template's headers. A run's
+   preview gets Netlify's CSP in place of the template's (open decision: how the reveal shows the gift).
 4. **Spikes.** Answer each question in the Spike log at the end of this file, with what was run. Runs
    need Pim's go-ahead and the plan decision. Spikes 1 to 3 use the CLI (`netlify agents:create
    --project <template>`); spikes 4 and 7 run from a function with the token Pim sets.
@@ -202,7 +205,7 @@ model are chosen: Claude `claude-haiku-5-5` (Pim, Dec 4).
    real gift (with Pim's go-ahead for the run), as a judge would.
    Done when: every step works with no help, and each problem found is fixed or written down.
 2. **Make it public.** Production of both projects and the template's previews are public; team login is
-   off for them (Pim).
+   off for them (Pim). The template project is public since Dec 4.
    Done when: both production URLs and a gift preview open logged out.
 3. **Production deploy.** With Pim's go-ahead, the final production deploy of both projects.
    Done when: both are live, and the walkthrough below works on them.
@@ -279,7 +282,7 @@ The answers to Phase 1, task 4, with what was run.
 | 3. Questions | Dec 4 | The three runs above, watched with `netlify agents:show` every 30 seconds | **No run reached `await_input`.** With the "never ask" rule, both runs from the Drop deploy decided on their own. The blocked first run tried its question tool once (to ask for leave to edit `netlify.toml`); with no one connected, the run ended `done` with its question in the final message. The answers endpoint is untested: Phase 2's function skips any question it meets |
 | 4. From a function | | Pending: needs the function and the token (Phase 2, task 3) | |
 | 5. Photos | | Pending: needs Unwrap's photo route (Phase 2) | |
-| 6. Previews | Dec 4 | `curl -sI` on both runs' preview URLs and session deploy permalinks | **URL forms:** `agent-<run id>--unwrap-gifts-pim.netlify.app` (the run's latest preview) and `<session deploy id>--unwrap-gifts-pim.netlify.app` (`latest_session_deploy_id` in `agents:show`). The CLI shows neither URL; the API's `latest_session_deploy_url` will. Both answer `401` while team login is on, with Netlify's login page headers (`X-Robots-Tag: noindex`), so the template's own headers and a logged-out open wait for Pim to make previews public |
+| 6. Previews | Dec 4 | `curl -sI` on both runs' preview URLs and session deploy permalinks | **URL forms:** `agent-<run id>--unwrap-gifts-pim.netlify.app` (the run's latest preview) and `<session deploy id>--unwrap-gifts-pim.netlify.app` (`latest_session_deploy_id` in `agents:show`). The CLI shows neither URL; the API's `latest_session_deploy_url` will. Both answered `401` while team login was on. **Public since Dec 4:** both forms answer `200` logged out with the template's `X-Robots-Tag`, `Referrer-Policy`, `Permissions-Policy` and `nosniff`, but Netlify replaces the CSP with `frame-ancestors https://*.netlify.com` and adds its annotation script (`/.netlify/scripts/ar`), so `unwrap-pim` can't frame a preview (open decision: how the reveal shows the gift) |
 | 7. Takedown | | Pending: needs the function and the token (Phase 2, task 3) | |
 
 ## Sources

@@ -35,7 +35,7 @@ The rules use Pacific Time; Manila is 16 hours ahead.
 | Fits the track's theme (Gifting or holiday games) | In progress | A gift made for one person, opened with an unwrapping animation, often as a small holiday game ([concept.md](concept.md)) | — |
 | A featured primitive powers a core feature, not just appears in the code | Not started | Every gift is a Netlify Agent Runner run on the template site, started by the app through the Agent Runners API; tweaks are follow-up sessions ([architecture.md](architecture.md)) | 2, 3 |
 | Deployed on Netlify | In progress | `unwrap-pim` deploys from `main`; the template site `unwrap-gifts-pim` serves `template/` from a Netlify Drop deploy (Dec 4), and two agent runs built gift previews on it | 1 |
-| Publicly accessible through Dec 31 | Not started | Team login is on for every project today. Production of both projects and the template's previews are made public in Phase 5, task 2 ([netlify-setup.md](netlify-setup.md)) | 5 |
+| Publicly accessible through Dec 31 | In progress | The template project's production and previews are public (Dec 4). `unwrap-pim` is still behind team login until Phase 5, task 2 ([netlify-setup.md](netlify-setup.md)) | 5 |
 | Free to use, nothing for judges to pay for or install | In progress | No sign-in, no payment; caps instead of a paywall. Sample gifts need no run | 4 |
 | Test credentials if a login is needed | Not planned | No login | — |
 | Follows Netlify's Terms of Use | In progress | Documented API surfaces only; one Netlify account | — |
@@ -106,7 +106,7 @@ Things the judges did not ask for, built because they make a gift safe to send:
 | Item | Status | Where |
 | --- | --- | --- |
 | The agent edits two files only, enforced by a build check on the diff | In progress: the diff rule and the content and game checks are written and tested (`template/assets/content-rules.js`); the build check that calls them is Phase 3 | [architecture.md](architecture.md), The build check |
-| A content security policy the agent can't edit, so a gift can't load outside code or send data out | In progress: written in `template/_headers` and checked locally (a fetch to another origin is blocked); confirmed on a run's preview in spikes 2 and 6 | [architecture.md](architecture.md), The template's fence |
+| A content security policy the agent can't edit, so a gift can't load outside code or send data out | In progress: written in `template/_headers`, checked locally (a fetch to another origin is blocked) and served on production; on a run's preview Netlify replaces it (Dec 4), so it must also go in the page as a `<meta>` tag (open decision in [build-plan.md](build-plan.md)) | [architecture.md](architecture.md), The template's fence |
 | Photos never sent to the agent or put in a deploy | Not started | [architecture.md](architecture.md), Privacy and takedown |
 | Unguessable private links, stored only as hashes | Not started | [data-dictionary.md](data-dictionary.md), Conventions |
 | One-tap takedown that deletes photos and answers and hides the preview | Not started | [architecture.md](architecture.md), Privacy and takedown |
