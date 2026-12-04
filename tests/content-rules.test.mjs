@@ -124,6 +124,14 @@ test("the diff check allows only the two editable files", () => {
   const created = "diff --git a/gift/extra.js b/gift/extra.js\nnew file mode 100644\n--- /dev/null\n+++ b/gift/extra.js\n";
   assert.deepEqual(checkDiffFiles(created).outside, ["gift/extra.js"]);
   const renamed = "diff --git a/index.html b/gift/game.js\nrename from index.html\nrename to gift/game.js\n";
-  assert.deepEqual(checkDiffFiles(renamed).outside, ["index.html"]);
+  assert.equal(checkDiffFiles(renamed).ok, false, "a rename fails whatever its names");
+  assert.ok(checkDiffFiles(renamed).outside.includes("index.html"));
   assert.equal(checkDiffFiles("").ok, false, "an empty diff is not a pass");
+  // Git leaves a name with spaces unquoted, and a binary file has no ---/+++ lines.
+  const spaced = "diff --git a/gift/game.js b/gift/game.js c.js b/gift/game.js b/gift/game.js c.js\nnew file mode 100644\nBinary files /dev/null and b/gift/game.js b/gift/game.js c.js differ\n";
+  assert.equal(checkDiffFiles(spaced).ok, false, "a name that only starts like an editable file");
+  const binary = "diff --git a/gift/game.js b/gift/game.js\nindex 1..2 100644\nGIT binary patch\nliteral 3\n";
+  assert.equal(checkDiffFiles(binary).ok, false, "a binary patch, even to an editable file");
+  const quoted = 'diff --git "a/gift/game.js" "b/gift/game.js"\n';
+  assert.equal(checkDiffFiles(quoted).ok, false, "a header that isn't exactly a/X b/X");
 });

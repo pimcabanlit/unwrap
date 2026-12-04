@@ -190,26 +190,35 @@ export function checkGameSource(source) {
 
 /**
  * The build check's first rule: every file a run's unified diff touches is one of
- * the two editable files. Reads the `diff --git`, `---` and `+++` headers, so a
- * rename, a new file or a deletion elsewhere is caught too.
+ * the two editable files. It fails closed: each `diff --git` line must be exactly
+ * `diff --git a/X b/X` for an editable X, and a binary patch, a rename or a copy
+ * fails whatever its names, since git leaves names with spaces unquoted and a
+ * binary file has no `---`/`+++` lines to read them from. The `---`, `+++`,
+ * rename and copy names are read too, so a file named anywhere is listed.
  * @param {string} diff a unified diff (GET /agent_runners/{id}/diff)
  * @returns {{ ok: boolean, files: string[], outside: string[] }}
  */
 export function checkDiffFiles(diff) {
   const files = new Set();
+  const outside = new Set();
+  const headers = new Set(EDITABLE_FILES.map((f) => `diff --git a/${f} b/${f}`));
   const strip = (p) => p.replace(/^"|"$/g, "").replace(/^[ab]\//, "");
+  const note = (name) => (EDITABLE_FILES.includes(name) ? files.add(name) : outside.add(name));
   for (const line of String(diff).split("\n")) {
     let m;
-    if ((m = line.match(/^diff --git (\S+|"[^"]+") (\S+|"[^"]+")/))) {
-      files.add(strip(m[1]));
-      files.add(strip(m[2]));
+    if (line.startsWith("diff --git ")) {
+      const same = line.match(/^diff --git a\/(\S+) b\/(\S+)$/);
+      if (headers.has(line)) files.add(same[1]);
+      else if (same && same[1] === same[2]) outside.add(same[1]);
+      else outside.add(line.slice("diff --git ".length));
     } else if ((m = line.match(/^(?:---|\+\+\+) (.+?)(?:\t.*)?$/))) {
-      if (m[1] !== "/dev/null") files.add(strip(m[1]));
+      if (m[1] !== "/dev/null") note(strip(m[1]));
     } else if ((m = line.match(/^(?:rename|copy) (?:from|to) (.+)$/))) {
-      files.add(m[1]);
+      outside.add(m[1]);
+    } else if (/^(?:Binary files .* differ|GIT binary patch)$/.test(line)) {
+      outside.add(line);
     }
   }
-  const list = [...files].sort();
-  const outside = list.filter((f) => !EDITABLE_FILES.includes(f));
-  return { ok: outside.length === 0 && list.length > 0, files: list, outside };
+  const list = [...new Set([...files, ...outside])].sort();
+  return { ok: outside.size === 0 && files.size > 0, files: list, outside: [...outside].sort() };
 }

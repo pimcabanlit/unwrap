@@ -159,12 +159,16 @@ go-ahead: creating and deploying the template project, then the spike runs, on F
 2. **Build check.** After each session, a function reads the run's diff and its preview: only
    `gift/content.json` and `gift/game.js` changed, the preview answers, `content.json` parses and fills
    every required slot. On a failure it sends one automatic fix request, then stops.
+   `checkDiffFiles`, `checkContent` and `checkGameSource` in `template/assets/content-rules.js` are its
+   rules, written and tested in Phase 1, task 2.
    Done when: a deliberately broken gift gets one fix request and either passes or shows "the elf needs a
    hand" with a retry, and a diff that touches another file fails the check.
 3. **The reveal.** The giver picks the wrap (paper and ribbon) and gets a private link (`/g/{token}`, an
    unguessable token). It opens on the wrapped box: pull the ribbon, tear the paper, then the gift. The
    recipient can take it down in one tap, which deletes the photos and answers and hides the gift (spike
-   7 decides whether its preview deploys can be deleted too). The page is `noindex`.
+   7 decides whether its preview deploys can be deleted too). The page is `noindex`, and frames the gift
+   with `sandbox="allow-scripts allow-same-origin"` and no top navigation ([architecture.md](architecture.md),
+   The template's fence).
    Done when: on a phone, logged out, the link opens the box in the chosen wrap, the ribbon and the tear
    work by touch and by keyboard, and the gift opens; and after a takedown the link, the gift's preview
    URL and the photo URLs all show a plain "this gift was taken down".

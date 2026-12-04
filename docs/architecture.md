@@ -224,6 +224,11 @@ change:
   objects or media); `X-Robots-Tag: noindex, nofollow`; `Referrer-Policy: no-referrer`;
   `X-Content-Type-Options: nosniff`; and a `Permissions-Policy` that turns off camera, microphone,
   location, payment, USB and clipboard. Spikes 2 and 6 confirm the headers reach a run's preview.
+- **The reveal page frames the gift sandboxed:** `sandbox="allow-scripts allow-same-origin"`, with no
+  `allow-top-navigation`, `allow-popups` or `allow-forms`. The game runs in the gift's page, so the
+  build check's word list can't stop a hostile `game.js` from rewriting that page or navigating its own
+  frame; the sandbox keeps it from navigating `unwrap-pim` or opening windows. Opened directly (not in
+  the frame), a gift can only affect itself, and its CSP still blocks outside code and calls.
 - **`frame-ancestors` names production `unwrap-pim` only.** A CSP source can't hold a wildcard in the
   middle of a host name, so `unwrap-pim`'s own Deploy Previews (`deploy-preview-12--unwrap-pim...`) can't
   frame a gift. Test the reveal's frame on production, or open the gift's preview directly on a PR.

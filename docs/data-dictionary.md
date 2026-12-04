@@ -202,7 +202,12 @@ Rules the prompt states and the build check enforces where it can:
   `RTCPeerConnection`, `localStorage`, `sessionStorage`, `indexedDB`, `cookie`, `cookieStore`,
   `caches`, `location.href` and other navigation, `open(`, `alert(`, `confirm(`, `prompt(`,
   `postMessage`, `BroadcastChannel`, `Worker`, `importScripts`, `serviceWorker`, `navigator`,
-  `AudioContext`, `speechSynthesis` and `new Audio`. It also needs an exported `start`.
+  `AudioContext`, `speechSynthesis` and `new Audio`. It also needs an exported `start`. The list
+  catches honest mistakes early with a clear reason; it is not a sandbox. `game.js` runs in the page,
+  so a determined one can still reach it through `stage` (for example `stage.ownerDocument`). What
+  holds is the content security policy (no outside scripts, no calls but to Unwrap, no forms) and the
+  reveal page's sandboxed frame, which can't navigate `unwrap-pim` (see
+  [architecture.md](architecture.md), The template's fence).
 - No outside images, fonts, sounds or libraries; the template's content security policy blocks them.
 - One `requestAnimationFrame` loop with its time step capped. Slower, with no shaking or flashing, when
   `api.reducedMotion` is true.
