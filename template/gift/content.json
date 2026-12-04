@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "giftId": "00000000-0000-4000-8000-000000000000",
+  "recipient": "Someone special",
+  "from": "A friend",
+  "title": "Catch the Parols",
+  "subtitle": "A little light for Christmas Eve",
+  "message": "Merry Christmas. This gift was made just for you.",
+  "captions": [],
+  "song": "",
+  "palette": "parol",
+  "game": {
+    "title": "Catch the Parols",
+    "howToPlay": "Drag, or use the arrow keys, to catch the falling parols. Catch twelve to win.",
+    "winText": "Twelve parols caught! The letter is yours."
+  }
+}

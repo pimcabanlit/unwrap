@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "giftId": "9b2d6a41-7c3e-4f58-a1d0-6e8f2b4c9d17",
+  "recipient": "Tito Ben",
+  "from": "Jun",
+  "title": "A Game That Breaks",
+  "subtitle": "A test fixture: its game throws when it starts",
+  "message": "If you can read this, the gift survived a broken game.",
+  "captions": [],
+  "song": "",
+  "palette": "midnight",
+  "game": {
+    "title": "Broken on purpose",
+    "howToPlay": "There is nothing to play: this game throws an error.",
+    "winText": "Unreachable."
+  }
+}

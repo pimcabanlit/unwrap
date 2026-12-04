@@ -1,0 +1,10 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
+# The gift template site: plain HTML, CSS and JavaScript with no build step.
+# Deployed from this folder with the Netlify CLI (docs/netlify-setup.md, step 5),
+# so this folder is the project's root and every agent run starts from it.
+# Response headers (the content security policy, noindex) are in _headers.
+# An agent run may change only gift/content.json and gift/game.js.
+
+[build]
+  publish = "."

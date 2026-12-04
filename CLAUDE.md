@@ -70,6 +70,22 @@ The team is on the **Free** plan (1 active agent run, 300 credits a month), and 
 - Every Agent Runners API call, and the deploy deletion a takedown needs, goes through one server-side module, so caps, back-off, error handling and the token live in one place. Never call `api.netlify.com` from anywhere else, and never from the browser.
 - Keep the prompts in `prompts/`: the build prompts sent to Agent Runners and the gift template prompt the app fills in, so the submission can show how Unwrap and each gift are built.
 
+## Commands
+
+Run from the repo's root, with Node 22.13 or later. Keep this list current.
+
+```
+node --test tests/*.test.mjs                 # the content rules, palettes and gift prompt, held to docs/data-dictionary.md
+node scripts/serve-template.mjs              # the template at http://127.0.0.1:8788/, Unwrap's two routes faked (--sample lola-bibingka, --photos 0-3, --state live|gone|trouble)
+node scripts/check-template.mjs --shots <dir>   # every browser check of the template in Chromium (Playwright), with screenshots
+node scripts/fill-gift-prompt.mjs prompts/examples/lola-bibingka.json   # prompts/gift.md filled with one gift's answers
+node template/tools/check-gift.mjs --gift-id <id> --photos <n>          # the agent's own check of template/gift/ (the agent runs it as tools/check-gift.mjs)
+```
+
+The template (`template/`) is plain HTML, CSS and JavaScript with no build step. Its fixed files are the
+fence around the agent ([architecture.md](docs/architecture.md), The template's fence); a change to any of
+them, to `prompts/gift.md` or to `template/assets/content-rules.js` is High tier and needs a measured run.
+
 ## Order of work
 
 `docs/build-plan.md` is the order of work: decisions made and still open, phases by day with a "Done when" test for each task, risks and fallbacks, the judge's walkthrough, the submission checklist and the spike log. Update a task's status there in the same PR that finishes it, and record each spike's answer in its log.

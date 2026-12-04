@@ -20,10 +20,10 @@ New to Netlify? Terms used throughout:
 
 | Item | Value |
 | --- | --- |
-| Team | `ephraim-cabanlit`, created Dec 3. Pim is the only member and the Owner. Plan: **Free**, credit-based (300 credits a month, 1 active agent run) |
+| Team | `ephraim-cabanlit`, created Dec 3. Pim is the only member and the Owner. Plan: **Free**, credit-based (300 credits a month, 1 active agent run); Pim chose to stay on Free for now on Dec 4 |
 | App project | `unwrap-pim`, https://unwrap-pim.netlify.app, admin at https://app.netlify.com/projects/unwrap-pim. Linked to `pimcabanlit/unwrap` (private) through the Netlify GitHub App; production from `main`, a Deploy Preview for every PR. No build settings, functions or redirects yet; `netlify.toml` holds only the `$schema` line. Last production deploy: PR #3's merge, Dec 3, ready |
 | Regions | Functions `cmh` (US East), site-wide Blobs `us-east-2`, both Netlify's defaults (from the Dec 3 production deploy) |
-| Gift template project | Not created yet (Phase 1, task 3). Planned source: this repo's `template/` folder, deployed with the CLI, no Git (open decision in [build-plan.md](build-plan.md)) |
+| Gift template project | Not created yet (Phase 1, task 3). Its source is ready in this repo's `template/` folder (Dec 4), to deploy with the CLI, no Git (open decision in [build-plan.md](build-plan.md)). Proposed name `unwrap-gifts-pim` |
 | Other projects on the team | `overnight-pim` (Pim's Week 2 entry). It shares the team's credits and run limit but nothing else: no code, environment variables or project |
 | Access control | **Team login on all projects**, production included. Nothing is public yet |
 | Git contributors | Pim's GitHub account `pimcabanlit` is linked under Team settings > Members > Git contributors (Dec 3), so commits authored as Pim build |
@@ -74,17 +74,34 @@ https://claude.ai/customize/connectors and start a new thread. Details in the RE
 
 ### 5. The gift template project (Phase 1, task 3)
 
-Each step that creates a project or deploys to production needs Pim's go-ahead.
+Each step that creates a project or deploys to production needs Pim's go-ahead. Run them signed in to
+the Netlify CLI on Pim's machine, from the repo's root. Flags checked with `--help` on CLI 27.23.
 
-1. Create the project on the team. Check the current command with `netlify --help` first; the
-   `netlify-deploy` skill covers creating and deploying.
-2. Deploy `template/` to production from the CLI (`netlify deploy --prod`, run with `--help` first to
-   confirm the flags for the folder and the project). The template has no build step.
-3. Check **Automatic Deletion** (Project configuration > Developer settings): deploys are deleted after
+1. Check the template first: `node --test tests/*.test.mjs` and `node scripts/check-template.mjs`.
+2. Create the project on the team, without linking a folder:
+   `netlify sites:create --name unwrap-gifts-pim --account-slug ephraim-cabanlit --disable-linking`.
+3. Deploy `template/` to production: `cd template && netlify deploy --prod --dir . --site unwrap-gifts-pim`.
+   The template has no build step (`publish = "."`). Only `template/` is uploaded, never the repo.
+4. Turn the **Netlify Drawer off** (Project configuration > Build & deploy > Collaboration, "Deploy
+   Previews: Netlify Drawer"). Netlify injects it into previews as an outside script, which the template's
+   content security policy blocks.
+5. Check **Automatic Deletion** (Project configuration > Developer settings): deploys are deleted after
    30 days on Free and 90 on paid plans. It bounds how long a gift's preview lives.
-4. Note the project's site ID and the production deploy's ID for the settings below.
-5. Make production and Deploy Previews public before launch (step 7). Agent runs on it need AI features
+6. Check the production URL: it serves the starter gift, which says "This gift isn't here any more." until
+   Unwrap has a live route for it, and `curl -sI` shows the template's `Content-Security-Policy` and
+   `X-Robots-Tag: noindex, nofollow`.
+7. Note the project's site ID and the production deploy's ID for the settings below.
+8. Make production and Deploy Previews public before launch (step 7). Agent runs on it need AI features
    on, which they are by default on credit-based plans.
+
+The template runs and checks locally with no Netlify account:
+
+```
+node scripts/serve-template.mjs                          # http://127.0.0.1:8788/, the starter gift
+node scripts/serve-template.mjs --sample lola-bibingka   # a sample gift (--photos 0-3, --state live|gone|trouble)
+node scripts/check-template.mjs --shots <dir>            # every browser check, with screenshots
+node scripts/fill-gift-prompt.mjs prompts/examples/lola-bibingka.json   # the filled gift prompt
+```
 
 ### 6. Settings and the token (Phase 1, task 4, and Phase 2)
 
@@ -136,6 +153,10 @@ they change about the setup goes here.
 | 5 | The `netlify-agent-runner` skill lists `claude`, `codex`, `gemini` as agents | The skill lags the CLI | CLI 27.22 accepts `claude`, `codex`, `antigravity`; trust `--help` |
 | 6 | Netlify's user-upload example serves images with `Cache-Control: immutable` | Fine for public images, wrong for a gift that can be taken down | Photos are served by a function that checks the gift is live; spike 5 measures how long a transformed photo stays cached |
 | 7 | Blobs looked like the place for the caps | Netlify's guidance: last write wins, no counters or read-modify-write on a key | Caps are create-only claim keys (`onlyIfNew`), one key per use ([architecture.md](architecture.md)) |
+| 8 | Spike 1 can't set effort or a `deploy_id` from the CLI, and can't read credits | `netlify agents:create` (CLI 27.23) has no effort or `deploy_id` flag; a project without Git starts from its latest production deploy. `agents:show --json` has no `usage` | Spike 1 runs at the agent's default effort and reads credits from the run's detail view in the UI; spike 4's function sets `effort: "low"` through the API |
+| 9 | `netlify deploy` has a hidden `--upload-source-zip` flag | Undocumented (not in `--help`); agent runs need a deploy's source zip | Not used. If a run from a plain CLI deploy answers `deploy_zip_unavailable`, connect the template to GitHub (the open decision's fallback) and record it here |
+| 10 | `open-api.netlify.com` and `www.netlify.com` answer 403 in cloud sessions | The environment's network policy | Read them in a browser on Pim's machine, or `docs.netlify.com` as Markdown |
+| 11 | A CSP `frame-ancestors` source can't be `https://*--unwrap-pim.netlify.app` | Wildcards are allowed only as a host's leftmost label | Only production `unwrap-pim` can frame a gift; on a PR, open the gift's preview directly |
 
 ## Observed cost
 
@@ -149,11 +170,11 @@ Filled in from spike 1 and then from real gifts. Credits are each session's `usa
 
 In the order they block work:
 
-1. **Plan and credits (Pim):** Free or Personal, and the AI Credit Usage Limit. Needed before any spike
-   run.
+1. **Plan and credits (Pim):** Free for now (Dec 4); revisit after spike 1's credits. The AI Credit
+   Usage Limit is still open, and is needed before any spike run.
 2. **Go-ahead for the spike runs (Pim),** with the agents and models named.
-3. **Create the template project** and deploy it (Pim's go-ahead), then set `TEMPLATE_SITE_ID` and
-   `TEMPLATE_DEPLOY_ID`.
+3. **Create the template project** and deploy it (Pim's go-ahead; steps in "The gift template project"
+   above), then set `TEMPLATE_SITE_ID` and `TEMPLATE_DEPLOY_ID`.
 4. **The token and the HMAC key (Pim),** as secret Functions variables on `unwrap-pim`.
 5. **Claude Code Review:** add the repo in claude.ai so pull requests get the reviewer that reads
    `REVIEW.md`. Branch protection on `main` needs GitHub Pro for a private repo, so for now merging after
