@@ -106,7 +106,7 @@ Things the judges did not ask for, built because they make a gift safe to send:
 | Item | Status | Where |
 | --- | --- | --- |
 | The agent edits two files only, enforced by a build check on the diff | In progress: the diff rule and the content and game checks are written and tested (`template/assets/content-rules.js`); the build check that calls them is Phase 3 | [architecture.md](architecture.md), The build check |
-| A content security policy the agent can't edit, so a gift can't load outside code or send data out | In progress: written in `template/_headers`, checked locally (a fetch to another origin is blocked) and served on production; on a run's preview Netlify replaces it (Dec 4), so it must also go in the page as a `<meta>` tag (open decision in [build-plan.md](build-plan.md)) | [architecture.md](architecture.md), The template's fence |
+| A content security policy the agent can't edit, so a gift can't load outside code or send data out | In progress: written in `template/_headers`, checked locally (a fetch to another origin is blocked) and served on production; on a run's preview Netlify replaces it (Dec 4), so it also goes in the page as a `<meta>` tag (Pim, Dec 4; Phase 2, task 3 in [build-plan.md](build-plan.md)) | [architecture.md](architecture.md), The template's fence |
 | Photos never sent to the agent or put in a deploy | Not started | [architecture.md](architecture.md), Privacy and takedown |
 | Unguessable private links, stored only as hashes | Not started | [data-dictionary.md](data-dictionary.md), Conventions |
 | One-tap takedown that deletes photos and answers and hides the preview | Not started | [architecture.md](architecture.md), Privacy and takedown |
