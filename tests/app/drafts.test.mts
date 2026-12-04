@@ -207,6 +207,15 @@ test("a stored photo has no EXIF, XMP or comments, but keeps its colour profile 
   assert.ok(text.includes("ICC_PROFILE"));
   assert.deepEqual([...out.bytes.slice(-8)], [0x12, 0x34, 0x56, 0xff, 0x00, 0x78, 0xff, 0xd9]);
   assert.equal(stripJpeg(new Uint8Array([0xff, 0xd8, 0xff, 0xd9])), null);
+  // A progressive photo's metadata between scans, and a second image after the end, are dropped too.
+  const exif = [0xff, 0xe1, 0x00, 0x0a, ...[..."Exif GPS"].map((c) => c.charCodeAt(0))];
+  const scan2 = [0xff, 0xda, 0x00, 0x08, 1, 1, 0, 0, 63, 0, 0x9a, 0xbc];
+  const tail = [0xff, 0xd8, ...exif, 0xff, 0xd9];
+  const progressive = new Uint8Array([...original.slice(0, -2), ...exif, ...scan2, 0xff, 0xd9, ...tail]);
+  const p = stripJpeg(progressive)!;
+  const pText = new TextDecoder("latin1").decode(p.bytes);
+  assert.ok(!pText.includes("GPS"));
+  assert.deepEqual([...p.bytes.slice(-4)], [0x9a, 0xbc, 0xff, 0xd9]);
   assert.equal(stripJpeg(original.slice(0, 40)), null, "cut off before the image data");
 });
 
