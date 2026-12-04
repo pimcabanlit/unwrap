@@ -1,0 +1,89 @@
+// The page's calls to Unwrap's own functions (same origin, so the edit cookie goes with them). Every
+// failure becomes an ApiError with a message in the giver's words.
+
+import type { AnswerField, Answers } from "../../shared/interview.ts";
+
+export type DraftPhoto = { n: number; width: number; height: number };
+export type Draft = { giftId: string; state: string; answers: Answers; photos: DraftPhoto[] };
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly field: AnswerField | null;
+  constructor(status: number, code: string, message: string, field: AnswerField | null = null) {
+    super(message);
+    this.status = status;
+    this.code = code;
+    this.field = field;
+  }
+}
+
+const OFFLINE = "Tala can't reach the workshop. Check your connection and try again.";
+
+async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(path, { credentials: "same-origin", ...init });
+  } catch {
+    throw new ApiError(0, "offline", OFFLINE);
+  }
+  let body: unknown = null;
+  try {
+    body = await res.json();
+  } catch {
+    body = null;
+  }
+  if (!res.ok) {
+    const err = (body as { error?: { code?: string; message?: string; field?: AnswerField } } | null)?.error;
+    const message = res.status === 429 && !err?.message ? "Tala needs a moment. Try again in a minute." : err?.message;
+    throw new ApiError(res.status, err?.code ?? "error", message ?? "Something went wrong in the workshop. Try again.", err?.field ?? null);
+  }
+  return body as T;
+}
+
+const jsonInit = (method: string, body: unknown): RequestInit => ({
+  method, headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+});
+
+export const createDraft = (answers: Answers) => call<{ giftId: string }>("/api/gifts", jsonInit("POST", answers));
+export const readDraft = (giftId: string) => call<Draft>(`/api/gifts/${giftId}/draft`);
+export const updateDraft = (giftId: string, answers: Answers) =>
+  call<{ answers: Answers }>(`/api/gifts/${giftId}/draft`, jsonInit("PUT", answers));
+export const deleteDraft = (giftId: string) => call<{ deleted: true }>(`/api/gifts/${giftId}/draft`, { method: "DELETE" });
+
+/** A blob as base64 text, without the data URL's prefix. */
+function base64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).replace(/^data:[^,]*,/, ""));
+    reader.onerror = () => reject(new ApiError(0, "read", "Tala couldn't read that photo. Try another one."));
+    reader.readAsDataURL(blob);
+  });
+}
+
+/** One photo, sent as base64 text (netlify/lib/drafts.mts, putPhoto, says why). */
+export const uploadPhoto = async (giftId: string, n: number, jpeg: Blob) =>
+  call<DraftPhoto>(`/api/photos/${giftId}/${n}`, { method: "POST", headers: { "content-type": "text/plain" }, body: await base64(jpeg) });
+export const removePhoto = (giftId: string, n: number) =>
+  call<{ photos: DraftPhoto[] }>(`/api/photos/${giftId}/${n}`, { method: "DELETE" });
+/** The giver's own photo; `v` busts the browser's memory of an older photo in the same slot. */
+export const draftPhotoUrl = (giftId: string, n: number, v: string | number) => `/api/photos/${giftId}/${n}?v=${encodeURIComponent(String(v))}`;
+
+// The draft's ID is kept in this browser so a reload finds it again. Storage can be off; then a
+// reload starts over, and nothing breaks.
+const KEY = "unwrap.draft";
+export function rememberDraft(giftId: string | null): void {
+  try {
+    if (giftId) localStorage.setItem(KEY, giftId);
+    else localStorage.removeItem(KEY);
+  } catch {
+    /* storage is off */
+  }
+}
+export function rememberedDraft(): string | null {
+  try {
+    return localStorage.getItem(KEY);
+  } catch {
+    return null;
+  }
+}

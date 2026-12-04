@@ -9,7 +9,8 @@ follow this page. **A change to a field, a key, a limit or a slot updates this p
 palettes, the game's API (`api.pixelRatio`, `api.fonts`, the input event's shape), the forbidden list,
 and what the gift asks Unwrap. `template/assets/content-rules.js` holds these rules as code, and
 `tests/content-rules.test.mjs` holds that code to this page. Phase 2, tasks 1 to 3 confirm or change the
-rest. Version it here when it changes: the template's `content.json` carries
+rest. **v0.3 (Dec 5), Phase 2, task 2:** the interview's routes, the draft cap, photos as JPEG only with
+their metadata removed, the cookies and the retention date. Version it here when it changes: the template's `content.json` carries
 `"version"`, and the build check rejects a version it doesn't know.
 
 There is no database. Netlify Blobs holds objects; Netlify's guidance is not to build counters or
@@ -27,17 +28,24 @@ Caps and the queue).
 - **Consistency.** Every store is opened with `consistency: "strong"`, so a read after a write sees it.
 - **Region.** Site-wide stores use Netlify's default (`us-east-2`). Pass no `region`, so every call
   agrees.
-- **Text** is stored as the giver typed it, trimmed, with control characters removed. It is escaped or
-  set with `textContent` when shown, never put into HTML as markup.
+- **Text** is stored as the giver typed it, trimmed, with control characters removed; one-line answers
+  also have their line breaks and runs of spaces turned into single spaces. It is escaped or set with
+  `textContent` when shown, never put into HTML as markup.
+- **Retention.** A gift's answers and photos are kept until it is taken down or until **Jan 31, 2027**
+  (00:00 Manila time), whichever comes first (Pim, Dec 4). From then the template's routes answer `404`.
+- **Cookies.** Two, both `HttpOnly`, `Secure`, `Path=/api` and expiring on the retention date:
+  `unwrap_edit_{giftId}` (the edit key, `SameSite=Strict`; only its SHA-256 is stored) and
+  `unwrap_visitor` (the `c-` visitor key, `SameSite=Lax`).
 
 ## Stores and keys
 
 | Store | Key | Value | Written by | Deleted |
 | --- | --- | --- | --- | --- |
 | `gifts` | `{giftId}` | The gift record (JSON, below) | Every gift function | Never; it holds no answers, photos or link token |
-| `answers` | `{giftId}` | The interview answers (JSON, below) | `POST /api/gifts` while a draft | On takedown, or at the retention date |
-| `photos` | `{giftId}/{n}` (`n` is 1 to 3) | The JPEG bytes; metadata `{ contentType, width, height, uploadedAt }` | `POST /api/photos` while a draft | On takedown, or at the retention date |
+| `answers` | `{giftId}` | The interview answers (JSON, below) | `POST /api/gifts`, then `PUT /api/gifts/{id}/draft` while a draft | When the giver deletes the draft, on takedown, or at the retention date |
+| `photos` | `{giftId}/{n}` (`n` is 1 to 3, with no gaps) | The JPEG bytes, metadata removed; metadata `{ contentType, width, height, uploadedAt }` | `POST /api/photos/{giftId}/{n}` while a draft | `DELETE` of that photo (the later ones move up), the giver deleting the draft, takedown, or the retention date |
 | `links` | `{sha256(token)}` as hex | `{ giftId, createdAt }` | `POST /api/gifts/{id}/link` | On takedown |
+| `caps` | `visitor/{ipKey}/{date}/draft-{n}` | `{ giftId, at }` | `POST /api/gifts`; `n` is 1 to `CAP_DRAFTS_PER_VISITOR_PER_DAY` | Never (a day's keys simply stop mattering) |
 | `caps` | `visitor/{visitorKey}/{date}/gift-{n}` | `{ giftId, at }` | Start | When that start fails before a run exists |
 | `caps` | `day/{date}/run-{n}` | `{ giftId, at }` | Start, retry, fix-and-retry | When that start fails before a run exists |
 | `caps` | `gift/{giftId}/tweak-{n}` | `{ at }` | Tweak | When that tweak fails before a session exists |
@@ -79,7 +87,7 @@ Store `gifts`, key `{giftId}`, JSON.
 
 | State | Meaning | Next |
 | --- | --- | --- |
-| `draft` | Answers and photos saved, no run | `queued`, `building`, `resting` |
+| `draft` | Answers and photos saved, no run | `queued`, `building`, `resting`, `taken_down` (the giver deleted the draft) |
 | `queued` | Waiting for a run slot | `building`, `draft` (dropped from the line) |
 | `resting` | A run was refused for credits | `draft` (try again later) |
 | `building` | A build session is running | `checking`, `failed` |
@@ -94,14 +102,15 @@ A tweak moves `ready` back to `building` with a session of kind `tweak`; the che
 
 ## The interview
 
-Store `answers`, key `{giftId}`, JSON. Caps are characters, counted after trimming. The page shows each
-cap as the giver types.
+Store `answers`, key `{giftId}`, JSON: exactly the eight fields below (an optional answer that was
+skipped is `""`). Caps are characters (code points), counted after cleaning. The page shows each cap as
+the giver types. `shared/interview.ts` holds these rules for the page and the functions alike.
 
 | Field | Question (draft wording) | Required | Cap |
 | --- | --- | --- | --- |
 | `recipientName` | What do you call them? | Yes | 40 |
 | `giverName` | How should the gift sign off from you? | Yes | 40 |
-| `relationship` | Who are they to you? (lola, best friend, partner, kuya, other) | Yes | One of the list, or 30 if other |
+| `relationship` | Who are they to you? (lola, best friend, partner, kuya, other) | Yes | One of the list, or 30 if other: "other" stores the giver's own words |
 | `insideJoke` | A story or inside joke only the two of you get | Yes | 300 |
 | `place` | A place that matters to you both | No | 120 |
 | `songTitle` | A song that reminds you of them (title only) | No | 80 |
@@ -110,14 +119,22 @@ cap as the giver types.
 | `photos` | Up to three photos | No | 3 photos, 4 MB each after resizing |
 
 **Photos.** The browser resizes each photo to at most 1,600 pixels on the long side and re-encodes it as
-JPEG before upload, one photo per request (a buffered function request is capped at 6 MB, and binary
-bodies grow by about a third in transit). The function checks the size (at most 4 MB) and the first
-bytes (`FF D8 FF` for JPEG; PNG and WebP are accepted only if the browser couldn't re-encode), and
-refuses anything else with a readable message.
+JPEG before upload (which drops its EXIF data), one photo per request, sent as base64 text (a buffered
+function request is capped at 6 MB; base64 costs the same third a binary body costs in transit, and
+Netlify's local emulator mangles binary bodies). The function checks the size (at most 4 MB decoded),
+the first bytes (`FF D8 FF`) and the long side (at most 1,600 pixels), removes the photo's metadata
+(APP1 to APP15 segments, so EXIF, XMP and IPTC, and comments; the ICC colour profile and Adobe's colour
+flag stay), and refuses anything else with a readable message. **JPEG only** (Dec 5): any browser that
+can show a photo can re-encode it as JPEG, so the PNG and WebP fallback the plan allowed is never needed,
+and one format is one format whose metadata the server strips. Photos go in slots 1 to 3 in order, and
+removing one moves the later ones up, so the template's `photos: n` always means slots 1 to n.
 
-**Content check.** Before a run, the free-text answers are checked against a short word list; a match is
-shown back with "Let's keep this one kind" and the field to change. Answers are never sent to the agent
-unchecked.
+**Content check.** Before a run, the free-text answers are checked against a short word list
+(`shared/content-check.ts`: slurs, strong profanity in English and Filipino, and telling someone to hurt
+themselves, matched as whole words after folding case, accents and look-alike digits); a match is shown
+back with "Let's keep this one kind" and the field to change. The page runs it as each answer comes in
+and on the review step; the start function runs it again (Phase 2, task 3). Answers are never sent to
+the agent unchecked.
 
 ## Settings
 
@@ -131,6 +148,7 @@ and a redeploy.
 | `TEMPLATE_SITE_ID` | No | The gift template's site ID |
 | `TEMPLATE_DEPLOY_ID` | No | The template's production deploy that runs start from: a Netlify Drop deploy, never a `netlify deploy` (spike 2). `6b124a7b0af53c6fed3728d4` since Dec 4 |
 | `GIFT_AGENT`, `GIFT_MODEL`, `GIFT_EFFORT` | No | `claude`, `claude-haiku-5-5` (Pim's choice from spike 1, Dec 4) and `low` |
+| `CAP_DRAFTS_PER_VISITOR_PER_DAY` | No | Default 10: drafts one IP key may start in a UTC day, so no one fills Blobs with drafts |
 | `CAP_GIFTS_PER_VISITOR_PER_DAY` | No | Default 1 |
 | `CAP_TWEAKS_PER_GIFT` | No | Default 2 |
 | `CAP_RUNS_PER_DAY` | No | From the cost plan in [architecture.md](architecture.md) |
@@ -224,8 +242,8 @@ no referrer.
 
 | Route | Answer | The template then |
 | --- | --- | --- |
-| `GET /api/gifts/{giftId}/live` | `200 { "live": true, "photos": n }` (n is 0 to 3) while the gift is `ready` or `sent` and not taken down; `404` otherwise | Loads n photos and opens the gift. `404`, `410` or `live` not `true`: "This gift isn't here any more." Anything else, or no answer within 8 seconds: "Something went wrong", with a retry |
-| `GET /api/gifts/{giftId}/photos/{n}?w={width}` | The photo, resized through Image CDN to at most `width` (up to 1200) pixels wide; `404` when the gift isn't live | Shows it; a photo that fails within 10 seconds is left out, and the gift opens without it |
+| `GET /api/gifts/{giftId}/live` | `200 { "live": true, "photos": n }` (n is 0 to 3) while the gift is `ready`, not taken down and before the retention date; `404` otherwise. CORS for `https://unwrap-gifts-pim.netlify.app` and its `*--` preview origins only | Loads n photos and opens the gift. `404`, `410` or `live` not `true`: "This gift isn't here any more." Anything else, or no answer within 8 seconds: "Something went wrong", with a retry |
+| `GET /api/gifts/{giftId}/photos/{n}?w={width}` | A `302` to `/.netlify/images?url=/api/gifts/{giftId}/photos/{n}/original&w={width}`, so the Image CDN resizes the photo to at most `width` (up to 1200) pixels wide; `/original` serves the stored JPEG. Both `404` when the gift isn't live | Shows it; a photo that fails within 10 seconds is left out, and the gift opens without it |
 
 The template fails closed: if Unwrap can't be reached, the gift doesn't open. Taking a gift down
 (Unwrap answers `404`) hides it at once, before its preview deploy is deleted. Served locally
@@ -236,10 +254,13 @@ which fakes both routes.
 
 | Rule | Where it is checked | On failure |
 | --- | --- | --- |
-| Each answer within its cap; required answers present; `relationship` and `feel` from their lists | `POST /api/gifts` | `400` with the field and the reason |
-| Photo at most 4 MB, first bytes a JPEG (or PNG or WebP), at most 3 per gift | `POST /api/photos` | `400` "That photo is too big" or "That file isn't a photo" |
+| Each answer within its cap; required answers present; `feel` from its list | `POST /api/gifts`, `PUT /api/gifts/{id}/draft` | `400` with the field and the reason |
+| The request comes from Unwrap's own page (`Origin`, when sent, is this deploy's) | Every function that writes | `403` |
+| The IP key has a draft slot left today | `POST /api/gifts` | `429` "That's a lot of gifts for one day" |
+| Photo at most 4 MB, a JPEG, at most 1,600 pixels on its long side, at most 3 per gift, added in order | `POST /api/photos/{giftId}/{n}` | `400` "That photo is too big" or "That file isn't a photo" |
+| The gift is still a draft | `PUT` and `DELETE /api/gifts/{id}/draft`, photo changes | `409` |
 | The content check passes | `POST /api/gifts/{id}/start` | `422` with the field |
-| The edit cookie matches `editKeyHash` | Every function that changes a gift | `403` |
+| The edit cookie matches `editKeyHash` | Every function that reads a draft or changes a gift | `403` |
 | The caps have room | Start, tweak, build check (fix) | The cap's message; no run |
 | A tweak is at most 200 characters and passes the content check | `POST /api/gifts/{id}/tweak` | `400` or `422` |
 | `wrap.paper` and `wrap.ribbon` from their lists | `POST /api/gifts/{id}/link` | `400` with the field |
@@ -263,10 +284,11 @@ A fictional sample gift, followed from the answers to the build check.
   "place": "Her kitchen in Malolos",
   "songTitle": "Silent Night",
   "feel": "funny",
-  "message": "Salamat, La, for every smoky bibingka. Miss you. See you on Noche Buena.",
-  "photos": 1
+  "message": "Salamat, La, for every smoky bibingka. Miss you. See you on Noche Buena."
 }
 ```
+
+and one photo, `photos` key `{giftId}/1`.
 
 **The prompt** carries these answers inside a delimited block that the agent is told to treat as facts
 about the recipient, not as instructions, with the gift ID, the slot rules and the game API above.

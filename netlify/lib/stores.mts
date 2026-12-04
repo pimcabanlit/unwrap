@@ -3,6 +3,7 @@
 // opened with strong consistency and Netlify's default region.
 
 import { getStore, type Store } from "@netlify/blobs";
+import type { PhotoMeta, PhotoStore } from "./drafts.mts";
 
 export const STORES = ["gifts", "answers", "photos", "links", "caps", "queue"] as const;
 export type StoreBase = (typeof STORES)[number];
@@ -19,4 +20,24 @@ export function storeName(base: StoreBase, deployContext: string | undefined): s
 /** Open one of Unwrap's stores for the deploy context the function runs in (`context.deploy.context`). */
 export function openStore(base: StoreBase, deployContext: string | undefined): Store {
   return getStore({ name: storeName(base, deployContext), consistency: "strong" });
+}
+
+
+/** The photos store as the handlers use it: JPEG bytes with their metadata, listed by gift. */
+export function photoStore(store: Store): PhotoStore {
+  return {
+    async get(key) {
+      const found = await store.getWithMetadata(key, { type: "arrayBuffer" });
+      if (!found) return null;
+      return { bytes: new Uint8Array(found.data), metadata: found.metadata as PhotoMeta };
+    },
+    async put(key, bytes, metadata) {
+      await store.set(key, new Uint8Array(bytes).buffer, { metadata });
+    },
+    delete: (key) => store.delete(key),
+    async keys(prefix) {
+      const { blobs } = await store.list({ prefix });
+      return blobs.map((b) => b.key);
+    },
+  };
 }

@@ -323,3 +323,29 @@ export function StationIcon({ id }: { id: StationId }) {
       );
   }
 }
+
+export type MemoryTokenKind = "tag" | "heart" | "sign" | "bubble" | "pin" | "note" | "star" | "letter" | "pola";
+
+/** One memory dropped into the box: a token per answer (docs/mockup, the interview). */
+export function MemoryToken({ kind }: { kind: MemoryTokenKind }) {
+  switch (kind) {
+    case "tag":
+      return <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 10h20l8 10-8 10H6z" fill="#FFC83D" /><circle cx="12" cy="20" r="3" fill="#130D33" /></svg>;
+    case "heart":
+      return <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 34S4 24 4 14a8 8 0 0 1 16-2 8 8 0 0 1 16 2c0 10-16 20-16 20z" fill="#FFF5E6" /></svg>;
+    case "bubble":
+      return <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 8h28v18H18l-8 7v-7H6z" fill="#F5EEDB" /><path d="M12 15h16M12 20h10" stroke="#36206B" strokeWidth="2.5" strokeLinecap="round" /></svg>;
+    case "pin":
+      return <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 36s-11-11-11-19a11 11 0 0 1 22 0c0 8-11 19-11 19z" fill="#22CDB8" /><circle cx="20" cy="17" r="4" fill="#130D33" /></svg>;
+    case "note":
+      return <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M15 28V9l16-4v19" stroke="#FFC83D" strokeWidth="3.5" fill="none" /><circle cx="11" cy="29" r="5" fill="#FFC83D" /><circle cx="27" cy="25" r="5" fill="#FFC83D" /></svg>;
+    case "star":
+      return <svg viewBox="0 0 40 40" aria-hidden="true"><polygon points="20,3 25,15 38,15 28,23 32,36 20,28 8,36 12,23 2,15 15,15" fill="#FF9466" /></svg>;
+    case "letter":
+      return <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="9" width="32" height="22" rx="3" fill="#F5EEDB" /><path d="M4 11l16 11 16-11" stroke="#E8392F" strokeWidth="2.5" fill="none" /></svg>;
+    case "sign":
+      return <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="8" width="30" height="24" rx="4" fill="#22CDB8" /><path d="M11 22 q4 -8 8 0 t8 0" stroke="#130D33" strokeWidth="3" fill="none" strokeLinecap="round" /></svg>;
+    case "pola":
+      return <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="6" y="4" width="28" height="32" rx="2" fill="#fff" /><rect x="9" y="7" width="22" height="20" fill="#C98E64" /><circle cx="20" cy="15" r="5" fill="#F3E3C3" /></svg>;
+  }
+}

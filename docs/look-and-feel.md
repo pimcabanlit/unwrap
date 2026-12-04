@@ -4,7 +4,7 @@ How Unwrap looks, sounds and moves, and the rules that keep every screen in that
 `unwrap-pim` and the gift template's fixed layout follow this page. **A screen that departs from it
 changes this page in the same PR, or doesn't merge.**
 
-**Status (Dec 5):** v1, set by Pim on Dec 3 from the second round of mockups. Built so far (Phase 2, task 1): the tokens, the four self-hosted fonts, the top bar, the behind-the-scenes drawer and home, with the interview, workshop and reveal as placeholders in the same frame.
+**Status (Dec 5):** v1, set by Pim on Dec 3 from the second round of mockups. Built so far (Phase 2, task 1): the tokens, the four self-hosted fonts, the top bar, the behind-the-scenes drawer and home, with the workshop and reveal as placeholders in the same frame. Phase 2, task 2 added the interview: the notice card, Tala's chat, the chips, the memory box filling with its nine tokens, the photo step and a review card (capiz, every answer with "Change").
 
 **The reference** is the clickable mockup in [mockup/index.html](mockup/index.html): open it in a
 browser and press the ⓘ button on any screen for what runs behind it. Where this page and the mockup

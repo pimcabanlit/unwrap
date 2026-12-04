@@ -59,10 +59,12 @@ flowchart LR
 1. **Interview.** The giver opens `/make`. The page explains what is stored and why before the first
    question, then Tala asks the questions one at a time in a chat. Tala's replies are fixed lines in the
    app's code, picked by code, never written by a model, so the interview costs no credits. Each answer
-   has a length cap shown as you type. Photos are resized and re-encoded to JPEG in the browser, then
-   uploaded one per request to `POST /api/photos`, which checks the size and the file's first bytes, and
-   stores them under the gift's ID. `POST /api/gifts` saves the answers as a draft and returns the gift's
-   ID and an edit cookie.
+   has a length cap shown as you type. `POST /api/gifts` saves the answers as a draft and returns the
+   gift's ID and an edit cookie. Photos come last: they are resized and re-encoded to JPEG in the browser,
+   then uploaded one per request to `POST /api/photos/{giftId}/{n}`, which checks the size, the file's
+   first bytes and its pixel size, removes its metadata, and stores it under the gift's ID. The review
+   step reads the draft back from Unwrap (`GET /api/gifts/{id}/draft`), and each answer can be changed
+   there (`PUT`) or the whole draft deleted (`DELETE`).
 2. **Content check.** Before a run, the answers go through a short content check (a word list first; an
    AI Gateway check only if the word list proves too blunt). A refused answer is shown back with a reason.
 3. **Start.** `POST /api/gifts/{id}/start` checks the edit cookie, claims the visitor's gift and a slot
@@ -128,6 +130,21 @@ gets the static `404.html`.
 | `/make` | Tell Tala: the interview | |
 | `/workshop/{giftId}` | The workshop (making page), then the preview and tweaks | `noindex`, `no-store` |
 | `/g/{token}` | The reveal | `noindex`, `no-store`. Served by a function from Phase 3 (step 9 above) |
+
+The interview's routes (Phase 2, task 2; the rules are in [data-dictionary.md](data-dictionary.md),
+Validation rules). The handlers live in `netlify/lib/drafts.mts`, written to run on in-memory stores in
+the tests; the files in `netlify/functions/` only wire them to Netlify. None sends CORS headers except
+the template's two routes.
+
+| Route | What it does | Needs |
+| --- | --- | --- |
+| `POST /api/gifts` | Saves the answers as a new draft; sets the edit and visitor cookies | `UNWRAP_HASH_KEY` (else `503`), a draft slot for the IP key |
+| `GET`, `PUT`, `DELETE /api/gifts/{id}/draft` | The giver's answers and photo sizes; change the answers; delete the draft (answers and photos deleted, the record marked `taken_down`) | The edit cookie |
+| `POST`, `GET`, `DELETE /api/photos/{id}/{n}` | Add or replace a photo (base64 JPEG); the giver's own copy (`no-store`); remove one | The edit cookie; `POST` and `DELETE` only while a draft |
+| `GET /api/gifts/{id}/live`, `GET /api/gifts/{id}/photos/{n}` | The template's two routes ([data-dictionary.md](data-dictionary.md), What the gift asks Unwrap) | Nothing; `404` unless the gift is live |
+
+Every writing route refuses a request whose `Origin` is another site, and each function has a per-IP
+`rateLimit`.
 
 Static responses carry a strict content security policy (only Unwrap's own origin, no inline script or
 style, `frame-ancestors 'none'`; the one outside source is `frame-src https://app.netlify.com`, for the
@@ -292,7 +309,7 @@ functions that write or start work send no CORS headers at all.
 - **Takedown** (one tap on the reveal page, no login): deletes the photos and answers, marks the gift
   `taken_down`, archives the run, and deletes its preview deploys. The reveal link, the preview URL and
   the photo URLs then show "this gift was taken down". Spike 7 confirms the preview stops serving.
-- **Retention (proposed, Pim to confirm):** gifts are kept until taken down, or until Jan 31, 2027, when
+- **Retention (Pim, Dec 4):** gifts are kept until taken down, or until Jan 31, 2027, when
   every gift's photos, answers and previews are deleted, or sooner if the template project's automatic
   deploy deletion removes the preview first (below). The privacy notice states the real rule. Sample
   gifts are fictional.
