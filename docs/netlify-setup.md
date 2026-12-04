@@ -27,7 +27,7 @@ New to Netlify? Terms used throughout:
 | Other projects on the team | `overnight-pim` (Pim's Week 2 entry). It shares the team's credits and run limit but nothing else: no code, environment variables or project |
 | Access control | **Team login on all projects**, production included. Nothing is public yet |
 | Git contributors | Pim's GitHub account `pimcabanlit` is linked under Team settings > Members > Git contributors (Dec 3), so commits authored as Pim build |
-| Environment variables | None set for Unwrap yet. The token and settings in [data-dictionary.md](data-dictionary.md), Settings, are set by Pim when Phase 1 and Phase 2 need them. `UNWRAP_HASH_KEY` is the first one needed: without it `POST /api/gifts` answers `503` and no draft can be saved |
+| Environment variables | `UNWRAP_HASH_KEY` (Dec 5, Pim's go-ahead; added in Pim's Chrome): marked **Contains secret values**, a different random 32-byte hex value for Production, Deploy Previews and Branch deploys, generated in the Netlify page so it never passed through a chat or a log; none for local development. On the Free plan the scopes can't be chosen ("Upgrade to unlock"), so a secret gets Builds, Functions and Runtime. Without it `POST /api/gifts` answers `503`. The rest of [data-dictionary.md](data-dictionary.md), Settings, is set when Phase 2, task 3 needs it |
 | AI Credit Usage Limit | Not set yet (open decision) |
 | Forms | Not enabled |
 | Claude Code toolkit | `.claude/settings.json` enables `netlify-skills@netlify-context-and-tools`; `.mcp.json` adds `https://mcp.netlify.com/mcp`. Cloud sessions use the claude.ai Netlify connector instead (README) |
@@ -196,7 +196,7 @@ In the order they block work:
 3. **Create the template project** and deploy it (Pim's go-ahead; steps in "The gift template project"
    above). Done Dec 4, public, with no Drawer setting and 90-day deletion; then set `TEMPLATE_SITE_ID`
    and `TEMPLATE_DEPLOY_ID`.
-4. **The token and the HMAC key (Pim),** as secret Functions variables on `unwrap-pim`.
+4. **The token (Pim),** as a secret variable on `unwrap-pim`. The HMAC key is set (Dec 5).
 5. **Claude Code Review:** add the repo in claude.ai so pull requests get the reviewer that reads
    `REVIEW.md`. Branch protection on `main` needs GitHub Pro for a private repo, so for now merging after
    review is a habit, not a rule GitHub enforces.
