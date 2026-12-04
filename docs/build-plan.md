@@ -50,7 +50,7 @@ decides.
 | AI Credit Usage Limit | A team cap on Agent Runner inference credits | **On**, set below the balance, so runs stop before the sites do. It doesn't cap AI Gateway | Phase 1, task 4 |
 | Template site source | Connected to GitHub (its own repo) or deployed without Git from this repo's `template/` folder with the CLI (runs start from its production deploy) | **Without Git first.** Gift runs then make no branches and skip the contributor check. Connect it to GitHub only if spike 2 fails. **Settled Dec 4 (spike 2):** without Git, deployed by Netlify Drop; a `netlify deploy` can't be a run's starting point | Phase 1, task 3 |
 | Agent and model | Claude, Codex, Antigravity, Muse or OpenCode, each with its model and effort | The cheapest that passes the build check in the cost spike. **Pim, Dec 4: Claude `claude-haiku-5-5`** (4 credits a gift in spike 1; Codex `gpt-6-luna` was 2 credits but missed the joke and hardcoded names). Effort `low` once the API can set it | Phase 2, task 3 |
-| App stack | Any framework the Netlify Vite plugin supports | **Vite and React** for the app, **Netlify Functions** for the API, **Netlify Blobs** for gifts and photos. The template is plain HTML, CSS and JavaScript with **no build step**, so runs are short and previews build in seconds | Phase 2, task 1 |
+| App stack | Any framework the Netlify Vite plugin supports | **Vite and React** for the app (Pim, Dec 4), **Netlify Functions** for the API, **Netlify Blobs** for gifts and photos. The template is plain HTML, CSS and JavaScript with **no build step**, so runs are short and previews build in seconds | Phase 2, task 1 |
 
 ## Phases
 
@@ -136,6 +136,13 @@ model are chosen: Claude `claude-haiku-5-5` (Pim, Dec 4).
    scenes) and the night barrio on home ([look-and-feel.md](look-and-feel.md)).
    Done when: a PR's Deploy Preview shows each page with placeholder content inside the barrio's frame
    and top bar, at 375px and 1280px.
+   **Built (Dec 5), checked on its Deploy Preview before merging.** Vite 8 and React 19, TypeScript 6 (7's
+   native compiler breaks the Netlify Vite plugin, lesson 18 in netlify-setup.md). Home (plaza, tiangge with
+   both stalls "Opening soon", workshop window with no queue numbers until the queue is real, jeepney
+   route, promise), `/make`, `/workshop` and `/g/{token}` as placeholders, the top bar and the behind-the-
+   scenes drawer; the `gifts` record and context-named stores in `netlify/lib/`; `GET /api/health`.
+   `npm run check` (types, 38 tests, build) passes; the pages were checked in Chromium at 375px and
+   1280px with no console errors, no sideways scroll and reduced motion.
 2. **Memory interview.** Tala's chat: short questions, one at a time (their name and who they are to you,
    an inside joke, a place, a song title, what the gift should feel like, a closing message; the fields
    and caps are in [data-dictionary.md](data-dictionary.md)) and up to three photos, saved to Blobs. A

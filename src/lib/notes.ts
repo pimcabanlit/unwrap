@@ -1,0 +1,73 @@
+// The "Behind the scenes" drawer: for the screen you are on, what runs behind it and which Netlify
+// primitive does the work (docs/look-and-feel.md, The top bar). Each note's `status` says what is
+// built today, so the drawer never claims more than the app does. Update it as each task lands.
+
+import type { ScreenName } from "./routes.ts";
+
+export type Note = {
+  title: string;
+  what: string;
+  behind: string[];
+  primitives: Array<[name: string, job: string]>;
+  status: string | null;
+};
+
+export const NOTES: Record<ScreenName, Note> = {
+  home: {
+    title: "The barrio: the home page as a place",
+    what:
+      "One night street instead of a landing page: a swaying parol, a skyline of lit capiz windows, a countdown to Noche Buena, and stalls that will hold two finished gifts to unwrap at once.",
+    behind: [
+      "The page is a React app built by Vite and served from Netlify's CDN.",
+      "The sample gifts are ordinary gifts made earlier by real runs. Opening one starts no run and spends no credits.",
+      "Gifts are never listed. The stalls only ever show the two fictional samples.",
+    ],
+    primitives: [["CDN", "serves the app"], ["Functions", "the API"], ["Blobs", "gift records"]],
+    status: "Being built: the sample stalls open once the samples are made.",
+  },
+  make: {
+    title: "Tell Tala: an interview that feels like a chat",
+    what:
+      "Tala asks a few questions one at a time and drops each answer into the memory box. Her lines are fixed lines written for Unwrap, never written by an AI, so the interview costs nothing.",
+    behind: [
+      "Answers are saved as a draft in Netlify Blobs, under a random gift ID.",
+      "Photos are resized to JPEG in your browser, then stored in Unwrap's Blobs. The agent never sees them; the gift loads them by its ID.",
+      "A short content check runs before the workshop starts.",
+    ],
+    primitives: [["Functions", "save answers"], ["Blobs", "answers and photos"], ["Image CDN", "resized photos"]],
+    status: "Being built: the questions arrive in the next step.",
+  },
+  workshop: {
+    title: "The workshop: the agent's real current task",
+    what:
+      "Tala's bubble will show the Agent Runner's own current task, read every few seconds. A station lights only when its real signal arrives, never on a timer.",
+    behind: [
+      "Server code fills the gift prompt with the answers as quoted data and starts an Agent Runner run on the gift template site through the Agent Runners API.",
+      "The agent may edit only two files: gift/content.json and gift/game.js.",
+      "The build check, not the agent, says when a gift is ready.",
+      "When the team's run limit is reached, a gift waits in line instead of failing.",
+    ],
+    primitives: [["Agent Runners", "builds every gift"], ["Functions", "start and follow the run"], ["Blobs", "the gift record"]],
+    status: "Being built: no gift is on the bench yet, so nothing here moves forward.",
+  },
+  reveal: {
+    title: "Unwrap: the recipient pulls the ribbon",
+    what:
+      "No sign-in. The recipient pulls the ribbon, tears the paper and the lid pops; then the tab opens the gift itself, which lives on its agent run's Deploy Preview.",
+    behind: [
+      "A function finds the gift from the private link's hash and serves the reveal page, marked noindex.",
+      "With reduced motion on, it opens with one button and a fade.",
+      "A wrong link and a taken-down gift show the same plain page.",
+      "\"Take this gift down\" sits under the box and deletes the photos and answers.",
+    ],
+    primitives: [["Functions", "the reveal page"], ["Deploy Previews", "where the gift lives"], ["Blobs", "the link's hash"]],
+    status: "Being built: this box is a placeholder, and no link opens a gift yet.",
+  },
+  notFound: {
+    title: "A wrong turn in the barrio",
+    what: "This path isn't one of Unwrap's pages.",
+    behind: ["Netlify serves only the app's own routes; any other path gets a plain not-found page."],
+    primitives: [["CDN", "redirect rules"]],
+    status: null,
+  },
+};
