@@ -6,7 +6,7 @@ import { getStore, type Store } from "@netlify/blobs";
 import type { ListStore } from "./caps.mts";
 import type { PhotoMeta, PhotoStore } from "./drafts.mts";
 
-export const STORES = ["gifts", "answers", "photos", "links", "caps", "queue"] as const;
+export const STORES = ["gifts", "answers", "photos", "links", "caps", "queue", "notes"] as const;
 export type StoreBase = (typeof STORES)[number];
 
 /** `production` for the production deploy; `preview` for every other context (previews, branches, dev). */

@@ -430,6 +430,12 @@ is Early Access and has never run on this team. The rules for this phase:
    taken-down gift, over 500 characters and with a blocked word; a takedown deletes it; and
    `scripts/check-app.mjs` gains the note form, its sent and refused states and the giver's note, at
    375px and 1280px, reduced motion off and on. A note on a real wrapped gift is owed to Phase 6, task 1.
+   **Built (Dec 5), against in-memory stores.** `netlify/lib/notes.mts` with `POST /api/reveal/note` and
+   `GET /api/gifts/{id}/note` (rate limited), a `notes` store keyed by gift ID, the rules in
+   `shared/note.ts`, and the takedown deleting the note. The reveal's "Write back to {giver}" sits above
+   "Take this gift down" (none on a sample), and "Your gift is wrapped" shows "A note back".
+   `tests/app/notes.test.mts` holds each part of the Done when, and that a note's words are never logged;
+   `scripts/check-app.mjs` adds the form, sent and refused, and the giver's page with and without a note.
 
 **Feature freeze: end of Sun Dec 6.** After this, only bug fixes and submission material.
 

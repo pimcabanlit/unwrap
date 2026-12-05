@@ -70,7 +70,7 @@ export function tweakDepsFor(context: Context): TweakDeps {
   return { ...startDepsFor(context), tweakPrompt: TWEAK_PROMPT, tweaksPerGift: intSetting("CAP_TWEAKS_PER_GIFT", 2) };
 }
 
-/** The link, reveal and takedown functions': the gift's stores, the links store and the module for a takedown. */
+/** The link, reveal, note and takedown functions': the gift's stores, the links and notes stores and the module for a takedown. */
 export function linkDepsFor(context: Context): LinkDeps {
   const deploy = context.deploy?.context;
   return {
@@ -79,6 +79,7 @@ export function linkDepsFor(context: Context): LinkDeps {
     photos: photoStore(openStore("photos", deploy)),
     links: openStore("links", deploy),
     caps: openStore("caps", deploy),
+    notes: openStore("notes", deploy),
     now: new Date(),
     runner: runnerFromSettings((name) => Netlify.env.get(name)),
     sampleTokens: sampleTokens(Netlify.env.get("SAMPLE_GIFT_TOKENS")),

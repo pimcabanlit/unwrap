@@ -2,14 +2,16 @@
 // The page sends the token from its address to POST /api/reveal, in the body, and draws the box from the
 // answer: the gift's palette, the paper and ribbon, the tag. Drag the ribbon (or tap, or Enter) to untie
 // it, tap the paper three times to tear it, the lid pops, and the tab goes to the gift. With reduced
-// motion it is one "Open" button and a fade. "Take this gift down" sits under the box. An unknown link
-// and a taken-down gift look alike.
+// motion it is one "Open" button and a fade. "Write back to …" (a thank-you note only the giver reads,
+// netlify/lib/notes.mts) and "Take this gift down" sit under the box. An unknown link and a taken-down
+// gift look alike.
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { PALETTES } from "../../template/assets/palettes.js";
 import { GiftBox } from "../art/art.tsx";
 import { useReducedMotion } from "../components/hooks.ts";
-import { ApiError, revealGift, takeDownGift, type RevealedGift } from "../lib/api.ts";
+import { cleanNote, isKind, NOTE_MAX } from "../../shared/note.ts";
+import { ApiError, revealGift, sendNote, takeDownGift, type RevealedGift } from "../lib/api.ts";
 import { play } from "../lib/sound.ts";
 import { Link, useNav } from "../router.tsx";
 
@@ -72,7 +74,7 @@ export function Reveal() {
     case "gone":
       return <Gone title="This gift isn't here any more." line="The link may be mistyped, or the gift was taken down." />;
     case "takenDown":
-      return <Gone title="This gift was taken down." line="Its photos and answers are deleted, and the link is closed for everyone." />;
+      return <Gone title="This gift was taken down." line="Its photos, answers and any note are deleted, and the link is closed for everyone." />;
     case "live":
       return <Box gift={phase.gift} token={token} onTakenDown={() => setPhase({ name: "takenDown" })} />;
   }
@@ -236,9 +238,85 @@ function Box({ gift, token, onTakenDown }: { gift: RevealedGift; token: string; 
         )}
         {!open && (gift.sample
           ? <p className="sample-note">A sample gift about people we made up. Everyone can open it, so it stays up for the next visitor.</p>
-          : <TakeDown token={token} onTakenDown={onTakenDown} />)}
+          : (
+            <>
+              <WriteBack token={token} from={gift.from} />
+              <TakeDown token={token} onTakenDown={onTakenDown} />
+            </>
+          ))}
       </div>
     </div>
+  );
+}
+
+/** "Write back to Mara": a short thank-you note that only the giver reads, on their own gift's page. */
+function WriteBack({ token, from }: { token: string; from: string }) {
+  const [writing, setWriting] = useState(false);
+  const [text, setText] = useState("");
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const area = useRef<HTMLTextAreaElement>(null);
+  const length = [...cleanNote(text)].length;
+
+  useEffect(() => {
+    if (writing) area.current?.focus();
+  }, [writing]);
+
+  async function send(e: { preventDefault(): void }) {
+    e.preventDefault();
+    const note = cleanNote(text);
+    const kind = isKind(note);
+    if (kind !== true) return setError(kind);
+    setSending(true);
+    setError(null);
+    try {
+      await sendNote(token, note);
+      play("chime");
+      setSent(true);
+      setWriting(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong. Try again.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  if (sent) {
+    return (
+      <p className="note-sent" role="status">
+        Sent. {from} will see it on the page where they made this gift. <button type="button" className="note-again" onClick={() => { setSent(false); setWriting(true); }}>Write it again</button>
+      </p>
+    );
+  }
+  if (!writing) {
+    return <button type="button" className="note-btn" onClick={() => setWriting(true)}>Write back to {from}</button>;
+  }
+  return (
+    <form className="note-card" onSubmit={(e) => void send(e)}>
+      <label htmlFor="note">A note for {from}</label>
+      <textarea
+        id="note"
+        ref={area}
+        value={text}
+        rows={4}
+        maxLength={NOTE_MAX * 2}
+        onChange={(e) => setText(e.target.value)}
+        aria-describedby="note-help note-count"
+        aria-invalid={length > NOTE_MAX}
+        disabled={sending}
+        placeholder="Salamat! I loved it."
+      />
+      <div className="note-meta">
+        <span id="note-help">Only {from} reads this. Writing again replaces it.</span>
+        <small id="note-count" className={length > NOTE_MAX ? "over" : undefined}>{length}/{NOTE_MAX}</small>
+      </div>
+      <div className="row">
+        <button type="button" className="keep" onClick={() => { setWriting(false); setError(null); }} disabled={sending}>Not now</button>
+        <button type="submit" className="send" disabled={sending || length === 0 || length > NOTE_MAX}>{sending ? "Sending…" : "Send"}</button>
+      </div>
+      {error && <span className="note-error" role="alert">{error}</span>}
+    </form>
   );
 }
 
@@ -274,7 +352,7 @@ function TakeDown({ token, onTakenDown }: { token: string; onTakenDown: () => vo
   return (
     <div className="confirm" role="group" aria-labelledby="td-q">
       <b id="td-q">Take this gift down?</b>
-      <span>This deletes the photos and answers and closes the link for everyone, for good.</span>
+      <span>This deletes the photos, the answers and any note, and closes the link for everyone, for good.</span>
       <div className="row">
         <button type="button" className="keep" onClick={() => setAsking(false)} disabled={sending}>Keep it</button>
         <button type="button" className="danger" ref={yes} onClick={() => void takeDown()} disabled={sending}>
