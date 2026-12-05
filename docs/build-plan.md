@@ -37,6 +37,7 @@ plan is the order of work. Update a task's status in the same PR that finishes i
 | Commits (Dec 3) | Authored as Pim with the Claude co-author trailer. The Free plan builds private-repo commits from one linked Git contributor only |
 | Runs need a yes (Dec 3) | Every run Claude starts, including test runs, needs Pim's go-ahead with the agent and model named |
 | Reveal (Pim, Dec 4) | Netlify serves a run's preview with its own `frame-ancestors https://*.netlify.com` in place of the template's CSP ([netlify-setup.md](netlify-setup.md) lesson 16), so no page on `unwrap-pim` can frame a gift. The reveal plays the unwrapping on `unwrap-pim`, then opens the gift's preview as its own page, and the template carries its CSP as a `<meta>` tag as well ([architecture.md](architecture.md), The template's fence). Chosen over `unwrap-pim` proxying the preview's files |
+| Credits until Jan 2 (Pim, Dec 5) | The team used its 300-credit monthly allowance on Dec 5, about 250 of it on production deploys (15 credits each, one per merge to `main`) and 27 on the Dec 4 spike runs. Netlify paused production deploys and Agent Runners until the allowance resets. Pim chose to **stay on Free until Jan 2**: no production deploy and no gift run before the Dec 8 deadline. Work goes on against fakes and on free Deploy Previews, and every ask to merge says what the merge costs ([netlify-setup.md](netlify-setup.md) lesson 23) |
 | Look and feel (Dec 3) | A Filipino barrio on Christmas Eve night: Tala the elf, the workshop, a countdown to Noche Buena, sound off by default, a game at every wait, pull-the-ribbon reveal. Inspired by what keeps people on Google's Santa Tracker, with nothing copied from it. Every page follows [look-and-feel.md](look-and-feel.md); its mockup, [mockup/index.html](mockup/index.html), is the reference |
 
 ## Open decisions (Pim)
@@ -199,7 +200,7 @@ model are chosen: Claude `claude-haiku-5-5` (Pim, Dec 4).
    status outcome, the stations' rules), and checked in Chromium at 375px and 1280px, with and without
    reduced motion, against mocked status answers. One change to the Done when: the preview's link shows
    once the gift is `ready`, because the template opens only a gift that passed the build check (Phase 3,
-   task 2), so a finished run waits in `checking` until then.
+   task 2).
 
 ### Phase 3: Preview, tweaks and the reveal (Sat Dec 5)
 
@@ -213,6 +214,17 @@ model are chosen: Claude `claude-haiku-5-5` (Pim, Dec 4).
    rules, written and tested in Phase 1, task 2.
    Done when: a deliberately broken gift gets one fix request and either passes or shows "the elf needs a
    hand" with a retry, and a diff that touches another file fails the check.
+   **Built against a fake (Dec 5); the Done when test on a real run waits until Agent Runners are back
+   (Jan 2, Pim's decision below) and Pim's go-ahead.** `netlify/lib/build-check.mts` runs the four rules
+   from `GET /api/gifts/{id}/status` once the run is `done` and its preview is ready: the diff
+   (`getAgentRunnerDiff`, at most 512 KB), and `/`, `gift/content.json` and `gift/game.js` from the
+   preview on the template's own origin, in parallel, 10 seconds each. It never passes on its own error.
+   A failure sends one fix request (`prompts/fix.md`, the check's notes quoted as data) as a follow-up
+   session, at most one per run; a second failure is `needs_help` with "Try again". Tested against fakes
+   of the API and of the preview: a diff touching `index.html`, broken content and a game using
+   `document` (one fix, then `ready`), every way the check can't read what it needs, a preview that
+   didn't deploy or sits on another origin (never fetched), and each answer the fix request can get
+   (`409`, a timeout, `follow_up_unavailable`, a credit refusal).
 3. **The reveal.** The giver picks the wrap (paper and ribbon) and gets a private link (`/g/{token}`, an
    unguessable token). It opens on the wrapped box: pull the ribbon, tear the paper, then the gift. The
    recipient can take it down in one tap, which deletes the photos and answers and hides the gift (spike

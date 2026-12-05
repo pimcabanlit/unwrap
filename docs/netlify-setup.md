@@ -20,7 +20,7 @@ New to Netlify? Terms used throughout:
 
 | Item | Value |
 | --- | --- |
-| Team | `ephraim-cabanlit`, created Dec 3. Pim is the only member and the Owner. Plan: **Free**, credit-based (300 credits a month, 1 active agent run); Pim chose to stay on Free for now on Dec 4 |
+| Team | `ephraim-cabanlit`, created Dec 3. Pim is the only member and the Owner. Plan: **Free**, credit-based (300 credits a month, 1 active agent run); Pim chose to stay on Free for now on Dec 4. **The allowance ran out on Dec 5** (283 credits: about 250 on production deploys, 27 on the Dec 4 spike runs), so Netlify paused production deploys and Agent Runners until it resets. Pim chose to stay on Free until Jan 2 (Dec 5): no production deploy and no gift run before the deadline (lesson 23) |
 | App project | `unwrap-pim`, https://unwrap-pim.netlify.app, admin at https://app.netlify.com/projects/unwrap-pim. Linked to `pimcabanlit/unwrap` (private) through the Netlify GitHub App; production from `main`, a Deploy Preview for every PR. Build settings in `netlify.toml` since Phase 2, task 1: `npm run build`, publish `dist`, Node 22 from `.nvmrc`; rewrites for the app's four page paths, headers, and one function (`GET /api/health`) |
 | Regions | Functions `cmh` (US East), site-wide Blobs `us-east-2`, both Netlify's defaults (from the Dec 3 production deploy) |
 | Gift template project | `unwrap-gifts-pim`, https://unwrap-gifts-pim.netlify.app, admin at https://app.netlify.com/projects/unwrap-gifts-pim, site ID `cae4187c-0d2f-4389-b6f8-1bdac78dfc29` (created Dec 4). No Git. Production is the Netlify Drop deploy `6b124a7b0af53c6fed3728d4` of `template/` at commit `06ead92` (Dec 4, 05:07 UTC). Production and Deploy Preview visibility **public** (Dec 4). No Netlify Drawer setting: the Collaboration tools section shows only on a project linked to Git (lesson 17). Automatic deploy deletion: 90 days, fixed on Free. Netlify adds its Free-plan badge script (`/.netlify/scripts/hud`) to production, and replaces the template's content security policy on agent run previews (lesson 16) |
@@ -129,7 +129,8 @@ contains one. The list is in [data-dictionary.md](data-dictionary.md), Settings.
    template project's production and previews are public since Dec 4). Check that a gift preview opens
    logged out and sends `X-Robots-Tag: noindex`.
 3. **Final production deploy** of both projects, with Pim's go-ahead, before Tue Dec 8, 3:59 PM Manila.
-   Then none until Dec 18.
+   Then none until Dec 18. Paused since Dec 5: the credit allowance ran out and Pim chose to stay on Free
+   until Jan 2 (lesson 23), so no production deploy happens before the deadline.
 
 ## Verified
 
@@ -176,6 +177,7 @@ they change about the setup goes here.
 | 20 | A grey empty box at the bottom of every page on PR #11's Deploy Preview | Netlify adds the Drawer to previews: a same-origin script (`/.netlify/scripts/cdp`) that opens a frame from `app.netlify.com/cdp/`, which the app's CSP blocked (`frame-src` fell back to `default-src 'self'`) | `frame-src https://app.netlify.com` in `netlify.toml`'s CSP. The scripts Netlify injects (`cdp`, `hud`) are same-origin, so `script-src 'self'` allows them |
 | 21 | Locally (`npm run dev`), a photo upload arrived as a few garbled bytes, and a response that set two cookies arrived with only the last one (Dec 5) | Netlify's Vite plugin (3.1.0) treats a binary request body as base64 text and decodes it, and keeps one `Set-Cookie` per response | Photos are sent as base64 text, which costs the same third in transit as a binary body. `POST /api/gifts` sets the edit cookie last, so locally it is the one kept; both reach the browser on a Deploy Preview |
 | 22 | After `UNWRAP_HASH_KEY` was saved, production still answered `POST /api/gifts` with `503 not_ready` while PR 12's new Deploy Preview saved drafts (Dec 5) | A function sees an environment variable only from deploys built after it is set, and production had been built a few minutes before the key was saved | Set a variable before the deploy that needs it, or let the next merge build production again. Triggering a production deploy by hand needs Pim's go-ahead (auto mode refused it from a project thread). Checked on PR 13's Deploy Preview instead |
+| 23 | Netlify emailed on Dec 5 that the team had used its full credit allowance, and paused production deploys and Agent Runners, although no agent run had started since the Dec 4 spikes | On the credit-based Free plan **every production deploy costs 15 credits** (a failed deploy or a rollback costs nothing; Deploy Previews are free). `unwrap-pim` builds production on every merge to `main`, so about 17 merges came to about 250 of the 283 credits used; the spike runs were 27 | Say what a merge costs before asking Pim to merge. Batch small PRs where it helps, and check work on its free Deploy Preview. Until the allowance resets, merges to `main` don't deploy production. Pim chose to stay on Free until Jan 2, so what judges see is the last production deploy before the pause |
 
 ## Observed cost
 
@@ -191,7 +193,9 @@ Filled in from spike 1 and then from real gifts. Credits are each session's `usa
 
 In the order they block work:
 
-1. **Plan and credits (Pim):** Free for now (Dec 4); revisit after spike 1's credits. The AI Credit
+1. **Plan and credits (Pim):** Free for now (Dec 4); revisit after spike 1's credits. The allowance ran
+   out on Dec 5 and Pim chose to stay on Free until Jan 2 (lesson 23): production deploys and Agent
+   Runners stay paused until then. The AI Credit
    Usage Limit is still open, and is needed before any spike run.
 2. **Go-ahead for the spike runs (Pim),** with the agents and models named.
 3. **Create the template project** and deploy it (Pim's go-ahead; steps in "The gift template project"

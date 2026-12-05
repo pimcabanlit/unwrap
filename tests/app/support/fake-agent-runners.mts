@@ -5,8 +5,8 @@
 import type { RunnerEnv } from "../../../netlify/lib/agent-runners.mts";
 
 export type FakeRequest = { method: string; url: string; headers: Record<string, string>; body: unknown };
-/** One scripted answer: a status and JSON body, or a thrown network error. */
-export type FakeAnswer = { status: number; body?: unknown } | { network: "fail" | "timeout" };
+/** One scripted answer: a status and JSON body, a status and plain text (the diff), or a thrown network error. */
+export type FakeAnswer = { status: number; body?: unknown; text?: string } | { network: "fail" | "timeout" };
 
 export const RUN_ID = "6b13a0c1d2e3f4a5b6c7d8e9";
 
@@ -66,6 +66,7 @@ export class FakeAgentRunners {
           if (answer.network === "timeout") err.name = "TimeoutError";
           throw err;
         }
+        if (answer.text !== undefined) return new Response(answer.text, { status: answer.status, headers: { "content-type": "text/plain" } });
         return new Response(answer.body === undefined ? null : JSON.stringify(answer.body), {
           status: answer.status, headers: { "content-type": "application/json" },
         });
@@ -95,3 +96,20 @@ export function fakeSession(overrides: Record<string, unknown> = {}): Record<str
     ...overrides,
   };
 }
+
+/** A run's diff that touches only the two gift files. */
+export const GOOD_DIFF = [
+  "diff --git a/gift/content.json b/gift/content.json",
+  "--- a/gift/content.json",
+  "+++ b/gift/content.json",
+  "@@ -1 +1 @@",
+  "-{}",
+  "+{\"version\": 1}",
+  "diff --git a/gift/game.js b/gift/game.js",
+  "--- a/gift/game.js",
+  "+++ b/gift/game.js",
+  "@@ -1 +1 @@",
+  "-export function start() {}",
+  "+export function start(stage, api) {}",
+  "",
+].join("\n");

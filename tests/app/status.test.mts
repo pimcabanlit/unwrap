@@ -8,9 +8,10 @@ import { AgentRunners, SKIP_INSTRUCTION } from "../../netlify/lib/agent-runners.
 import { createDraft, type Deps } from "../../netlify/lib/drafts.mts";
 import { readGift } from "../../netlify/lib/gift-record.mts";
 import { startGift, MESSAGES } from "../../netlify/lib/start.mts";
-import { cutLine, giftStatus, safePreview, STATUS_MESSAGES, type StatusDeps } from "../../netlify/lib/status.mts";
-import { GIFT_PROMPT } from "../../prompts/gift-prompt.generated.mts";
-import { apiError, FakeAgentRunners, fakeRun, fakeSession, RUN_ID, type FakeRequest } from "./support/fake-agent-runners.mts";
+import { cutLine, FIX_GRACE_MS, giftStatus, safePreview, STATUS_MESSAGES, type StatusDeps } from "../../netlify/lib/status.mts";
+import { FIX_PROMPT, GIFT_PROMPT } from "../../prompts/prompts.generated.mts";
+import { apiError, FakeAgentRunners, fakeRun, fakeSession, GOOD_DIFF, RUN_ID, type FakeAnswer, type FakeRequest } from "./support/fake-agent-runners.mts";
+import { FakePreview } from "./support/fake-preview.mts";
 import { MemoryListStore, memoryDeps } from "./support/memory-stores.mts";
 
 const SITE = "https://unwrap-pim.netlify.app";
@@ -21,12 +22,13 @@ const lola = {
   place: "", songTitle: "", feel: "funny", message: "",
 };
 
-type World = ReturnType<typeof memoryDeps> & { fake: FakeAgentRunners; status: StatusDeps; queue: MemoryListStore };
+type World = ReturnType<typeof memoryDeps> & { fake: FakeAgentRunners; status: StatusDeps; queue: MemoryListStore; preview: FakePreview };
 
 function world(): World {
   const base = memoryDeps();
   const fake = new FakeAgentRunners();
   const queue = new MemoryListStore();
+  const preview = new FakePreview();
   const runner = new AgentRunners(
     { token: "test-token-not-a-real-one", siteId: "template-site-id", deployId: "template-deploy-id", agent: "claude", model: "claude-haiku-5-5", effort: "low" },
     fake.env(),
@@ -34,8 +36,9 @@ function world(): World {
   const status: StatusDeps = {
     gifts: base.gifts, answers: base.answers, photos: base.photos, caps: base.caps, now: base.now, queue, runner,
     prompt: GIFT_PROMPT, giftsPerVisitor: 1, runsPerDay: 5, queueLength: 10, retriesPerGift: 2, runTimeLimitMinutes: 15,
+    fixPrompt: FIX_PROMPT, fetchPreview: preview.fetch,
   };
-  return Object.assign(base, { fake, status, queue });
+  return Object.assign(base, { fake, status, queue, preview });
 }
 
 async function draft(w: World, ip = "203.0.113.7") {
@@ -101,10 +104,12 @@ test("the current task is cut to 140 characters and a preview URL is kept only o
   }
 });
 
-test("done: the gift goes to checking with its sessions and credits; the preview shows once it is ready", async () => {
+test("done: the gift goes to checking; once the preview is ready the build check passes it, and the preview shows", async () => {
   const w = world();
   const d = await building(w);
-  w.fake.route = (req: FakeRequest) => req.url.includes("/sessions")
+  w.preview.serveGift(d.giftId);
+  w.fake.route = (req: FakeRequest) => req.url.includes("/diff") ? { status: 200, text: GOOD_DIFF }
+    : req.url.includes("/sessions")
     ? { status: 200, body: [fakeSession({ state: "done", deploy_id: "d1", deploy_url: PREVIEW, usage: { total_credits_cost: 4 } })] }
     : undefined;
   w.fake.then({ status: 200, body: fakeRun({ state: "done", preview_state: "building", latest_session_deploy_url: PREVIEW }) });
@@ -119,11 +124,243 @@ test("done: the gift goes to checking with its sessions and credits; the preview
 
   w.fake.then({ status: 200, body: fakeRun({ state: "done", preview_state: "ready", latest_session_deploy_url: PREVIEW }) });
   at(w, "2026-12-05T09:32:10.000Z");
-  assert.equal((await poll(w, d)).body.preview, `${PREVIEW}/`);
+  const ready = await poll(w, d);
+  assert.equal(ready.body.state, "ready");
+  assert.equal(ready.body.preview, `${PREVIEW}/`);
+  const record = await readGift(w.gifts, d.giftId);
+  assert.equal(record?.palette, "noche-buena");
+  assert.deepEqual(record?.buildCheck, { at: "2026-12-05T09:32:10.000Z", sessionId: "6b13a0c1d2e3f4a5b6c7d8f0", passed: true, failures: [] });
+  assert.deepEqual(w.preview.requests.sort(), [`${PREVIEW}/`, `${PREVIEW}/gift/content.json`, `${PREVIEW}/gift/game.js`]);
+  assert.ok(w.fake.requests.some((r) => r.url.endsWith(`/agent_runners/${RUN_ID}/diff?strip_binary=true`)));
   const reads = w.fake.requests.length;
   at(w, "2026-12-05T09:32:20.000Z");
   await poll(w, d);
-  assert.equal(w.fake.requests.length, reads, "a checking gift with its preview ready isn't read again");
+  assert.equal(w.fake.requests.length, reads, "a ready gift isn't read again");
+});
+
+/** A gift whose build session is done, with its preview ready; `sessions` and the diff can change later. */
+async function checking(w: World) {
+  const d = await building(w);
+  const api = {
+    diff: { status: 200, text: GOOD_DIFF } as FakeAnswer,
+    sessions: [fakeSession({ state: "done", deploy_url: PREVIEW })] as Record<string, unknown>[],
+    followUp: { status: 200, body: fakeSession({ id: "6b13a0c1d2e3f4a5b6c7d8f1", state: "new", created_at: "2026-12-05T09:33:00Z" }) } as FakeAnswer,
+  };
+  w.fake.route = (req: FakeRequest) => {
+    if (req.url.includes("/diff")) return api.diff;
+    if (req.url.includes("/sessions") && req.method === "POST") return api.followUp;
+    if (req.url.includes("/sessions")) return { status: 200, body: api.sessions };
+    return undefined;
+  };
+  w.fake.fallback = { status: 200, body: fakeRun({ state: "done", preview_state: "ready", latest_session_deploy_url: PREVIEW }) };
+  at(w, "2026-12-05T09:32:00.000Z");
+  assert.equal((await poll(w, d)).body.state, "checking");
+  return { d, api };
+}
+const next = (w: World, seconds = 5) => (w.status.now = new Date(w.status.now.getTime() + seconds * 1000));
+const fixRequests = (w: World) => w.fake.requests.filter((r) => r.method === "POST" && r.url.endsWith(`/agent_runners/${RUN_ID}/sessions`));
+
+test("a diff that touches another file fails the check; one fix request quotes the failure, and a second failure needs a hand", async () => {
+  const w = world();
+  const { d, api } = await checking(w);
+  w.preview.serveGift(d.giftId);
+  api.diff = { status: 200, text: `${GOOD_DIFF}diff --git a/index.html b/index.html\n--- a/index.html\n+++ b/index.html\n` };
+  next(w);
+  const fixing = await poll(w, d);
+  assert.equal(fixing.body.state, "fixing");
+  const sent = fixRequests(w);
+  assert.equal(sent.length, 1);
+  const body = sent[0]!.body as { prompt: string; agent: string; model: string };
+  assert.deepEqual([body.agent, body.model], ["claude", "claude-haiku-5-5"]);
+  assert.match(body.prompt, /<check-failures>\n\[\n {2}"diff: only gift\/content.json and gift\/game.js may change; these changed too: index.html"\n\]\n<\/check-failures>/);
+  assert.ok(!body.prompt.includes("bibingka"), "the fix request carries the check's failures, never the giver's answers");
+  let record = await readGift(w.gifts, d.giftId);
+  assert.deepEqual(record?.buildCheck?.failures, ["diff"]);
+  assert.deepEqual(record?.sessions.map((s) => s.kind), ["build", "fix"]);
+  assert.equal(w.caps.data.has(`gift/${d.giftId}/session/6b13a0c1d2e3f4a5b6c7d8f0/fix`), true);
+
+  // The fix session runs, then ends done, and the check runs again on it: still failing.
+  w.fake.then({ status: 200, body: fakeRun({ state: "running", current_task: "Putting index.html back" }) });
+  next(w);
+  assert.equal((await poll(w, d)).body.line, "Putting index.html back");
+  api.sessions = [fakeSession({ state: "done", deploy_url: PREVIEW }), fakeSession({ id: "6b13a0c1d2e3f4a5b6c7d8f1", state: "done", deploy_url: PREVIEW })];
+  next(w);
+  assert.equal((await poll(w, d)).body.state, "checking");
+  next(w);
+  const help = await poll(w, d);
+  assert.equal(help.body.state, "needs_help");
+  assert.equal(help.body.message, STATUS_MESSAGES.needsHelp);
+  assert.equal(fixRequests(w).length, 1, "never a fix for a fix");
+  record = await readGift(w.gifts, d.giftId);
+  assert.deepEqual(record?.sessions.map((s) => s.kind), ["build", "fix"]);
+
+  // Try again starts a new run on a retry, never the visitor's gift.
+  w.fake.then({ status: 200, body: fakeRun() });
+  assert.deepEqual(await start(w, d), { status: 202, body: { state: "building" } });
+  assert.equal(w.caps.data.has(`gift/${d.giftId}/retry-1`), true);
+});
+
+test("a fix request that times out is followed, never sent twice: its session counts as the fix", async () => {
+  const w = world();
+  const { d, api } = await checking(w);
+  w.preview.serveGift(d.giftId, 0, (c) => delete c.title);
+  api.followUp = { network: "timeout" };
+  next(w);
+  assert.equal((await poll(w, d)).body.state, "fixing");
+  assert.deepEqual((await readGift(w.gifts, d.giftId))?.sessions.map((s) => s.kind), ["build"]);
+  // The fix had reached Netlify after all: its session shows up and ends done, still failing.
+  api.sessions = [fakeSession({ state: "done", deploy_url: PREVIEW }), fakeSession({ id: "6b13a0c1d2e3f4a5b6c7d8f1", state: "done", deploy_url: PREVIEW })];
+  next(w);
+  assert.equal((await poll(w, d)).body.state, "checking");
+  assert.deepEqual((await readGift(w.gifts, d.giftId))?.sessions.map((s) => s.kind), ["build", "fix"]);
+  next(w);
+  assert.equal((await poll(w, d)).body.state, "needs_help");
+  assert.equal(fixRequests(w).length, 1);
+
+  // Even if the session list couldn't be read as the run ended, an earlier failure in the run means no second fix.
+  const v = world();
+  const second = await checking(v);
+  v.preview.serveGift(second.d.giftId, 0, (c) => delete c.title);
+  second.api.followUp = { network: "timeout" };
+  next(v);
+  assert.equal((await poll(v, second.d)).body.state, "fixing");
+  const record = (await readGift(v.gifts, second.d.giftId))!;
+  await v.gifts.setJSON(second.d.giftId, { ...record, state: "checking", lastRead: null });
+  second.api.sessions = [fakeSession({ state: "done", deploy_url: PREVIEW }), fakeSession({ id: "6b13a0c1d2e3f4a5b6c7d8f1", state: "done", deploy_url: PREVIEW })];
+  next(v);
+  assert.equal((await poll(v, second.d)).body.state, "needs_help");
+  assert.equal(fixRequests(v).length, 1);
+});
+
+test("right after a fix request the run can still read done: the gift waits for the fix's own session to end", async () => {
+  const w = world();
+  const { d, api } = await checking(w);
+  w.preview.serveGift(d.giftId, 0, (c) => delete c.title);
+  next(w);
+  assert.equal((await poll(w, d)).body.state, "fixing");
+  const checks = w.preview.requests.length;
+  // The run still reads done and the fix's session isn't listed yet, then it is listed but still new.
+  next(w);
+  assert.equal((await poll(w, d)).body.state, "fixing");
+  api.sessions = [fakeSession({ state: "done", deploy_url: PREVIEW }), fakeSession({ id: "6b13a0c1d2e3f4a5b6c7d8f1", state: "new" })];
+  next(w);
+  assert.equal((await poll(w, d)).body.state, "fixing");
+  assert.equal(w.preview.requests.length, checks, "no check on the old preview");
+  // The fix ends: now the check runs on it, and the fixed gift passes.
+  w.preview.serveGift(d.giftId);
+  api.sessions = [fakeSession({ state: "done", deploy_url: PREVIEW }), fakeSession({ id: "6b13a0c1d2e3f4a5b6c7d8f1", state: "done", deploy_url: PREVIEW })];
+  next(w);
+  assert.equal((await poll(w, d)).body.state, "checking");
+  next(w);
+  assert.equal((await poll(w, d)).body.state, "ready");
+
+  // A fix that never shows up: after the grace period the gift needs a hand, with no second fix.
+  const v = world();
+  const second = await checking(v);
+  v.preview.serveGift(second.d.giftId, 0, (c) => delete c.title);
+  second.api.followUp = { network: "timeout" };
+  next(v);
+  assert.equal((await poll(v, second.d)).body.state, "fixing");
+  next(v, 60);
+  assert.equal((await poll(v, second.d)).body.state, "fixing");
+  next(v, FIX_GRACE_MS / 1000);
+  assert.equal((await poll(v, second.d)).body.state, "checking");
+  next(v);
+  assert.equal((await poll(v, second.d)).body.state, "needs_help");
+  assert.equal(fixRequests(v).length, 1);
+});
+
+test("broken content gets one fix, and a fixed gift passes and is ready", async () => {
+  const w = world();
+  const { d, api } = await checking(w);
+  w.preview.serveGift(d.giftId, 0, (c) => {
+    delete c.title;
+    c.giftId = "00000000-0000-4000-8000-000000000000";
+  });
+  w.preview.files.set("/gift/game.js", { status: 200, body: "export function start(stage, api) { document.body.innerHTML = '<b>hi</b>'; }" });
+  next(w);
+  assert.equal((await poll(w, d)).body.state, "fixing");
+  const prompt = (fixRequests(w)[0]!.body as { prompt: string }).prompt;
+  for (const note of ["content.json: title is missing", "content.json: giftId is not this gift's ID", "game.js: line 1: \\\"innerHTML\\\" writes HTML", "game.js: line 1: \\\"document\\\" reaches the page"]) {
+    assert.ok(prompt.includes(note), note);
+  }
+  assert.deepEqual((await readGift(w.gifts, d.giftId))?.buildCheck?.failures, ["content", "game"]);
+
+  w.preview.serveGift(d.giftId);
+  api.sessions = [fakeSession({ state: "done", deploy_url: PREVIEW }), fakeSession({ id: "6b13a0c1d2e3f4a5b6c7d8f1", state: "done", deploy_url: PREVIEW })];
+  next(w);
+  assert.equal((await poll(w, d)).body.state, "checking");
+  next(w);
+  const ready = await poll(w, d);
+  assert.equal(ready.body.state, "ready");
+  assert.deepEqual((await readGift(w.gifts, d.giftId))?.buildCheck, { at: w.status.now.toISOString(), sessionId: "6b13a0c1d2e3f4a5b6c7d8f1", passed: true, failures: [] });
+});
+
+test("the check never passes on its own error: an unreadable diff, a missing file or a silent preview fails it", async () => {
+  for (const breakIt of [
+    (_w: World, api: { diff: unknown }) => void (api.diff = { status: 500, body: { error_code: "internal" } }),
+    (w: World) => void w.preview.files.delete("/gift/content.json"),
+    (w: World) => void w.preview.files.set("/", { network: "timeout" }),
+    (w: World) => void w.preview.files.set("/gift/game.js", { status: 200, body: "x".repeat(90 * 1024) }),
+    (_w: World, api: { diff: unknown }) => void (api.diff = { status: 404, body: null }),
+  ]) {
+    const w = world();
+    const { d, api } = await checking(w);
+    w.preview.serveGift(d.giftId);
+    breakIt(w, api);
+    next(w);
+    const res = await poll(w, d);
+    assert.equal(res.body.state, "fixing", breakIt.toString());
+    assert.equal((await readGift(w.gifts, d.giftId))?.buildCheck?.passed, false);
+  }
+});
+
+test("a preview that failed to deploy fails the check; one on another origin is never fetched", async () => {
+  const w = world();
+  const { d } = await checking(w);
+  w.fake.fallback = { status: 200, body: fakeRun({ state: "done", preview_state: "error", latest_session_deploy_url: PREVIEW }) };
+  next(w);
+  assert.equal((await poll(w, d)).body.state, "fixing");
+  assert.match((fixRequests(w)[0]!.body as { prompt: string }).prompt, /preview: the gift's preview didn't deploy/);
+  assert.deepEqual(w.preview.requests, []);
+
+  const v = world();
+  const other = await checking(v);
+  v.fake.fallback = { status: 200, body: fakeRun({ state: "done", preview_state: "ready", latest_session_deploy_url: "https://evil.example/" }) };
+  next(v);
+  assert.equal((await poll(v, other.d)).body.state, "fixing");
+  assert.deepEqual(v.preview.requests, [], "the check reads only the template's own origin");
+});
+
+test("a fix request the API refuses for now is asked again later; one it can't take needs a hand", async () => {
+  const w = world();
+  const { d, api } = await checking(w);
+  w.preview.serveGift(d.giftId, 0, (c) => delete c.title);
+  api.followUp = apiError(409, "active_session_exists");
+  next(w);
+  assert.equal((await poll(w, d)).body.state, "checking");
+  assert.equal(w.caps.data.has(`gift/${d.giftId}/session/6b13a0c1d2e3f4a5b6c7d8f0/fix`), false, "the fix claim went back");
+  api.followUp = { status: 200, body: fakeSession({ id: "6b13a0c1d2e3f4a5b6c7d8f1", state: "new" }) };
+  next(w);
+  assert.equal((await poll(w, d)).body.state, "fixing");
+  assert.equal(fixRequests(w).length, 2);
+
+  const v = world();
+  const second = await checking(v);
+  v.preview.serveGift(second.d.giftId, 0, (c) => delete c.title);
+  second.api.followUp = apiError(409, "follow_up_unavailable");
+  next(v);
+  const help = await poll(v, second.d);
+  assert.deepEqual([help.body.state, help.body.message], ["needs_help", STATUS_MESSAGES.config]);
+
+  const u = world();
+  const third = await checking(u);
+  u.preview.serveGift(third.d.giftId, 0, (c) => delete c.title);
+  third.api.followUp = apiError(429, "ai_credit_limit_reached");
+  next(u);
+  const resting = await poll(u, third.d);
+  assert.deepEqual([resting.body.state, resting.body.message], ["needs_help", STATUS_MESSAGES.restingFix]);
+  assert.ok(u.caps.data.has("resting"));
 });
 
 test("a preview the API names on another origin is never handed to the page", async () => {
