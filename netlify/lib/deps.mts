@@ -1,7 +1,7 @@
 // Wires the draft handlers (drafts.mts) to this deploy's Blobs stores, settings and the caller's IP.
 
 import type { Context } from "@netlify/functions";
-import { GIFT_PROMPT } from "../../prompts/gift-prompt.generated.mts";
+import { FIX_PROMPT, GIFT_PROMPT } from "../../prompts/prompts.generated.mts";
 import { runnerFromSettings } from "./agent-runners.mts";
 import type { Deps } from "./drafts.mts";
 import type { StartDeps } from "./start.mts";
@@ -51,7 +51,12 @@ export function startDepsFor(context: Context): StartDeps {
   };
 }
 
-/** The status function's: the start's, plus the run's time limit. */
+/** The status function's: the start's, plus the run's time limit, the fix prompt and fetch for the build check. */
 export function statusDepsFor(context: Context): StatusDeps {
-  return { ...startDepsFor(context), runTimeLimitMinutes: intSetting("RUN_TIME_LIMIT_MINUTES", 15) };
+  return {
+    ...startDepsFor(context),
+    runTimeLimitMinutes: intSetting("RUN_TIME_LIMIT_MINUTES", 15),
+    fixPrompt: FIX_PROMPT,
+    fetchPreview: (input, init) => fetch(input, init),
+  };
 }

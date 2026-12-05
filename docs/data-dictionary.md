@@ -14,7 +14,9 @@ their metadata removed, the cookies and the retention date. **v0.4 (Dec 5), Phas
 claim keys (one start at a time, which claims a queued gift keeps), `CAP_RUNS_PER_DAY` with no default,
 and the start's state changes. **v0.5 (Dec 5), Phase 2, task 4:** the status route, a gift's retries
 (`CAP_RETRIES_PER_GIFT` and their claim key), the claims a queue entry holds, `lastRead`'s start time and
-preview, and the states a run's end moves a gift to. Version it here when it changes: the template's `content.json` carries
+preview, and the states a run's end moves a gift to. **v0.6 (Dec 5), Phase 3, task 2:** the build check's
+record (`buildCheck`), the fix claim written by the status route, the `fixing` and `needs_help` paths, and
+the check's read caps (the diff 512 KB, `content.json` 64 KB, `game.js` twice its cap). Version it here when it changes: the template's `content.json` carries
 `"version"`, and the build check rejects a version it doesn't know.
 
 There is no database. Netlify Blobs holds objects; Netlify's guidance is not to build counters or
@@ -55,8 +57,8 @@ Caps and the queue).
 | `caps` | `day/{date}/run-{n}` | `{ giftId, at }` | Start, retry, fix-and-retry | When that start is refused before a run exists, or the gift is queued (claimed again when it starts) |
 | `caps` | `gift/{giftId}/start/{updatedAt}` | `{ at }` | Start: one start at a time per gift | When that start ends, or by the next start once it is a minute old (a function stopped mid-start) |
 | `caps` | `gift/{giftId}/tweak-{n}` | `{ at }` | Tweak | When that tweak fails before a session exists |
-| `caps` | `gift/{giftId}/session/{sessionId}/fix` | `{ at }` | Build check | Never |
-| `caps` | `resting` | `{ until, reason }` (a credit refusal; starts pause for 10 minutes, until `until`) | The start function, on the module's credit refusal | Read as expired after `until` |
+| `caps` | `gift/{giftId}/session/{sessionId}/fix` | `{ at }` | The build check in `GET /api/gifts/{id}/status`, before it sends the one fix request for a session that failed | When the fix request is refused for now (`409 active_session_exists`, `429 concurrency_limit_reached`) or for credits, so a later poll can ask again. Never once the fix is sent, or when Netlify didn't answer (the fix may be running) |
+| `caps` | `resting` | `{ until, reason }` (a credit refusal; starts pause for 10 minutes, until `until`) | The start function, or the status function's fix request, on the module's credit refusal | Read as expired after `until` |
 | `queue` | `{queuedAt}-{giftId}` | `{ giftId, queuedAt, lastSeenAt, claims }`: `claims` are the gift's own claim keys (the visitor's gift or a retry), given back if it never starts. `lastSeenAt` moves each time its page asks for its status | Start (on `429 concurrency_limit_reached`, or while anyone is in line) | On start, or 30 minutes after `lastSeenAt` (its claims go back) |
 
 A visitor has two keys, and a start must claim a gift slot under both: `ip-` followed by
@@ -80,7 +82,7 @@ Store `gifts`, key `{giftId}`, JSON.
 | `runId` | string or null | From `createSiteAgentRunner`'s response |
 | `sessions` | array | `{ id, kind, startedAt, state, creditsUsed, deployId, deployUrl }`, `kind` is `build`, `tweak` or `fix`. `deployId` and `deployUrl` come only from the API's responses |
 | `lastRead` | object or null | `{ at, runState, previewState, currentTask, startedAt, previewUrl }`: the last run read, reused for 3 seconds. `currentTask` cut to 140 characters, control characters removed. `startedAt` is when the active session started (the time limit counts from it). `previewUrl` is the latest session's deploy URL, kept only when it is https on the template's own origin (`https://unwrap-gifts-pim.netlify.app` or a `*--` preview of it) |
-| `buildCheck` | object or null | `{ at, sessionId, passed, failures: [ruleId] }` |
+| `buildCheck` | object or null | `{ at, sessionId, passed, failures: [ruleId] }`: the last check, of the run's latest session. `ruleId` is `diff`, `preview`, `content` or `game`, in that order. Only the rule names: the notes sent in the fix request are never stored. A new run (a retry) clears it |
 | `palette` | enum or null | The `palette` slot of the gift's `content.json`, copied by the build check when it passes, so the reveal page can wear the gift's colours before the gift loads |
 | `questionsSkipped` | integer | Questions skipped in the latest session, at most 2; a third question stops the run and the gift goes to `failed` (`questions`). A new session starts again from 0 |
 | `creditsUsed` | number | Sum of `usage.total_credits_cost` over the sessions |
@@ -97,10 +99,10 @@ Store `gifts`, key `{giftId}`, JSON.
 | `queued` | Waiting for a run slot | `building`, `draft` (dropped from the line, or today's run cap was reached when its turn came), `resting`, `failed` |
 | `resting` | A run was refused for credits, or starts are paused (the `resting` claim) | `building`, `queued`, `failed` (a start once the pause is over), `taken_down` |
 | `building` | A build session is running | `checking` (the run is `done`), `failed` (the run ended `error`, `interrupted`, `cancelled` or `archived`, a third question, the time limit, or a configuration error reading it) |
-| `checking` | The build check is running | `ready`, `fixing`, or `needs_help` after a fix |
-| `fixing` | The one fix request is running | `checking`, then `ready` or `needs_help` |
+| `checking` | The run is `done`: waiting for its preview, then the build check | `ready` (passed), `fixing` (failed: the one fix request was sent, or Netlify didn't answer it), `needs_help` (failed after the fix, the fix request refused, or the elves resting) |
+| `fixing` | The one fix request's session is running | `checking` (the run is `done`), `failed` (as `building`) |
 | `ready` | Passed the build check; can be tweaked and sent | `building` (a tweak), `taken_down` |
-| `needs_help` | Failed the check twice | `building` (a retry), `taken_down` |
+| `needs_help` | Failed the check after its fix, or the fix couldn't be sent. `error` holds the message: `check_failed`, a credit refusal or a configuration error | `building` (a retry), `taken_down` |
 | `failed` | The run ended in `error`, `interrupted` or `cancelled`, or a configuration error | `building` (a retry), `taken_down` |
 | `taken_down` | The recipient or giver took it down | None |
 
@@ -275,7 +277,8 @@ which fakes both routes.
 | The diff changes only the two files | Build check | Fix request, then `needs_help` |
 | `content.json` parses, has every slot within its rules, no other keys, the right `giftId` | Build check | Fix request, then `needs_help` |
 | `game.js` at most 40 KB, none of the forbidden patterns | Build check | Fix request, then `needs_help` |
-| The preview answers `/` and `/gift/content.json` within 10 seconds | Build check | Fix request, then `needs_help` |
+| The preview answers `/` and `/gift/content.json` within 10 seconds, with no redirect, on the template's own origin; its `preview_state` isn't `error`, `failed` or `rejected` | Build check | Fix request, then `needs_help` |
+| The diff, `content.json` and `game.js` can be read (diff at most 512 KB, `content.json` 64 KB, `game.js` 80 KB as served) | Build check | The check fails: fix request, then `needs_help`. The check never passes on its own error |
 
 ## Worked example: Lola and the burnt bibingka
 

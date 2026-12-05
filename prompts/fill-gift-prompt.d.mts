@@ -21,3 +21,10 @@ export declare function fillGiftPrompt(
   template: string,
   gift: { giftId: string; photoCount: number; answers: Record<string, string> },
 ): string;
+
+export declare const FIX_LIMITS: Readonly<{ failures: number; chars: number }>;
+
+export declare function fillFixPrompt(
+  template: string,
+  fix: { giftId: string; photoCount: number; failures: string[] },
+): string;

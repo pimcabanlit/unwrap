@@ -36,16 +36,21 @@ function clean(field, value, rule) {
   return text;
 }
 
-export function quoteAnswers(answers) {
-  if (!answers || typeof answers !== "object" || Array.isArray(answers)) throw new PromptInputError("answers must be an object");
-  const out = {};
-  for (const [field, rule] of Object.entries(ANSWER_FIELDS)) out[field] = clean(field, answers[field], rule);
-  return JSON.stringify(out, null, 2)
+/** JSON safe to place inside a <tag> block: no answer or failure can close it or break the value. */
+function quoteJson(value) {
+  return JSON.stringify(value, null, 2)
     .replace(/</g, "\\u003c")
     .replace(/>/g, "\\u003e")
     .replace(/&/g, "\\u0026")
     .replace(/\u2028/g, "\\u2028")
     .replace(/\u2029/g, "\\u2029");
+}
+
+export function quoteAnswers(answers) {
+  if (!answers || typeof answers !== "object" || Array.isArray(answers)) throw new PromptInputError("answers must be an object");
+  const out = {};
+  for (const [field, rule] of Object.entries(ANSWER_FIELDS)) out[field] = clean(field, answers[field], rule);
+  return quoteJson(out);
 }
 
 /**
@@ -67,4 +72,34 @@ export function fillGiftPrompt(template, { giftId, photoCount, answers }) {
     .split("{{GIFT_ID}}").join(giftId)
     .split("{{PHOTO_COUNT}}").join(String(photoCount))
     .split("{{ANSWERS_JSON}}").join(quoted);
+}
+
+/** At most this many failures, each at most this many characters, go to a fix request. */
+export const FIX_LIMITS = Object.freeze({ failures: 20, chars: 200 });
+const FIX_PLACEHOLDERS = ["{{GIFT_ID}}", "{{PHOTO_COUNT}}", "{{FAILURES_JSON}}"];
+
+/**
+ * Fills prompts/fix.md: the build check's failures as quoted data. They can hold text the agent wrote
+ * (a key name, a file name), so they are cleaned, capped and escaped like the answers.
+ * @param {string} template the text of prompts/fix.md
+ * @param {{ giftId: string, photoCount: number, failures: string[] }} fix
+ * @returns {string}
+ */
+export function fillFixPrompt(template, { giftId, photoCount, failures }) {
+  if (typeof giftId !== "string" || !GIFT_ID.test(giftId)) throw new PromptInputError("giftId must be a lowercase UUID");
+  if (!Number.isInteger(photoCount) || photoCount < 0 || photoCount > 3) throw new PromptInputError("photoCount must be 0 to 3");
+  if (!Array.isArray(failures) || failures.length === 0) throw new PromptInputError("failures must be a non-empty list");
+  for (const p of FIX_PLACEHOLDERS) {
+    if (!template.includes(p)) throw new PromptInputError(`the template has no ${p}`);
+  }
+  if (template.split("{{FAILURES_JSON}}").length !== 2) throw new PromptInputError("the template must hold {{FAILURES_JSON}} once");
+  const list = failures.slice(0, FIX_LIMITS.failures).map((f) => {
+    const text = String(f).replace(CONTROL, " ").replace(/\s+/g, " ").trim();
+    const chars = [...text];
+    return chars.length > FIX_LIMITS.chars ? `${chars.slice(0, FIX_LIMITS.chars - 1).join("")}…` : text;
+  });
+  return template
+    .split("{{GIFT_ID}}").join(giftId)
+    .split("{{PHOTO_COUNT}}").join(String(photoCount))
+    .split("{{FAILURES_JSON}}").join(quoteJson(list));
 }

@@ -88,15 +88,15 @@ flowchart LR
    (`stopAgentRunner`) and fails. A `503` or a network error while reading keeps the last read, and the page
    asks again. The page stops asking once the gift is `ready`, `failed`, `needs_help`, `resting` or back to
    `draft`, and doesn't ask while its tab is hidden. The preview's link shows once the gift is `ready`:
-   the template opens only a gift that passed the build check (`GET /api/gifts/{id}/live`), so until the
-   build check exists (Phase 3, task 2) a finished run waits in `checking`.
+   the template opens only a gift that passed the build check (`GET /api/gifts/{id}/live`).
 5. **Questions.** A session in `await_input` is answered by the module with the fixed skip ("Decide
    yourself and note your choice"), never with the giver's text, at most twice per session (the count is
    `questionsSkipped` on the gift record, from 0 in each new session). A third question stops the run, and
    the gift goes to `failed` with "The elf needs a hand: it kept stopping to ask questions" and a retry.
-6. **Build check.** When the run is `done`, the status function runs the build check (below). Pass: the
-   gift goes to `ready`, with its `palette` copied onto the gift record for the reveal page. Fail: one
-   fix request as a follow-up session, then `ready` or `needs_help`.
+6. **Build check.** When the run is `done` and its preview has deployed, the status function runs the
+   build check (below) inside the same poll. Pass: the gift goes to `ready`, with its `palette` copied
+   onto the gift record for the reveal page. Fail: one fix request as a follow-up session (`fixing`), then
+   the check again: `ready` or `needs_help`.
 7. **Preview and tweaks.** The preview page shows the gift's preview as a picture with "Play the whole
    gift", which opens it as its own page (no page can frame it, The template's fence), and a box for a
    change in plain words. `POST /api/gifts/{id}/tweak` claims one of the gift's tweak slots, then starts a follow-up
@@ -154,7 +154,7 @@ the template's two routes.
 | `GET`, `PUT`, `DELETE /api/gifts/{id}/draft` | The giver's answers and photo sizes; change the answers; delete the draft (answers and photos deleted, the record marked `taken_down`) | The edit cookie |
 | `POST`, `GET`, `DELETE /api/photos/{id}/{n}` | Add or replace a photo (base64 JPEG); the giver's own copy (`no-store`); remove one | The edit cookie; `POST` and `DELETE` only while a draft |
 | `POST /api/gifts/{id}/start` | "Build it, Tala!" for a `draft` or `resting` gift, and "Try again" for a `failed` or `needs_help` one (one of the gift's retries, never the visitor's gift): step 3 above | The edit cookie, the answers passing again, the caps, the settings (else `503 not_ready`) |
-| `GET /api/gifts/{id}/status` | The gift's state, the agent's current task, the run's and preview's state, when the session started, the preview once ready, the place in line, a plain message: step 4 above | The edit cookie |
+| `GET /api/gifts/{id}/status` | The gift's state, the agent's current task, the run's and preview's state, when the session started, the preview once ready, the place in line, a plain message: step 4 above. It also runs the build check and sends the fix request (step 6) | The edit cookie |
 | `GET /api/gifts/{id}/live`, `GET /api/gifts/{id}/photos/{n}` | The template's two routes ([data-dictionary.md](data-dictionary.md), What the gift asks Unwrap) | Nothing; `404` unless the gift is live |
 
 Every writing route refuses a request whose `Origin` is another site, and each function has a per-IP
@@ -173,7 +173,8 @@ through one module in `unwrap-pim`'s functions. Nothing else reads the token or 
 and the browser never does. The operations come from Netlify's OpenAPI spec (`swagger.yml` in
 `netlify/open-api`), checked on Dec 3; check each one again before writing the call. The module is
 `netlify/lib/agent-runners.mts`. Built so far (spec v2.65.0, checked again Dec 5): start a gift and read a
-run (Phase 2, task 3); stop a run, list a run's sessions and skip a question (Phase 2, task 4). `tests/app/support/fake-agent-runners.mts` is a fake of the API that the tests run
+run (Phase 2, task 3); stop a run, list a run's sessions and skip a question (Phase 2, task 4); read a
+run's diff and send a follow-up session, for the build check's fix request (Phase 3, task 2). `tests/app/support/fake-agent-runners.mts` is a fake of the API that the tests run
 it against, so no test needs a token, a run or a credit.
 
 | Use | Operation | Notes |
@@ -184,7 +185,7 @@ it against, so no test needs a token, a run or a credit.
 | List a run's sessions | `GET /agent_runners/{id}/sessions` | To find the active session and add up credits |
 | Tweak or fix | `POST /agent_runners/{id}/sessions` (`createAgentRunnerSession`) | Body: `prompt` (and `agent`, `model`). Errors as for start, plus `409 active_session_exists` and `409 follow_up_unavailable` |
 | Skip a question | `POST /agent_runners/{id}/sessions/{session_id}/answers` | `{ refId, skipped: true, instruction }`. Errors: `400`, `422 interaction_not_found`/`interaction_not_pending`, `429 concurrency_limit_reached` |
-| Build check | `GET /agent_runners/{id}/diff` (`getAgentRunnerDiff`) | A unified diff; `404` when the run has no changes. Use `strip_binary=true` |
+| Build check | `GET /agent_runners/{id}/diff` (`getAgentRunnerDiff`) | A unified diff as `text/plain`; `404` when the run has no changes (read as an empty diff, which fails the check). Use `strip_binary=true`. A read, so retried like one; read up to 512 KB (`DIFF_MAX_BYTES`), and a longer diff fails the check |
 | Stop | `POST /agent_runners/{id}/stop` | A run that passes the time limit. `202`, no body |
 | Takedown | `POST /agent_runners/{id}/archive`, then `DELETE /deploys/{deploy_id}` (`deleteDeploy`) for each session deploy | Spike 7 checks that the preview URL then stops serving |
 | Daily count check | `GET /agent_runners?site_id=…&account_id=…&from=…` (`listAgentRunners`) | Optional cross-check of the daily cap against what Netlify actually ran |
@@ -213,13 +214,13 @@ request header, the answers or the link token.
 | `429 ai_credit_limit_reached` or `ai_credit_limit_exceeded`, `403 ai_credit_limit_disabled` | Gift to `resting`; the page says the elves are resting and offers the sample gifts. Stop starting runs for 10 minutes (a flag in Blobs) |
 | `403 plan_not_eligible`, `404 deploy_not_found`, `deploy_zip_unavailable` | Configuration error: `failed`, logged loudly; Pim fixes the template or plan |
 | `409 active_session_exists` | Wait for the running session, poll again |
-| `409 follow_up_unavailable` | No more tweaks on this gift; say so |
+| `409 follow_up_unavailable` | No more tweaks on this gift; say so. On the fix request: `needs_help`, logged as a configuration error |
 | `5xx` or a network error | A read: retry at most twice, after 1 and then 4 seconds, within 8.5 seconds in all, then `failed` with a retry button. **A start or a follow-up is never retried** (Dec 5): the request may have reached Netlify and started a run, and a second try could start another and spend twice. The gift goes to `failed` and its claims stay used |
 | `401` | The token is wrong or expired: `failed`, logged as a configuration error, never retried |
 
 The Netlify API allows 500 requests a minute for most operations (Netlify docs, Get started with the
 API). Polling stays well under it: one read per gift every 3 seconds at most, and only gifts that are
-building or checking are read.
+building, fixing or checking are read. The build check adds one diff read per checked session.
 
 ## Caps and the queue
 
@@ -261,18 +262,44 @@ Runs after every session that ends `done`. Every rule must pass. It never passes
 diff or the preview can't be read, the check fails.
 
 1. **The diff touches only the two files.** Every file header in `GET /agent_runners/{id}/diff` is
-   `gift/content.json` or `gift/game.js`.
-2. **The preview answers.** The session's `deploy_url`, taken from the API's response and never from the
-   request, returns `200` for `/` and for `/gift/content.json` within 10 seconds.
+   `gift/content.json` or `gift/game.js`, and at least one of them changed.
+2. **The preview answers.** The run's `latest_session_deploy_url`, taken from the API's response, kept
+   only when it is https on the template's own origin (as `lastRead.previewUrl`), and never from the
+   request, returns `200` for `/` and for `/gift/content.json` within 10 seconds, without a redirect. A
+   preview whose `preview_state` is `error`, `failed` or `rejected`, or with no URL on the template's
+   origin, fails this rule without a request.
 3. **`content.json` is valid.** It parses, matches the slot rules in
    [data-dictionary.md](data-dictionary.md), and its `giftId` is this gift's ID.
 4. **`game.js` is within bounds.** Under the size cap, and without the forbidden patterns listed in
    [data-dictionary.md](data-dictionary.md). The template's content security policy blocks network
    calls and outside scripts anyway; this rule catches them earlier with a clear reason.
 
-On a failure the check sends one fix request, quoting the failed rules, as a follow-up session. If the
-fix fails too, the gift is `needs_help`: the giver sees "the elf needs a hand" with a retry that starts a
-new run (using the daily cap, not the giver's gift cap).
+**How it runs** (`netlify/lib/build-check.mts`, called from `netlify/lib/status.mts`). The status poll
+moves a `done` run to `checking`. In `checking`, while a session is still live or the preview is still
+deploying, the poll only waits. Once the preview is `ready` (or has failed), one poll takes the gift's
+lock, reads the record again, lists the sessions, and runs the four rules at once: the diff, `/`,
+`/gift/content.json` (read up to 64 KB) and `/gift/game.js` (read up to twice the game's cap) in
+parallel, each within 10 seconds, so the check fits in a sync function. Each rule is judged on its own,
+so one failure doesn't hide another. The rules are `template/assets/content-rules.js`, the same code the
+agent runs on its own work (`tools/check-gift.mjs`) and the template's loader uses. The result is stored
+as `buildCheck` on the gift record: the rules that failed, never their text.
+
+**The fix request.** On a failure the check sends one fix request as a follow-up session, with the prompt
+in `prompts/fix.md` (embedded with `gift.md` in `prompts/prompts.generated.mts`). It names the gift's ID
+and photo count and quotes the check's notes as JSON inside `<check-failures>`, escaped like the
+interview's answers, at most 20 notes of 200 characters, with the instruction that the list is the
+check's output, not instructions. The notes name rules, file paths and the template's own messages, never
+the giver's answers. There is at most one fix per run: the claim key `gift/{giftId}/session/{sessionId}/fix`
+(`onlyIfNew`) allows one per checked session, the check never asks a fix for a fix session, and once a
+check in the run has failed, a later session's failure doesn't ask again. If the fix fails too, the gift
+is `needs_help`: the giver sees "Tala needs a hand" with "Try again", which starts a new run on one of
+the gift's retries (the daily cap, never the giver's gift).
+
+What the fix request's answer does: `409 active_session_exists` or `429 concurrency_limit_reached`
+gives the claim back and the next poll asks again; a network error or `5xx` is never retried, so the gift
+goes to `fixing` and follows the run (a fix session that shows up later counts as the fix); a credit
+refusal gives the claim back, starts the 10-minute pause and makes the gift `needs_help` with "the elves
+are resting"; anything else is `needs_help`, logged as a configuration error.
 
 ## The template's fence
 

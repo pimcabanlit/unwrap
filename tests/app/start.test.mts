@@ -9,7 +9,7 @@ import { AgentRunners } from "../../netlify/lib/agent-runners.mts";
 import { createDraft, type Deps } from "../../netlify/lib/drafts.mts";
 import { readGift } from "../../netlify/lib/gift-record.mts";
 import { MESSAGES, startGift, type StartDeps } from "../../netlify/lib/start.mts";
-import { GIFT_PROMPT } from "../../prompts/gift-prompt.generated.mts";
+import { FIX_PROMPT, GIFT_PROMPT } from "../../prompts/prompts.generated.mts";
 import { apiError, FakeAgentRunners, RUN_ID } from "./support/fake-agent-runners.mts";
 import { MemoryListStore, memoryDeps } from "./support/memory-stores.mts";
 
@@ -234,6 +234,7 @@ test("a start lock left behind by a stopped function stops blocking the gift aft
   assert.equal(w.fake.requests.length, 1);
 });
 
-test("the prompt the function sends is prompts/gift.md as committed (npm run embed:prompt after changing it)", async () => {
+test("the prompts the functions send are prompts/gift.md and prompts/fix.md as committed (npm run embed:prompt after changing them)", async () => {
   assert.equal(GIFT_PROMPT, await readFile("prompts/gift.md", "utf8"));
+  assert.equal(FIX_PROMPT, await readFile("prompts/fix.md", "utf8"));
 });

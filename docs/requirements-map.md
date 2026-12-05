@@ -13,6 +13,7 @@ Where the rules and the landing page differ, the rules apply (Official Rules, pr
 | **In progress** | Work started, not yet shown working on a Deploy Preview |
 | **Implemented** | Works on the live site (or, for submission items, done) |
 | **Not planned** | Deliberately out of scope |
+| **Blocked** | Waiting on something outside the work, such as a paused Netlify feature |
 
 ## Key dates
 
@@ -40,7 +41,7 @@ The rules use Pacific Time; Manila is 16 hours ahead.
 | Test credentials if a login is needed | Not planned | No login | — |
 | Follows Netlify's Terms of Use | In progress | Documented API surfaces only; one Netlify account | — |
 | On a credit-based plan | Implemented | The team is on the credit-based Free plan (checked Dec 3). Moving to Personal is Pim's open decision; it is never required by the rules | — |
-| A credit pause doesn't disqualify; the last production deploy before the deadline is judged | — | Noted. The AI Credit Usage Limit is meant to stop runs before a pause, so the samples stay up | 4 |
+| A credit pause doesn't disqualify; the last production deploy before the deadline is judged | — | Noted. The pause came on Dec 5 (lesson 23): the sites stay up, production deploys and Agent Runners wait until Jan 2 | 4 |
 | Starter kits and AI tools allowed; the app is substantially Pim's own work | Implemented | Pim came up with the idea and design and directs and reviews the build; Claude Code writes code under review | — |
 | No harmful, offensive, adult or misleading content | In progress | A content check on the answers and tweaks before a run (the word list on every answer, again at the start: built Dec 5); the agent edits a fixed template; private links; one-tap takedown | 2, 3 |
 | Doesn't collect personal data without saying how it's used | Built (Dec 5) | The notice is the first thing on `/make`, before any question: what is stored and where, that Claude (by Anthropic, run by Netlify) reads the answers and never the photos, who can open the gift, the one-tap takedown and deleting the draft, deletion by Jan 31, 2027 at the latest, and the two cookies. It is shown again in short before "Build it, Tala!" | 2 |
@@ -73,7 +74,7 @@ The rules use Pacific Time; Manila is 16 hours ahead.
 
 | Rule | Status | How Unwrap follows it |
 | --- | --- | --- |
-| Judged as of the last production deploy before the deadline | Not started | Final production deploy of both projects in Phase 5, task 3, before Tue Dec 8, 3:59 PM Manila |
+| Judged as of the last production deploy before the deadline | Blocked | Production deploys are paused since Dec 5: the credit allowance ran out (each production deploy costs 15 credits) and Pim chose to stay on Free until Jan 2, so the last production deploy before the pause is what is judged ([netlify-setup.md](netlify-setup.md) lesson 23) |
 | No production deploys after the deadline until winners are announced | Not started | Neither project deploys to production from the deadline until Dec 18. Agent runs make Deploy Previews, not production deploys, so gifts keep working; caps and settings are fixed before the deadline |
 
 ## Judging (section 7)
@@ -105,7 +106,7 @@ Things the judges did not ask for, built because they make a gift safe to send:
 
 | Item | Status | Where |
 | --- | --- | --- |
-| The agent edits two files only, enforced by a build check on the diff | In progress: the diff rule and the content and game checks are written and tested (`template/assets/content-rules.js`); the build check that calls them is Phase 3 | [architecture.md](architecture.md), The build check |
+| The agent edits two files only, enforced by a build check on the diff | In progress: the diff rule and the content and game checks are written and tested (`template/assets/content-rules.js`), and the build check that runs them after each session, with one fix request, is built and tested against fakes of the API and the preview (Phase 3, task 2, Dec 5). Shown on a real run once Agent Runners are back (Jan 2) | [architecture.md](architecture.md), The build check |
 | A content security policy the agent can't edit, so a gift can't load outside code or send data out | In progress: written in `template/_headers`, checked locally (a fetch to another origin is blocked) and served on production; on a run's preview Netlify replaces it (Dec 4), so it also goes in the page as a `<meta>` tag (Pim, Dec 4; Phase 2, task 3 in [build-plan.md](build-plan.md)) | [architecture.md](architecture.md), The template's fence |
 | Photos never sent to the agent or put in a deploy | Not started | [architecture.md](architecture.md), Privacy and takedown |
 | Unguessable private links, stored only as hashes | Not started | [data-dictionary.md](data-dictionary.md), Conventions |

@@ -159,7 +159,41 @@ export function readSession(body: unknown): Session | null {
   };
 }
 
-type Call = { op: string; method: "GET" | "POST"; path: string; body?: unknown; giftId: string; retry: boolean };
+type Call = {
+  op: string; method: "GET" | "POST"; path: string; body?: unknown; giftId: string; retry: boolean;
+  /** Read the answer as text of at most this many bytes, instead of JSON. */
+  text?: number;
+  /** A 404 is an answer (an empty one), not an error. */
+  notFoundEmpty?: boolean;
+};
+
+/** The most of a run's diff the build check reads; a larger diff fails the check. */
+export const DIFF_MAX_BYTES = 512 * 1024;
+
+/** A response's body as text, or null when it is longer than `max` bytes. */
+export async function readCapped(res: Response, max: number): Promise<string | null> {
+  if (!res.body) return "";
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) {
+      await reader.cancel().catch(() => undefined);
+      return null;
+    }
+    chunks.push(value);
+  }
+  const all = new Uint8Array(size);
+  let at = 0;
+  for (const c of chunks) {
+    all.set(c, at);
+    at += c.byteLength;
+  }
+  return new TextDecoder().decode(all);
+}
 
 export class AgentRunners {
   readonly #settings: RunnerSettings;
@@ -221,6 +255,40 @@ export class AgentRunners {
     return result.ok ? { ok: true, value: null } : result;
   }
 
+  /**
+   * getAgentRunnerDiff: the run's changes as a unified diff, for the build check. `""` when the run has
+   * no changes (404). Retried at most twice. A diff over DIFF_MAX_BYTES fails as `diff_too_large`.
+   */
+  async getDiff(giftId: string, runId: string): Promise<Result<string>> {
+    if (!RUN_ID.test(runId)) return { ok: false, failure: { kind: "config", status: 0, code: "bad_run_id" } };
+    const result = await this.#call({
+      op: "getAgentRunnerDiff", method: "GET", path: `/agent_runners/${runId}/diff?strip_binary=true`, giftId, retry: true,
+      text: DIFF_MAX_BYTES, notFoundEmpty: true,
+    });
+    if (!result.ok) return result;
+    return typeof result.value === "string" ? { ok: true, value: result.value } : { ok: false, failure: { kind: "unavailable", status: 200, code: "bad_response" } };
+  }
+
+  /**
+   * createAgentRunnerSession: a follow-up session on the run (a tweak, or the build check's one fix
+   * request). Never retried, like a start: a second try could start a second session and spend twice.
+   */
+  async followUp(giftId: string, runId: string, prompt: string): Promise<Result<Session>> {
+    if (!RUN_ID.test(runId)) return { ok: false, failure: { kind: "config", status: 0, code: "bad_run_id" } };
+    const s = this.#settings;
+    const result = await this.#call({
+      op: "createAgentRunnerSession", method: "POST", path: `/agent_runners/${runId}/sessions`,
+      body: { prompt, agent: s.agent, model: s.model }, giftId, retry: false,
+    });
+    if (!result.ok) return result;
+    const session = readSession(result.value);
+    if (!session) {
+      this.#env.log(`agent-runners: createAgentRunnerSession answered without a session (gift ${giftId})`);
+      return { ok: false, failure: { kind: "unavailable", status: 200, code: "bad_response" } };
+    }
+    return { ok: true, value: session };
+  }
+
   async #runCall(call: Call): Promise<Result<Run>> {
     const result = await this.#call(call);
     if (!result.ok) return result;
@@ -250,7 +318,7 @@ export class AgentRunners {
           method: call.method,
           headers: {
             authorization: `Bearer ${this.#settings.token}`,
-            accept: "application/json",
+            accept: call.text ? "text/plain" : "application/json",
             ...(call.body === undefined ? {} : { "content-type": "application/json" }),
           },
           body: call.body === undefined ? undefined : JSON.stringify(call.body),
@@ -262,6 +330,23 @@ export class AgentRunners {
         last = { kind: "unavailable", status: 0, code };
         log(`agent-runners: ${call.op} ${code} (gift ${call.giftId}, try ${attempt + 1})`);
         continue;
+      }
+      if (call.notFoundEmpty && res.status === 404) {
+        log(`agent-runners: ${call.op} 404 (gift ${call.giftId})`);
+        return { ok: true, value: "" };
+      }
+      if (res.ok && call.text) {
+        const text = await readCapped(res, call.text).catch(() => undefined);
+        if (text === undefined) {
+          last = { kind: "unavailable", status: res.status, code: "network" };
+          continue;
+        }
+        if (text === null) {
+          log(`agent-runners: ${call.op} too large (gift ${call.giftId})`);
+          return { ok: false, failure: { kind: "config", status: res.status, code: "diff_too_large" } };
+        }
+        log(`agent-runners: ${call.op} ${res.status} (gift ${call.giftId})`);
+        return { ok: true, value: text };
       }
       let body: unknown = null;
       try {
