@@ -58,7 +58,7 @@ The API details come from Netlify's OpenAPI spec (checked December 3; the operat
 
 ## Account state to fix before launch (checked December 3)
 
-The team is on the **Free** plan (1 active agent run, 300 credits a month), and **team login protects `unwrap-pim`'s deploys**, production included (`unwrap-gifts-pim` is public since Dec 4, so gift previews open logged out). Pim decides the plan and makes `unwrap-pim` public before launch. Both are tracked, with the rest of the setup, in `docs/netlify-setup.md` (Current state and Follow-ups).
+The team is on the **Personal** plan since Dec 5 (3 active agent runs, 1,000 credits a month, auto recharge off; the AI Credit Usage Limit is enforced at 500 credits; every production deploy, so every merge to `main`, costs 15 credits), and **team login protects `unwrap-pim`'s deploys**, production included (`unwrap-gifts-pim` is public since Dec 4, so gift previews open logged out). Pim makes `unwrap-pim` public before launch. Both are tracked, with the rest of the setup, in `docs/netlify-setup.md` (Current state and Follow-ups).
 
 ## Agent Runner rules for this repo
 

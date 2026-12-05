@@ -20,7 +20,7 @@ New to Netlify? Terms used throughout:
 
 | Item | Value |
 | --- | --- |
-| Team | `ephraim-cabanlit`, created Dec 3. Pim is the only member and the Owner. Plan: **Free**, credit-based (300 credits a month, 1 active agent run); Pim chose to stay on Free for now on Dec 4. **The allowance ran out on Dec 5** (283 credits: about 250 on production deploys, 27 on the Dec 4 spike runs), so Netlify paused production deploys and Agent Runners until it resets. Pim chose to stay on Free until Jan 2 (Dec 5): no production deploy and no gift run before the deadline (lesson 23) |
+| Team | `ephraim-cabanlit`, created Dec 3. Pim is the only member and the Owner. Plan: **Personal** since Dec 5, 12:03 PM Manila ($9 a month; 1,000 credits a month, 3 active agent runs). Pim subscribed in Pim's Chrome; the first 1,000 credits were granted Dec 5 and expire Jan 5, 2027. Auto recharge is **off**. Before that it was Free (300 credits a month, 1 active run): **the allowance ran out on Dec 5** (283 credits: about 250 on production deploys, 27 on the Dec 4 spike runs), Netlify paused production deploys and Agent Runners, and the move to Personal lifted the pause (lesson 23). Every production deploy costs 15 credits |
 | App project | `unwrap-pim`, https://unwrap-pim.netlify.app, admin at https://app.netlify.com/projects/unwrap-pim. Linked to `pimcabanlit/unwrap` (private) through the Netlify GitHub App; production from `main`, a Deploy Preview for every PR. Build settings in `netlify.toml` since Phase 2, task 1: `npm run build`, publish `dist`, Node 22 from `.nvmrc`; rewrites for the app's four page paths, headers, and one function (`GET /api/health`) |
 | Regions | Functions `cmh` (US East), site-wide Blobs `us-east-2`, both Netlify's defaults (from the Dec 3 production deploy) |
 | Gift template project | `unwrap-gifts-pim`, https://unwrap-gifts-pim.netlify.app, admin at https://app.netlify.com/projects/unwrap-gifts-pim, site ID `cae4187c-0d2f-4389-b6f8-1bdac78dfc29` (created Dec 4). No Git. Production is the Netlify Drop deploy `6b124a7b0af53c6fed3728d4` of `template/` at commit `06ead92` (Dec 4, 05:07 UTC). Production and Deploy Preview visibility **public** (Dec 4). No Netlify Drawer setting: the Collaboration tools section shows only on a project linked to Git (lesson 17). Automatic deploy deletion: 90 days, fixed on Free. Netlify adds its Free-plan badge script (`/.netlify/scripts/hud`) to production, and replaces the template's content security policy on agent run previews (lesson 16) |
@@ -28,7 +28,7 @@ New to Netlify? Terms used throughout:
 | Access control | **Team login on all projects**, production included. Nothing is public yet |
 | Git contributors | Pim's GitHub account `pimcabanlit` is linked under Team settings > Members > Git contributors (Dec 3), so commits authored as Pim build |
 | Environment variables | `UNWRAP_HASH_KEY` (Dec 5, Pim's go-ahead; added in Pim's Chrome): marked **Contains secret values**, a different random 32-byte hex value for Production, Deploy Previews and Branch deploys, generated in the Netlify page so it never passed through a chat or a log; none for local development. On the Free plan the scopes can't be chosen ("Upgrade to unlock"), so a secret gets Builds, Functions and Runtime. Without it `POST /api/gifts` answers `503`. The rest of [data-dictionary.md](data-dictionary.md), Settings, is set when Phase 2, task 3 needs it |
-| AI Credit Usage Limit | Not set yet (open decision) |
+| AI Credit Usage Limit | **Enforced at 500 credits** (Pim's choice, Dec 5, set in Pim's Chrome under Team settings > General > AI Credit Usage Limit). Agent Runner requests are blocked once runs have used 500 AI inference credits in the billing period, leaving the other 500 for production deploys, the sites and Overnight. It doesn't cap AI Gateway |
 | Forms | Not enabled, and not planned: thank-you notes go through the app's own route into Blobs (Pim, Dec 5) |
 | Netlify Server | Early Access, free while it lasts. Works on this team (spike 8, Dec 5, on a Deploy Preview with the credits used up); the app builds on Node 24 for it. Phase 5, task 2 adds the one server, `netlify/server/index.mts`: the live elf's stream at `GET /api/gifts/{id}/stream`, with polling as its fallback |
 | Claude Code toolkit | `.claude/settings.json` enables `netlify-skills@netlify-context-and-tools`; `.mcp.json` adds `https://mcp.netlify.com/mcp`. Cloud sessions use the claude.ai Netlify connector instead (README) |
@@ -125,13 +125,13 @@ contains one. The list is in [data-dictionary.md](data-dictionary.md), Settings.
 ### 7. Before launch (Phase 6)
 
 1. **Credits:** set the AI Credit Usage Limit below the balance (Netlify docs: Manage AI features). It
-   stops new agent runs, not the sites.
+   stops new agent runs, not the sites. **Done Dec 5: 500 of 1,000 credits.**
 2. **Access:** make `unwrap-pim`'s production public, using the `netlify-access-control` skill (the
    template project's production and previews are public since Dec 4). Check that a gift preview opens
    logged out and sends `X-Robots-Tag: noindex`.
 3. **Final production deploy** of both projects, with Pim's go-ahead, before Tue Dec 8, 3:59 PM Manila.
-   Then none until Dec 18. Paused since Dec 5: the credit allowance ran out and Pim chose to stay on Free
-   until Jan 2 (lesson 23), so no production deploy happens before the deadline.
+   Then none until Dec 18. Production deploys were paused on Dec 5 when the Free allowance ran out
+   (lesson 23) and run again since the move to Personal the same day.
 
 ## Verified
 
@@ -195,9 +195,9 @@ Filled in from spike 1 and then from real gifts. Credits are each session's `usa
 
 In the order they block work:
 
-1. **Plan and credits (Pim):** the allowance ran out on Dec 5 (lesson 23), so production deploys and Agent
-   Runners are paused. Pim will move the team to **Personal** once the phases are built (Dec 5), target
-   **Mon Dec 7, 9:00 AM Manila**, and then set the AI Credit Usage Limit below the new balance. The launch
+1. **Plan and credits (Pim):** done Dec 5. The Free allowance ran out that morning (lesson 23); Pim moved
+   the team to **Personal** at 12:03 PM Manila (ahead of the Mon Dec 7 target), and the AI Credit Usage
+   Limit is enforced at 500 credits. The launch
    after the move, each step with Pim's go-ahead: the template's Drop redeploy (with the CSP `<meta>`
    tag), the settings in follow-up 4, a production deploy of `unwrap-pim`, the two sample gifts made
    through the app (about 8 credits), `SAMPLE_GIFT_TOKENS`, and the final production deploy that reads it.
