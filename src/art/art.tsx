@@ -40,7 +40,10 @@ export function Parol({ c1, c2 }: { c1: string; c2: string }) {
   );
 }
 
-function TalaHead({ glow = 0.35 }: { glow?: number }) {
+/** `asleep` closes her eyes (resting); `worried` lifts her brows and turns her mouth (needs a hand). */
+type Mood = "glad" | "asleep" | "worried";
+
+function TalaHead({ glow = 0.35, mood = "glad" }: { glow?: number; mood?: Mood }) {
   return (
     <>
       <path d="M58 70 L100 4 L142 70 Z" fill="#2DA45E" />
@@ -52,13 +55,26 @@ function TalaHead({ glow = 0.35 }: { glow?: number }) {
       </g>
       <path d="M62 100 l-24 -14 6 24z M138 100 l24 -14 -6 24z" fill="#E9B48A" />
       <circle cx="100" cy="108" r="40" fill="#F1C49B" />
-      <ellipse cx="86" cy="104" rx="5" ry="7" fill="#1E1440" />
-      <ellipse cx="114" cy="104" rx="5" ry="7" fill="#1E1440" />
-      <circle cx="88" cy="101" r="1.8" fill="#fff" />
-      <circle cx="116" cy="101" r="1.8" fill="#fff" />
+      {mood === "asleep" ? (
+        <path d="M79 104 q7 6 14 0 M107 104 q7 6 14 0" stroke="#1E1440" strokeWidth="4" fill="none" strokeLinecap="round" />
+      ) : (
+        <>
+          <ellipse cx="86" cy="104" rx="5" ry="7" fill="#1E1440" />
+          <ellipse cx="114" cy="104" rx="5" ry="7" fill="#1E1440" />
+          <circle cx="88" cy="101" r="1.8" fill="#fff" />
+          <circle cx="116" cy="101" r="1.8" fill="#fff" />
+        </>
+      )}
+      {mood === "worried" && <path d="M78 90 l14 -5 M122 90 l-14 -5" stroke="#7A2A1E" strokeWidth="3.5" strokeLinecap="round" />}
       <circle cx="76" cy="120" r="7" fill="#FF8FA8" opacity=".6" />
       <circle cx="124" cy="120" r="7" fill="#FF8FA8" opacity=".6" />
-      <path d="M90 124 q10 10 20 0" stroke="#7A2A1E" strokeWidth="4" fill="none" strokeLinecap="round" />
+      {mood === "worried" ? (
+        <path d="M91 128 q9 -7 18 0" stroke="#7A2A1E" strokeWidth="4" fill="none" strokeLinecap="round" />
+      ) : mood === "asleep" ? (
+        <ellipse cx="100" cy="126" rx="5" ry="4" fill="#7A2A1E" />
+      ) : (
+        <path d="M90 124 q10 10 20 0" stroke="#7A2A1E" strokeWidth="4" fill="none" strokeLinecap="round" />
+      )}
     </>
   );
 }
@@ -68,6 +84,51 @@ export function TalaFace() {
   return (
     <svg viewBox="30 -8 140 164" role="img" aria-label="Tala the elf" style={{ display: "block", width: "100%", height: "auto" }}>
       <TalaHead />
+    </svg>
+  );
+}
+
+/**
+ * Tala for the workshop's three waiting states (docs/look-and-feel.md, Making), each her own picture:
+ * `queued` holds up a numbered ticket (the real place in line, or none), `resting` dozes on a pillow with
+ * her Zzz, `help` waves for a hand with a worried face. Nothing here moves with reduced motion.
+ */
+export function TalaWaiting({ pose, place }: { pose: "queued" | "resting" | "help"; place?: number | null }) {
+  const label = pose === "queued" ? "Tala the elf, holding her ticket for the bench" : pose === "resting" ? "Tala the elf, asleep on a pillow" : "Tala the elf, waving for a hand";
+  return (
+    <svg viewBox="0 -14 240 300" role="img" aria-label={label} className={`tala-pose ${pose}`}>
+      <ellipse cx="110" cy="282" rx="80" ry="10" fill="#000" opacity=".3" />
+      {pose === "resting" && <rect x="34" y="246" width="152" height="30" rx="15" fill="#FFF4E0" stroke="#EAD9BD" strokeWidth="4" />}
+      <path d="M60 270 q-6 -70 50 -110 q56 40 50 110 z" fill="#22CDB8" />
+      <path d="M66 232 h88" stroke="#FFC83D" strokeWidth="10" />
+      <path d="M78 160 q32 22 64 0 l4 18 q-36 22 -72 0z" fill="#E8392F" />
+      <g transform={pose === "resting" ? "translate(10 52) rotate(-12 100 108)" : "translate(10 44)"}>
+        <TalaHead mood={pose === "resting" ? "asleep" : pose === "help" ? "worried" : "glad"} glow={pose === "resting" ? 0.15 : 0.35} />
+      </g>
+      {pose === "queued" && (
+        <g>
+          <path d="M150 210 L178 150" stroke="#F1C49B" strokeWidth="14" strokeLinecap="round" />
+          <g transform="rotate(8 190 120)">
+            <rect x="156" y="86" width="68" height="56" rx="8" fill="#FFF4E0" stroke="#FFC83D" strokeWidth="4" />
+            <path d="M156 100 h68" stroke="#E8392F" strokeWidth="3" strokeDasharray="5 5" />
+            <text x="190" y="134" textAnchor="middle" fontFamily="var(--display)" fontSize="30" fill="#1E1440">{place ? `#${place}` : "#"}</text>
+          </g>
+        </g>
+      )}
+      {pose === "resting" && (
+        <g className="zz" fill="#FFC83D" fontFamily="var(--display)">
+          <text x="170" y="96" fontSize="34">Z</text>
+          <text x="196" y="66" fontSize="26">z</text>
+          <text x="214" y="42" fontSize="20">z</text>
+        </g>
+      )}
+      {pose === "help" && (
+        <g className="wave">
+          <path d="M152 206 L190 140" stroke="#F1C49B" strokeWidth="14" strokeLinecap="round" />
+          <circle cx="192" cy="134" r="11" fill="#F1C49B" />
+          <path d="M206 112 q8 -10 2 -22 M218 124 q12 -6 12 -20" stroke="#FFC83D" strokeWidth="4" fill="none" strokeLinecap="round" />
+        </g>
+      )}
     </svg>
   );
 }

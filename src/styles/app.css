@@ -119,6 +119,14 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 @keyframes hop { 0%, 80%, 100% { transform: none; } 88% { transform: translateY(-10px) rotate(-6deg); } 94% { transform: translateY(0) rotate(4deg); } }
 .stall h3 { margin: 0; font: 400 24px/1.05 var(--display); color: var(--gold); }
 .stall p { margin: 6px 0 10px; color: var(--dim); font-size: 15px; }
+a.stall { color: inherit; text-decoration: none; transition: transform .15s; }
+a.stall:hover, a.stall:focus-visible { transform: translateY(-3px); }
+.stall .open-tag { display: inline-block; background: var(--gold); color: var(--night); font: 900 14px var(--body); padding: 6px 12px; border-radius: 10px; min-height: 32px; }
+.stall.waiting .stall-gift { animation: none; opacity: .55; }
+.stalls.compact { width: 100%; text-align: left; }
+.stalls.compact .stall-body { grid-template-columns: 80px minmax(0, 1fr); padding: 20px 16px 16px; }
+.stalls.compact .stall-gift { width: 80px; height: 80px; }
+.stalls.compact .gbox.mini { transform: scale(.31); }
 .stall .closed { position: absolute; top: 8px; right: 12px; z-index: 2; background: var(--capiz); color: var(--night); font: 700 20px var(--hand); padding: 2px 12px; border-radius: 6px; transform: rotate(6deg); box-shadow: 0 3px 0 #B9AE8E; max-width: 60%; }
 
 /* Workshop window */
@@ -131,6 +139,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .ws-elf { animation: wsbounce .8s ease-in-out infinite alternate; }
 @keyframes wsbounce { to { transform: translateY(-6px); } }
 .bench-sign { display: flex; flex-wrap: wrap; gap: 10px; }
+.bench-sign .open-sign { background: var(--gold); }
 .bench-sign span { background: var(--capiz); color: var(--night); border-radius: 10px; padding: 6px 12px; font-weight: 800; font-size: 14px; box-shadow: 0 3px 0 #B9AE8E; }
 
 /* The jeepney route */
@@ -256,6 +265,15 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .tala-tap { transform-origin: 152px 200px; animation: talatap .5s ease-in-out infinite alternate; }
 @keyframes talatap { from { transform: rotate(-30deg); } to { transform: rotate(16deg); } }
 .tala-still .tala-bob, .tala-still .tala-tap { animation: none; }
+/* Tala's waiting pictures (TalaWaiting): the Zzz drifts and the wave rocks, only for visitors who allow motion. */
+.altstate .alt-pose { width: 170px; }
+.tala-pose { display: block; width: 100%; height: auto; }
+@media (prefers-reduced-motion: no-preference) {
+  .tala-pose .zz { animation: zzdrift 2.4s ease-in-out infinite alternate; }
+  .tala-pose .wave { transform-origin: 152px 206px; animation: wave .7s ease-in-out infinite alternate; }
+}
+@keyframes zzdrift { to { transform: translate(4px, -6px); opacity: .7; } }
+@keyframes wave { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
 .task-bubble { background: var(--capiz); color: var(--night); border-radius: 24px; padding: 18px 22px; position: relative; display: grid; gap: 8px; box-shadow: 0 6px 0 #B9AE8E; min-width: 0; width: 100%; }
 .task-bubble::before { content: ""; position: absolute; left: -16px; top: 40px; border: 12px solid transparent; border-right: 16px solid var(--capiz); border-left: 0; }
 @media (max-width: 760px) { .task-bubble::before { left: 50%; top: -16px; margin-left: -12px; border: 12px solid transparent; border-bottom: 16px solid var(--capiz); border-top: 0; } }
@@ -293,13 +311,13 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .altstate .num { font: 400 110px/1 var(--display); color: var(--gold); text-shadow: 0 6px 0 #B98612; }
 .altstate .lead { font-size: 16px; }
 .altstate .alt-face { width: 140px; }
-.altstate .zzz { font: 400 64px var(--display); color: var(--gold); }
 .alt-error { margin: 0; color: #FFB3CF; font-weight: 700; text-align: center; }
 
 /* ---------- Reveal: the box ---------- */
 .uw-scene { background: radial-gradient(circle at 50% 45%, #5A1A1E, #3A1013 65%, #1E0709); overflow: hidden; }
 .uw-stage { min-height: calc(100dvh - var(--top)); display: grid; place-items: center; align-content: center; gap: 26px; text-align: center; padding-block: 20px 40px; position: relative; }
 .uw-hint { font: 400 clamp(28px, 4vw, 40px)/1.1 var(--display); color: #F2C14E; }
+.uw-h1 { margin: 0; }
 .uw-sub { font: 700 14px var(--mono); color: rgba(255, 244, 224, .8); letter-spacing: .08em; text-transform: uppercase; min-height: 1.4em; }
 .gbox { --rib: var(--red); position: relative; width: 260px; height: 250px; margin: 0 auto; }
 .gbox .base, .gbox .lid { position: absolute; left: 0; right: 0; border-radius: 8px; }
@@ -354,6 +372,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .gift-pal .uw-sub { color: var(--g-text); opacity: .85; }
 .uw-scene .uw-stage { transition: opacity .6s ease; }
 .uw-scene.fading .uw-stage { opacity: 0; }
+.sample-note { max-width: 420px; text-align: center; font-size: 15px; opacity: .85; margin: 0; }
 .td-btn { background: transparent; color: inherit; border: 2px solid currentColor; border-radius: 12px; padding: 10px 16px; font: 800 15px var(--body); min-height: 44px; opacity: .8; }
 .td-btn:hover { opacity: 1; }
 .confirm { background: #FFF4E0; color: #3A1013; border-radius: 16px; padding: 16px; display: grid; gap: 10px; text-align: left; max-width: 420px; width: 100%; box-shadow: 0 6px 0 rgba(0, 0, 0, .25); animation: pop .3s cubic-bezier(.3, 1.6, .5, 1); }

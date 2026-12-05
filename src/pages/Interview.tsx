@@ -8,7 +8,7 @@ import { PhotoError, resizePhoto } from "../lib/resize.ts";
 import { play } from "../lib/sound.ts";
 import { LINES, MEMORY_COUNT, OTHER_RELATIONSHIP, PHOTO_QUESTION, QUESTIONS, shownAnswer, TOKEN_SLOTS, type Question } from "../lib/talk.ts";
 import { GIFT_ID } from "../lib/routes.ts";
-import { useNav } from "../router.tsx";
+import { Link, useNav } from "../router.tsx";
 
 type Msg = { id: number; from: "tala" | "me"; text: string; skip?: boolean; photo?: string };
 type Stage =
@@ -20,6 +20,8 @@ type Stage =
   | { kind: "review" };
 
 const RETENTION_WORDS = "Jan 31, 2027";
+/** Start refusals that waiting fixes (netlify/lib/start.mts): the review step offers the samples beside them. */
+const WAIT_CODES: ReadonlySet<string> = new Set(["resting", "line_full", "day_cap", "gift_cap", "not_ready"]);
 const sendIcon = (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
 );
@@ -113,6 +115,8 @@ export function Interview() {
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [buildError, setBuildError] = useState<string | null>(null);
+  /** The start was refused for a reason that waiting fixes (resting, a full line, today's caps): offer the samples. */
+  const [buildWait, setBuildWait] = useState(false);
   const chatRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const alive = useRef(true);
@@ -198,12 +202,14 @@ export function Interview() {
     if (!giftId || busy) return;
     setBusy(true);
     setBuildError(null);
+    setBuildWait(false);
     try {
       await api.startGift(giftId);
       navigate(`/workshop/${giftId}`);
     } catch (err) {
       if (!alive.current) return;
       setBuildError(err instanceof api.ApiError ? err.message : "That didn't work. Try again.");
+      setBuildWait(err instanceof api.ApiError && WAIT_CODES.has(err.code));
       if (err instanceof api.ApiError && err.status === 409 && err.code === "already_started") navigate(`/workshop/${giftId}`);
     } finally {
       if (alive.current) setBusy(false);
@@ -359,6 +365,7 @@ export function Interview() {
 
   return (
     <div className="scene iv-scene">
+      <h1 className="sr-only">Tell Tala about the person you're making a gift for</h1>
       <div className="iv-grid gut">
         <section className="chatcard" aria-labelledby="iv-title">
           <div className="chat-head">
@@ -460,6 +467,7 @@ export function Interview() {
             ) : stage.kind === "review" ? (
               <div className="build-row">
                 {buildError && <p className="oops" role="alert" id="build-note">{buildError}</p>}
+                {buildWait && <Link href="/#tiangge" className="chip">Unwrap a sample gift meanwhile</Link>}
                 <button type="button" className="big-btn pink" onClick={build} disabled={busy} aria-describedby={buildError ? "build-note" : undefined}>
                   Build it, Tala!
                 </button>

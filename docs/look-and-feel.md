@@ -143,15 +143,21 @@ On every screen of `unwrap-pim`, fixed at the top:
 
 **Home.** The headline "Give a gift built just for them." with "Make a gift" and "Unwrap a sample".
 Below: the tiangge with the two sample gifts as stalls (one tap unwraps one, no run), the workshop window
-with its real "benches free" and "in line" sign, the jeepney route with the three stops (tell Tala,
-watch it get built, wrap and send), and the privacy promise on capiz.
+with its real sign, the jeepney route with the three stops (tell Tala, watch it get built, wrap and
+send), and the privacy promise on capiz. Built Dec 5: a stall with a live sample behind it is a link with
+"Para kay {recipient}", "from {giver}" and "Unwrap it", in the sample's own paper and ribbon; one with none
+says "Opening soon" with what it will hold, and while the list loads it says "Setting out the gift…". The
+sign says "The bench opens soon" until a start could run, "The elves are resting" during the credit pause,
+or how many gifts are in line, from `GET /api/workshop`; it never shows a "benches free" count, since
+Netlify gives none.
 
 **Interview.** The privacy notice comes first, as a capiz card at the top of the chat, before Tala asks
 anything (what is stored, that an AI agent builds the gift from the answers, that photos stay in Unwrap,
 how long it is kept, and the one-tap takedown). Then Tala's chat, one question per bubble, the composer
 below with the cap shown as you type (`12 / 300`). Lists are tap-to-pick chips. The photo step says
 plainly that photos stay in Unwrap. The memory box fills as answers come in. Before the build, the notice
-is shown again in short, then "Build it, Tala!".
+is shown again in short, then "Build it, Tala!". A refusal that waiting fixes (the elves resting, a full line, today's
+caps, the bench not open yet) is shown in Tala's words with "Unwrap a sample gift meanwhile" beside it.
 
 **Making.** Tala hammers at the bench. Her bubble shows the run's `current_task` (cut to 140 characters,
 as text), how long it has run, and how long a gift usually takes. Below her, eight stations: Brief,
@@ -166,7 +172,10 @@ arrives:
 
 The waiting game (catch the falling parols) sits under the stations. The queued ("Tala's next in line",
 with the real place), resting (the elves are resting, with the samples) and needs-help states each get
-their own Tala picture and one clear button.
+their own Tala picture and one clear button. Built Dec 5 (`TalaWaiting` in `src/art/art.tsx`): queued, Tala holds up a ticket with
+the real place; resting, she sleeps on a pillow under a drifting Zzz, with "Try again" and the sample
+stalls; needs-help, she waves for a hand with a worried face, with "Try again". The Zzz and the wave move
+only when motion is allowed. Queued shows the sample stalls too, to fill the wait.
 
 **Preview and tweaks.** The gift on the easel, a picture of its Deploy Preview (a preview can't be framed;
 "Play the whole gift" opens it). Two coins for the two
@@ -186,7 +195,8 @@ workshop page says its link was shown once.
 
 **Reveal.** The gift's palette, the box in the chosen paper and ribbon, the tag ("Para kay Lola Ising,
 from Mara"), and the hint "Pull the ribbon". Drag the ribbon (or tap, or Enter) to untie it, tap the
-paper to tear it, and the lid pops, then the tab opens the gift. "Take this gift down" sits under the box. No sign-in,
+paper to tear it, and the lid pops, then the tab opens the gift. "Take this gift down" sits under the box (a sample gift shows "Everyone can open it, so it stays up for
+the next visitor" there instead; Pim, Dec 5). No sign-in,
 `noindex`. Built Dec 5 (`src/pages/Reveal.tsx`): three taps tear the paper, the scene and the hint take
 the gift's palette, confetti flies when the lid pops, and with reduced motion the box shows with one
 "Open" button and the page fades. "Take this gift down" opens a confirm ("Take this gift down?", "Keep
@@ -209,6 +219,9 @@ column up to 560px wide, from 375px phones to desktops.
 - Buttons are at least 44px tall on phones.
 - Live text (Tala's bubble, the memory count) is announced politely to screen readers.
 - Nothing depends on colour alone: stations get a tick, not just a colour.
+- Every page and state has one `h1` (a visually hidden one where the design shows none: the interview,
+  the workshop's bench) and the first Tab reaches "Skip to the page". `scripts/check-app.mjs` checks
+  both on every state, at 375px and 1280px, with reduced motion off and on.
 
 ## Mockup only
 

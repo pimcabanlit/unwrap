@@ -105,6 +105,20 @@ export async function seenInQueue(queue: ListStore, giftId: string, now: Date, c
   return { entry, place: index + 1 };
 }
 
+/**
+ * How many gifts wait in line now, for the home page's sign. Read-only: a stale entry is counted out but
+ * left in place, since only the status and start routes may give its claims back.
+ */
+export async function countInLine(queue: ListStore, now: Date): Promise<number> {
+  let count = 0;
+  for (const key of await queue.keys("")) {
+    const entry = (await queue.get(key, { type: "json" })) as QueueEntry | null;
+    if (!entry || typeof entry.lastSeenAt !== "string") continue;
+    if (now.getTime() - Date.parse(entry.lastSeenAt) <= QUEUE_STALE_MINUTES * 60_000) count++;
+  }
+  return count;
+}
+
 export async function leaveQueue(queue: ListStore, giftId: string, now: Date): Promise<void> {
   for (const entry of await queueEntries(queue, now)) if (entry.giftId === giftId) await queue.delete(entry.key);
 }

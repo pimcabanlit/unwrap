@@ -4,10 +4,11 @@ import type { Context } from "@netlify/functions";
 import { FIX_PROMPT, GIFT_PROMPT, TWEAK_PROMPT } from "../../prompts/prompts.generated.mts";
 import { runnerFromSettings } from "./agent-runners.mts";
 import type { Deps } from "./drafts.mts";
-import type { LinkDeps } from "./links.mts";
+import { sampleTokens, type LinkDeps } from "./links.mts";
 import type { StartDeps } from "./start.mts";
 import type { StatusDeps } from "./status.mts";
 import type { TweakDeps } from "./tweak.mts";
+import type { SignDeps } from "./workshop.mts";
 import { listStore, openStore, photoStore } from "./stores.mts";
 
 function intSetting(name: string, fallback: number): number {
@@ -80,5 +81,17 @@ export function linkDepsFor(context: Context): LinkDeps {
     caps: openStore("caps", deploy),
     now: new Date(),
     runner: runnerFromSettings((name) => Netlify.env.get(name)),
+    sampleTokens: sampleTokens(Netlify.env.get("SAMPLE_GIFT_TOKENS")),
+  };
+}
+
+/** The workshop sign's: the caps (the credit pause), the queue, and whether a start could run at all. */
+export function signDepsFor(context: Context): SignDeps {
+  const deploy = context.deploy?.context;
+  return {
+    caps: openStore("caps", deploy),
+    queue: listStore(openStore("queue", deploy)),
+    now: new Date(),
+    open: runnerFromSettings((name) => Netlify.env.get(name)) !== null && intSetting("CAP_RUNS_PER_DAY", 0) > 0,
   };
 }

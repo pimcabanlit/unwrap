@@ -174,7 +174,7 @@ and a redeploy.
 | `CAP_QUEUE_LENGTH` | No | Default 10 |
 | `CAP_RETRIES_PER_GIFT` | No | Default 2: new runs ("Try again") for a gift whose run failed or needed help |
 | `RUN_TIME_LIMIT_MINUTES` | No | Default 15: a run whose active session has gone longer is stopped (`stopAgentRunner`) and the gift goes to `failed` |
-| `SAMPLE_GIFT_TOKENS` | No | The sample gifts' link tokens, comma-separated, for the home page. They are public by design |
+| `SAMPLE_GIFT_TOKENS` | No | The sample gifts' link tokens, comma-separated, for the home page's tiangge (`GET /api/samples`). They are public by design. Only well-formed tokens are read, without repeats, at most 4 (`sampleTokens` in `netlify/lib/links.mts`). A link listed here can't take its gift down (`403 sample`; Pim, Dec 5). Unset, the stalls say "Opening soon" |
 
 ## The template's editable files
 
@@ -351,11 +351,16 @@ gift goes to `ready`. The song appears as a title only (a public-domain carol in
 
 Two sample gifts let a judge unwrap one at once (Phase 4, task 3):
 
-- Both are made by real runs from fictional answers, and stored as ordinary gift records. No code checks
-  whether a gift is a sample; the home page finds them through `SAMPLE_GIFT_TOKENS`.
+- Both are made by real runs from fictional answers, through the app like any gift, and stored as
+  ordinary gift records. The home page finds them through `SAMPLE_GIFT_TOKENS`: `GET /api/samples`
+  answers `{ samples: [{ link, live, palette, wrap, to, from, preview, sample: true }] }` for each listed
+  link whose gift is live, in the setting's order, and leaves out the rest.
 - One is the worked example above. The other is for a barkada (a group of friends), with a different
   game and palette, so the two show range.
 - Their "photos" are illustrations made for Unwrap, not photos of real people, and contain no third-party
   characters, logos or music.
-- The takedown and retention rules apply to them like any gift, so they are made again if the retention
-  date passes while the site is still up.
+- The retention date applies to them like any gift, so they are made again if it passes while the site is
+  still up. **Takedown doesn't** (Pim, Dec 5): their links are public, so `POST /api/reveal/takedown`
+  answers `403 sample` for a link in `SAMPLE_GIFT_TOKENS`, and the reveal (`sample: true` in its answer)
+  shows "Everyone can open it, so it stays up" instead of the button. To retire a sample, Pim takes its
+  token out of the setting (a redeploy), after which its link takes it down like any other.

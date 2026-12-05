@@ -1,5 +1,8 @@
-import { Bulbs, GiftBox, Jeep, Parol, Skyline, WorkshopWindow } from "../art/art.tsx";
+import { useEffect, useState } from "react";
+import { Bulbs, Jeep, Parol, Skyline, WorkshopWindow } from "../art/art.tsx";
 import { useReducedMotion } from "../components/hooks.ts";
+import { SampleStalls } from "../components/SampleStalls.tsx";
+import { workshopSign, type WorkshopSign } from "../lib/api.ts";
 import { Link } from "../router.tsx";
 
 const arrow = (
@@ -40,12 +43,9 @@ export function Home() {
           <div className="band-head">
             <span className="kicker">The tiangge</span>
             <h2 className="h-l" id="tiangge-title">Unwrap one first. No waiting.</h2>
-            <p className="lead">Two finished gifts will sit on these stalls. Opening one won't start the workshop.</p>
+            <p className="lead">Finished gifts the workshop made for people we made up. Opening one doesn't start the workshop.</p>
           </div>
-          <div className="stalls">
-            <SampleStall colour="red" paper="banig" ribbon="leaf" title="Lola's Bibingka Rescue" blurb="For a lola who burns the bibingka every Christmas. On purpose, she says." />
-            <SampleStall colour="teal" paper="parol" ribbon="gold" title="A barkada's gift" blurb="For a group of friends, with a different game and palette." />
-          </div>
+          <SampleStalls />
         </div>
       </section>
 
@@ -56,8 +56,7 @@ export function Home() {
             <span className="kicker">The workshop</span>
             <h2 className="h-l" id="workshop-title">A real AI agent builds every gift. You watch.</h2>
             <p className="lead">Tala's speech bubble shows what the agent is doing right now, step by step. When the benches are full, your gift waits in line instead of failing.</p>
-            {/* The sign's "benches free" and "in line" counts arrive with the queue (Phase 2, task 3); no number is shown until it is real. */}
-            <div className="bench-sign"><span>A gift takes a few minutes</span></div>
+            <BenchSign />
           </div>
         </div>
       </section>
@@ -95,19 +94,31 @@ export function Home() {
   );
 }
 
-function SampleStall(props: { colour: "red" | "teal"; paper: "banig" | "parol"; ribbon: "leaf" | "gold"; title: string; blurb: string }) {
-  // The samples are made by real runs in Phase 4; until SAMPLE_GIFT_TOKENS lists them, the stalls are closed.
+/**
+ * The workshop's sign, from GET /api/workshop: whether the bench is open, the credit pause and the real
+ * number of gifts in line. It shows no count until the answer arrives, and none it doesn't have (Netlify
+ * gives no count of free benches, so the sign never claims one).
+ */
+function BenchSign() {
+  const [sign, setSign] = useState<WorkshopSign | null>(null);
+  useEffect(() => {
+    let alive = true;
+    workshopSign().then(
+      (s) => alive && setSign(s),
+      (err: unknown) => console.warn("workshop sign:", err instanceof Error ? err.message : "not read"),
+    );
+    return () => {
+      alive = false;
+    };
+  }, []);
+  let state: string | null = null;
+  if (sign && !sign.open) state = "The bench opens soon";
+  else if (sign?.resting) state = "The elves are resting";
+  else if (sign) state = sign.inLine === 0 ? "No one in line" : `${sign.inLine} ${sign.inLine === 1 ? "gift" : "gifts"} in line`;
   return (
-    <div className={`stall ${props.colour}`}>
-      <div className="awning" />
-      <span className="closed">Opening soon</span>
-      <div className="stall-body">
-        <div className="stall-gift"><GiftBox paper={props.paper} ribbon={props.ribbon} mini /></div>
-        <div>
-          <h3>{props.title}</h3>
-          <p>{props.blurb}</p>
-        </div>
-      </div>
+    <div className="bench-sign" role="status">
+      {state && <span className="open-sign">{state}</span>}
+      <span>A gift takes a few minutes</span>
     </div>
   );
 }

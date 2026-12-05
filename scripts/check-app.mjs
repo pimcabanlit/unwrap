@@ -1,0 +1,249 @@
+#!/usr/bin/env node
+// Open every page of the app in every state in a real browser (Chromium through Playwright), at 375px and
+// 1280px wide, with reduced motion off and on: Phase 4, task 4's "Done when" (docs/build-plan.md).
+//
+//   npm run build && node scripts/check-app.mjs [--shots <folder>] [--only <name>]
+//
+// It serves the built app from dist/ the way netlify.toml does (the four page routes rewritten to
+// index.html, any other path the static 404.html, the same headers, CSP included), and answers every
+// /api/* request from a fixture for the state being checked, so no function, Blobs store, token, run or
+// credit is involved. For each page and state it checks: the state's own words are shown, there is one
+// h1, no console error, page error or CSP violation, no sideways scroll, and the first Tab reaches the
+// skip link. Exits 1 on any failure. Needs Playwright with Chromium (preinstalled in Claude Code cloud
+// sessions; elsewhere `npx playwright install chromium`).
+
+import { createServer } from "node:http";
+import { createRequire } from "node:module";
+import { mkdir, readFile } from "node:fs/promises";
+import { extname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const require = createRequire(import.meta.url);
+let chromium;
+try {
+  ({ chromium } = require("playwright"));
+} catch {
+  console.error("Playwright isn't installed. Run `npx playwright install chromium` with playwright available.");
+  process.exit(2);
+}
+
+const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
+const dist = join(root, "dist");
+const args = process.argv.slice(2);
+const flag = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : null);
+const shots = flag("--shots") ? resolve(flag("--shots")) : null;
+const only = flag("--only");
+if (shots) await mkdir(shots, { recursive: true });
+
+// ---------- The static server: dist/ as netlify.toml serves it ----------
+
+const toml = await readFile(join(root, "netlify.toml"), "utf8");
+const CSP = /Content-Security-Policy = "([^"]+)"/.exec(toml)?.[1];
+if (!CSP) throw new Error("netlify.toml has no Content-Security-Policy");
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".png": "image/png" };
+const PAGE_ROUTES = [/^\/make$/, /^\/workshop$/, /^\/workshop\/.*/, /^\/g\/.*/];
+
+const server = createServer(async (req, res) => {
+  const path = decodeURIComponent(new URL(req.url, "http://x").pathname);
+  const headers = { "content-security-policy": CSP, "referrer-policy": "no-referrer", "x-content-type-options": "nosniff" };
+  let file = path === "/" ? "/index.html" : PAGE_ROUTES.some((r) => r.test(path)) ? "/index.html" : path;
+  let status = 200;
+  let body;
+  try {
+    if (file.includes("..")) throw new Error("no");
+    body = await readFile(join(dist, file));
+  } catch {
+    status = 404;
+    file = "/404.html";
+    body = await readFile(join(dist, file));
+  }
+  res.writeHead(status, { ...headers, "content-type": TYPES[extname(file)] ?? "application/octet-stream" });
+  res.end(body);
+});
+await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
+const base = `http://127.0.0.1:${server.address().port}`;
+
+// ---------- Fixtures: what each /api/* answers in each state ----------
+
+const GIFT = "4c0a1b2c-3d4e-4f50-8a1b-2c3d4e5f6a7b";
+const TOKEN = "Q2hyaXN0bWFzRXZlSW5UaGVCYXJyaW9Ob2NoZUJ1ZW5";
+const SAMPLE_TOKEN = "U2FtcGxlR2lmdEZvckFCYXJrYWRhT2ZGcmllbmRzMjA";
+if (![TOKEN, SAMPLE_TOKEN].every((t) => /^[A-Za-z0-9_-]{43}$/.test(t))) throw new Error("a fixture token isn't 43 characters");
+const PREVIEW = "https://6b13d2e4f5a6b7c8d9e0f1a1--unwrap-gifts-pim.netlify.app/";
+const ANSWERS = {
+  recipientName: "Lola Ising", giverName: "Mara", relationship: "lola",
+  insideJoke: "Every Christmas she burns the bibingka and says it's the smoky kind on purpose.",
+  place: "Her kitchen in Malolos", songTitle: "Silent Night", feel: "funny", message: "Salamat, La, for every smoky bibingka.",
+};
+const SAMPLES = [
+  { live: true, palette: "noche-buena", wrap: { paper: "banig", ribbon: "leaf" }, to: "Lola Ising", from: "Mara", preview: PREVIEW, sample: true, link: `/g/${TOKEN}` },
+  { live: true, palette: "parol", wrap: { paper: "parol", ribbon: "gold" }, to: "the barkada", from: "Jun", preview: PREVIEW, sample: true, link: `/g/${SAMPLE_TOKEN}` },
+];
+const ok = (body) => ({ status: 200, body });
+const fail = (status, code, message) => ({ status, body: { error: { code, message } } });
+const status = (over) => ok({
+  state: "building", line: null, runState: "running", previewState: null, startedAt: "2026-12-05T09:30:01.000Z", preview: null,
+  place: null, message: null, tweaksLeft: 0, wrapped: false, ...over,
+});
+const OPEN_SIGN = ok({ open: true, resting: false, inLine: 2 });
+const home = { "GET /api/samples": ok({ samples: SAMPLES }), "GET /api/workshop": OPEN_SIGN };
+const draft = { "GET /api/gifts/:id/draft": ok({ giftId: GIFT, state: "draft", answers: ANSWERS, photos: [] }) };
+const remember = (page) => page.addInitScript((id) => localStorage.setItem("unwrap.draft", id), GIFT);
+
+/**
+ * Each case: a path, the API's answers, an optional step before the check, and the words that prove the
+ * state is on screen. `failing` lists answers that are errors on purpose: the browser logs a console
+ * error for each failed request, which is expected there.
+ */
+const CASES = [
+  { name: "home-samples", path: "/", api: home, expect: ["Give a gift built", "Para kay Lola Ising", "Para kay the barkada", "2 gifts in line"] },
+  { name: "home-closed", path: "/", api: { "GET /api/samples": ok({ samples: [] }), "GET /api/workshop": ok({ open: false, resting: false, inLine: 0 }) }, expect: ["Opening soon", "The bench opens soon"] },
+  { name: "home-one-sample", path: "/", api: { "GET /api/samples": ok({ samples: SAMPLES.slice(0, 1) }), "GET /api/workshop": ok({ open: true, resting: false, inLine: 0 }) }, expect: ["Para kay Lola Ising", "Opening soon", "No one in line"] },
+  { name: "home-resting", path: "/", api: { ...home, "GET /api/workshop": ok({ open: true, resting: true, inLine: 0 }) }, expect: ["The elves are resting"] },
+  { name: "home-api-down", path: "/", api: { "GET /api/samples": fail(500, "server", "x"), "GET /api/workshop": fail(500, "server", "x") }, failing: true, expect: ["Opening soon", "A gift takes a few minutes"] },
+
+  { name: "make-notice", path: "/make", api: {}, expect: ["Sounds good, let's start"] },
+  { name: "make-question", path: "/make", api: {}, step: (p) => p.getByRole("button", { name: "Sounds good, let's start" }).click(), expect: ["What do you call them"] },
+  { name: "make-review", path: "/make", api: draft, before: remember, expect: ["Build it, Tala!", "Lola Ising"] },
+  {
+    name: "make-review-resting", path: "/make", before: remember, failing: true,
+    api: { ...draft, "POST /api/gifts/:id/start": fail(503, "resting", "Tala's elves are resting for a bit. Your draft is saved, so try again later, or unwrap a sample gift.") },
+    step: (p) => p.getByRole("button", { name: "Build it, Tala!" }).click(),
+    expect: ["elves are resting", "Unwrap a sample gift meanwhile"],
+  },
+  {
+    name: "make-review-not-ready", path: "/make", before: remember, failing: true,
+    api: { ...draft, "POST /api/gifts/:id/start": fail(503, "not_ready", "Tala's bench opens very soon. Your draft is saved.") },
+    step: (p) => p.getByRole("button", { name: "Build it, Tala!" }).click(),
+    expect: ["bench opens very soon", "Unwrap a sample gift meanwhile"],
+  },
+
+  { name: "workshop-empty", path: "/workshop", api: {}, expect: ["No gift on the bench yet"] },
+  { name: "workshop-finding", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": { hang: true } }, expect: ["finding your gift"] },
+  { name: "workshop-building", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": status({ line: "Writing the oven game in gift/game.js" }) }, expect: ["Writing the oven game"] },
+  { name: "workshop-checking", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": status({ state: "checking", runState: "done", previewState: "ready" }) }, expect: ["checking the gift"] },
+  { name: "workshop-queued", path: `/workshop/${GIFT}`, api: { ...home, "GET /api/gifts/:id/status": status({ state: "queued", runState: null, startedAt: null, place: 2 }) }, expect: ["Your place in line", "in line for the bench", "Para kay Lola Ising"] },
+  { name: "workshop-resting", path: `/workshop/${GIFT}`, api: { ...home, "GET /api/gifts/:id/status": status({ state: "resting", runState: null, message: "Tala's elves are resting for a bit. Your draft is saved, so try again later, or unwrap a sample gift." }) }, expect: ["The elves are resting", "Para kay Lola Ising"] },
+  { name: "workshop-needs-help", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": status({ state: "needs_help", runState: "done", message: "The gift didn't pass the workshop's check, even after one fix. Try again." }) }, expect: ["Tala needs a hand", "Try again"] },
+  { name: "workshop-failed", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": status({ state: "failed", runState: "error", message: "The elf tripped while building. Try again." }) }, expect: ["Tala needs a hand"] },
+  { name: "workshop-draft", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": status({ state: "draft", runState: null, message: "Your place in line ran out. Your answers are saved." }) }, expect: ["isn't on the bench"] },
+  { name: "workshop-ready", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": status({ state: "ready", runState: "done", previewState: "ready", preview: PREVIEW, tweaksLeft: 2 }) }, expect: ["Wrap it up"] },
+  {
+    name: "workshop-wrap-table", path: `/workshop/${GIFT}`, api: { ...draft, "GET /api/gifts/:id/status": status({ state: "ready", runState: "done", previewState: "ready", preview: PREVIEW, tweaksLeft: 2 }) },
+    step: (p) => p.getByRole("button", { name: /Wrap it up/ }).click(), expect: ["Para kay Lola Ising"],
+  },
+  { name: "workshop-wrapped", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": status({ state: "ready", runState: "done", preview: PREVIEW, wrapped: true }) }, expect: ["Your gift is wrapped"] },
+  { name: "workshop-taken-down", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": status({ state: "taken_down", runState: null }) }, expect: ["This gift was taken down"] },
+  { name: "workshop-other-browser", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": fail(403, "not_yours", "This browser didn't make that gift.") }, failing: true, expect: ["isn't on this browser's bench"] },
+  { name: "workshop-offline", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": { abort: true } }, failing: true, expect: ["can't reach the workshop"] },
+
+  { name: "reveal-finding", path: `/g/${TOKEN}`, api: { "POST /api/reveal": { hang: true } }, expect: ["Finding your gift"] },
+  { name: "reveal-live", path: `/g/${TOKEN}`, api: { "POST /api/reveal": ok({ ...SAMPLES[0], sample: false, link: undefined }) }, expect: ["Para kay Lola Ising", "Take this gift down"] },
+  { name: "reveal-sample", path: `/g/${SAMPLE_TOKEN}`, api: { "POST /api/reveal": ok(SAMPLES[1]) }, expect: ["Para kay the barkada", "stays up for the next visitor"], absent: ["Take this gift down"] },
+  {
+    name: "reveal-confirm", path: `/g/${TOKEN}`, api: { "POST /api/reveal": ok({ ...SAMPLES[0], sample: false }) },
+    step: (p) => p.getByRole("button", { name: "Take this gift down" }).click(), expect: ["Take this gift down?", "Keep it"],
+  },
+  {
+    name: "reveal-taken-down", path: `/g/${TOKEN}`, api: { "POST /api/reveal": ok({ ...SAMPLES[0], sample: false }), "POST /api/reveal/takedown": ok({ takenDown: true }) },
+    step: async (p) => {
+      await p.getByRole("button", { name: "Take this gift down" }).click();
+      await p.getByRole("button", { name: "Take it down", exact: true }).click();
+    },
+    expect: ["This gift was taken down."],
+  },
+  { name: "reveal-gone", path: `/g/${TOKEN}`, api: { "POST /api/reveal": { status: 404, body: { live: false, message: "This gift isn't here any more." } } }, failing: true, expect: ["This gift isn't here any more."] },
+  { name: "reveal-trouble", path: `/g/${TOKEN}`, api: { "POST /api/reveal": fail(500, "server", "Something went wrong in the workshop. Try again.") }, failing: true, expect: ["Something went wrong", "Try again"] },
+
+  { name: "not-found-app", path: "/workshop/not-a-gift", api: {}, expect: ["This street isn't in the barrio"] },
+  { name: "not-found-static", path: "/nowhere", api: {}, failing: true, skipLink: false, expect: ["Back to the plaza"] },
+];
+
+// ---------- The checks ----------
+
+const VIEWPORTS = [{ name: "375", width: 375, height: 812 }, { name: "1280", width: 1280, height: 800 }];
+const MOTIONS = ["no-preference", "reduce"];
+const results = [];
+
+function routeKey(method, pathname) {
+  return `${method} ${pathname.replace(/\/api\/gifts\/[^/]+\//, "/api/gifts/:id/")}`;
+}
+
+async function check(browser, c, vp, motion) {
+  const name = `${c.name} ${vp.name} ${motion === "reduce" ? "still" : "moving"}`;
+  const problems = [];
+  const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: 1, reducedMotion: motion, hasTouch: vp.width < 500 });
+  const page = await context.newPage();
+  const log = [];
+  page.on("console", (m) => m.type() === "error" && log.push(m.text()));
+  page.on("pageerror", (e) => problems.push(`page error: ${e.message}`));
+  await page.addInitScript(() => addEventListener("securitypolicyviolation", (e) => ((globalThis.__csp ||= []).push(`${e.violatedDirective} ${e.blockedURI}`))));
+  if (c.before) await c.before(page);
+  const unanswered = new Set();
+  await page.route("**/api/**", async (route) => {
+    const req = route.request();
+    const key = routeKey(req.method(), new URL(req.url()).pathname);
+    const answer = c.api[key];
+    if (!answer) {
+      unanswered.add(key);
+      return route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ error: { code: "not_found", message: "No fixture" } }) });
+    }
+    if (answer.hang) return; // never answered: the page's loading state
+    if (answer.abort) return route.abort("internetdisconnected");
+    return route.fulfill({ status: answer.status, contentType: "application/json", body: JSON.stringify(answer.body) });
+  });
+  // The gift's preview is another site: the reveal goes there once the lid pops; never followed here.
+  await page.route(/unwrap-gifts-pim\.netlify\.app/, (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<title>gift</title>" }));
+
+  try {
+    await page.goto(`${base}${c.path}`, { waitUntil: "load" });
+    if (c.skipLink !== false) {
+      await page.locator("a.skip").waitFor({ state: "attached", timeout: 5000 });
+      await page.keyboard.press("Tab");
+      const first = await page.evaluate(() => (document.activeElement?.textContent ?? "").trim());
+      if (first !== "Skip to the page") problems.push(`first Tab reached "${first.slice(0, 40)}", not the skip link`);
+      // Leave nothing focused, so the screenshot shows the page as it opens.
+      await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined));
+    }
+    if (c.step) await c.step(page);
+    for (const words of c.expect) {
+      try {
+        await page.getByText(words, { exact: false }).first().waitFor({ state: "visible", timeout: 5000 });
+      } catch {
+        problems.push(`not shown: "${words}"`);
+      }
+    }
+    for (const words of c.absent ?? []) {
+      if (await page.getByText(words, { exact: false }).filter({ visible: true }).count()) problems.push(`shown but shouldn't be: "${words}"`);
+    }
+    await page.waitForTimeout(motion === "reduce" ? 150 : 600);
+    const h1 = await page.locator("h1").count();
+    if (h1 !== 1) problems.push(`${h1} h1 elements (one expected)`);
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    if (wide > 1) problems.push(`scrolls sideways by ${wide}px`);
+    const csp = await page.evaluate(() => globalThis.__csp ?? []);
+    for (const v of csp) problems.push(`CSP blocked: ${v}`);
+    for (const e of log) if (!(c.failing && /Failed to load resource|ERR_INTERNET_DISCONNECTED/.test(e))) problems.push(`console error: ${e}`);
+    for (const k of unanswered) if (!c.failing) problems.push(`unanswered API call: ${k}`);
+    if (shots) await page.screenshot({ path: join(shots, `${c.name}-${vp.name}${motion === "reduce" ? "-still" : ""}.png`), fullPage: true });
+  } catch (err) {
+    problems.push(`could not check: ${err instanceof Error ? err.message.split("\n")[0] : String(err)}`);
+  } finally {
+    await context.close();
+  }
+  results.push({ name, problems });
+  console.log(`${problems.length ? "FAIL" : "ok  "} ${name}${problems.length ? `\n     - ${problems.join("\n     - ")}` : ""}`);
+}
+
+const browser = await chromium.launch();
+try {
+  for (const c of CASES.filter((x) => !only || x.name.startsWith(only))) {
+    for (const vp of VIEWPORTS) for (const motion of MOTIONS) await check(browser, c, vp, motion);
+  }
+} finally {
+  await browser.close();
+  server.close();
+}
+const failed = results.filter((r) => r.problems.length);
+console.log(`\n${results.length - failed.length} of ${results.length} pass${shots ? `; screenshots in ${shots}` : ""}`);
+process.exit(failed.length ? 1 : 0);

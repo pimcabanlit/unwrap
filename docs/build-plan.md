@@ -38,6 +38,8 @@ plan is the order of work. Update a task's status in the same PR that finishes i
 | Runs need a yes (Dec 3) | Every run Claude starts, including test runs, needs Pim's go-ahead with the agent and model named |
 | Reveal (Pim, Dec 4) | Netlify serves a run's preview with its own `frame-ancestors https://*.netlify.com` in place of the template's CSP ([netlify-setup.md](netlify-setup.md) lesson 16), so no page on `unwrap-pim` can frame a gift. The reveal plays the unwrapping on `unwrap-pim`, then opens the gift's preview as its own page, and the template carries its CSP as a `<meta>` tag as well ([architecture.md](architecture.md), The template's fence). Chosen over `unwrap-pim` proxying the preview's files |
 | Credits until Jan 2 (Pim, Dec 5) | The team used its 300-credit monthly allowance on Dec 5, about 250 of it on production deploys (15 credits each, one per merge to `main`) and 27 on the Dec 4 spike runs. Netlify paused production deploys and Agent Runners until the allowance resets. Pim chose to **stay on Free until Jan 2**: no production deploy and no gift run before the Dec 8 deadline. Work goes on against fakes and on free Deploy Previews, and every ask to merge says what the merge costs ([netlify-setup.md](netlify-setup.md) lesson 23) |
+| Personal before launch (Pim, Dec 5) | Pim will move the team to **Personal** ($9 a month, 1,000 credits) once the phases are built, so the final production deploy of both projects, the template's Drop redeploy and the two sample runs happen before the deadline. Until then nothing spends: work goes on against fakes and on free Deploy Previews. The launch steps after the move take a few hours with checks between them, so the target is to subscribe by **Mon Dec 7, 9:00 AM Manila** (Phase 5) |
+| Sample gifts stay up (Pim, Dec 5) | A sample gift's link can't take it down: every visitor holds it, so one tap would empty the tiangge for everyone until Dec 18 (no production deploy may replace it), and a sample is fictional, so its takedown protects no one. The links in `SAMPLE_GIFT_TOKENS` answer `403 sample` to a takedown and the reveal shows a line instead of the button. It is REVIEW.md rule 11's one written exception |
 | Look and feel (Dec 3) | A Filipino barrio on Christmas Eve night: Tala the elf, the workshop, a countdown to Noche Buena, sound off by default, a game at every wait, pull-the-ribbon reveal. Inspired by what keeps people on Google's Santa Tracker, with nothing copied from it. Every page follows [look-and-feel.md](look-and-feel.md); its mockup, [mockup/index.html](mockup/index.html), is the reference |
 
 ## Open decisions (Pim)
@@ -47,7 +49,7 @@ decides.
 
 | Decision | Options | Recommendation | Needed by |
 | --- | --- | --- | --- |
-| Netlify plan | Stay on Free (1 active run, 300 credits a month with a hard stop) or move to Personal (3 active runs, 1,000 credits, auto recharge at 500 credits for $5) | **Personal.** 300 credits is about $1.67 of model use, and Netlify's docs warn one prompt can use most of it on Free. **Pim, Dec 4: stay on Free for now.** The spikes run on the cheapest models, as few runs as answer the questions, and the plan is decided again from spike 1's credits | Phase 1, task 4 |
+| Netlify plan | Stay on Free (1 active run, 300 credits a month with a hard stop) or move to Personal (3 active runs, 1,000 credits, auto recharge at 500 credits for $5) | **Personal.** 300 credits is about $1.67 of model use, and Netlify's docs warn one prompt can use most of it on Free. **Pim, Dec 4: stay on Free for now.** The spikes run on the cheapest models, as few runs as answer the questions, and the plan is decided again from spike 1's credits. **Pim, Dec 5: Personal once the phases are built** (Decisions already made) | Phase 1, task 4 |
 | AI Credit Usage Limit | A team cap on Agent Runner inference credits | **On**, set below the balance, so runs stop before the sites do. It doesn't cap AI Gateway | Phase 1, task 4 |
 | Template site source | Connected to GitHub (its own repo) or deployed without Git from this repo's `template/` folder with the CLI (runs start from its production deploy) | **Without Git first.** Gift runs then make no branches and skip the contributor check. Connect it to GitHub only if spike 2 fails. **Settled Dec 4 (spike 2):** without Git, deployed by Netlify Drop; a `netlify deploy` can't be a run's starting point | Phase 1, task 3 |
 | Agent and model | Claude, Codex, Antigravity, Muse or OpenCode, each with its model and effort | The cheapest that passes the build check in the cost spike. **Pim, Dec 4: Claude `claude-haiku-5-5`** (4 credits a gift in spike 1; Codex `gpt-6-luna` was 2 credits but missed the joke and hardcoded names). Effort `low` once the API can set it | Phase 2, task 3 |
@@ -263,23 +265,59 @@ model are chosen: Claude `claude-haiku-5-5` (Pim, Dec 4).
 
 ### Phase 4: Guardrails and product readiness (Sun Dec 6)
 
+**Status (Dec 5):** built against fakes and checked in Chromium, with nothing spent. Tasks 1, 2 and 4 are
+done as far as code can take them; task 3's two real runs, and task 2's usage limit, wait for the move
+to Personal (Decisions already made). The tasks below say what is left.
+
 1. **Caps and the queue.** Per visitor: one gift and two tweaks. A global daily cap on runs, stored in
    Blobs. When the team's run limit is reached, the making page says "your elf is next in line" and starts
    the run when a slot frees.
    Done when: unit tests cover each cap, and a second gift started while a run is active shows its place in
    line and then starts on its own.
+   **Done (Dec 5), against the fake.** Every cap has its tests (`tests/app/start.test.mts`,
+   `status.test.mts`): the visitor's gift under both keys, the day's runs, two retries, two tweaks, one fix
+   per session and the line's length. "Phase 4, task 1" in `status.test.mts` is this Done when: with the
+   team's one run slot taken, a second gift waits first in line, its page shows the place, and once the
+   slot frees its next ask starts it with no click. The home page's workshop sign now reads the real line
+   (`GET /api/workshop`, `netlify/lib/workshop.mts`): "The bench opens soon" until a start could run, "The
+   elves are resting" during the credit pause, then the number in line. It shows no "benches free" count,
+   since Netlify gives none without listing runs.
 2. **Credit protection.** The AI Credit Usage Limit is set (Pim). When a run is refused for credits
    (`429 ai_credit_limit_reached` or `ai_credit_limit_exceeded`), the app says the elves are resting and
    offers the sample gifts.
    Done when: a simulated credit refusal shows that message, and the sample gifts still open.
+   **Built (Dec 5); the usage limit waits for the move to Personal.** A credit refusal (start, tweak or
+   fix request) rests the gift and pauses starts for 10 minutes (Phase 2, task 3); the workshop's resting
+   screen now shows sleeping Tala, "Try again" and the sample stalls themselves, and the review step offers
+   "Unwrap a sample gift meanwhile" beside any refusal that waiting fixes. Checked in Chromium against a
+   simulated refusal (`scripts/check-app.mjs`: `workshop-resting`, `make-review-resting`); the samples
+   open from there once they exist (task 3). The AI Credit Usage Limit is Pim's setting, set after the
+   move, below the new balance.
 3. **Sample gifts.** Two finished gifts, made by real runs: lola and the burnt bibingka, and one for a
    barkada. They are the two stalls in the home page's tiangge; one tap unwraps one, with no run.
    Done when: logged out, each sample unwraps from the home page in under 5 seconds.
+   **Built (Dec 5); the two runs wait for the move to Personal.** `GET /api/samples`
+   (`netlify/lib/links.mts`, `listSamples`) lists each live gift in `SAMPLE_GIFT_TOKENS` with its link and
+   box; the tiangge's stalls (`src/components/SampleStalls.tsx`) open its reveal with one tap and start no
+   run, and a stall with no live sample says "Opening soon". A sample's link can't take it down (Decisions
+   already made). Tested against in-memory stores and checked in Chromium. To make them, after the move:
+   the template's Drop redeploy and the settings (Phase 2, task 3), a production deploy, then the two
+   gifts made through the app from fictional answers (`prompts/examples/lola-bibingka.json` and a barkada
+   one) with drawn "photos", wrapped, and their tokens set in `SAMPLE_GIFT_TOKENS`, then one more
+   production deploy so the setting is read (about 8 credits for the runs and 15 a deploy).
 4. **States and polish.** Empty, loading and error states on every page, each in the barrio's style
    (queued, resting and needs-help each with its own Tala); mobile first; keyboard reachable; readable
    contrast; sound off until tapped; every animation has a reduced-motion version.
    Done when: every page has been opened in each state at 375px and 1280px, with a screenshot, and
    checked against [look-and-feel.md](look-and-feel.md) with reduced motion on and off.
+   **Done (Dec 5), against mocked answers.** `node scripts/check-app.mjs --shots <dir>` serves the built
+   app as `netlify.toml` does (its rewrites, its 404 and its CSP) and opens 34 page states (home with two,
+   one and no samples, the sign's states and the API down; the interview's notice, a question, the review
+   and two refusals; the workshop's 15 states; the reveal's 7; both not-found pages) at 375px and 1280px,
+   with reduced motion off and on: 136 screenshots. Each must show its own words, have one `h1`, raise no
+   console error, page error or CSP violation, never scroll sideways, and send the first Tab to the skip
+   link. Fixed on the way: the interview, the workshop's bench and the reveal had no `h1`. Queued, resting
+   and needs-help each have their own Tala now (`TalaWaiting` in `src/art/art.tsx`).
 
 **Feature freeze: end of Sun Dec 6.** After this, only bug fixes and submission material.
 

@@ -75,7 +75,10 @@ These are the failures that matter here. Any instance is **Important**, never a 
     added to the app; the content check on interview answers removed or weakened.
 11. **Demo-only code paths.** A gift ID, run ID, deploy ID, site ID or name written into logic instead
     of read from settings or data; code that branches on the sample gifts; a page that works only for
-    a sample. Sample gift data itself is fine.
+    a sample. Sample gift data itself is fine. **One exception** (Pim, Dec 5): a link listed in
+    `SAMPLE_GIFT_TOKENS` can't take its gift down (`takeDown` and `liveBox` in `netlify/lib/links.mts`
+    read `deps.sampleTokens`), because every visitor holds it. Report any other branch on samples, or
+    this one reading anything but that setting.
 12. **Docs that lie.** `CLAUDE.md`, `README.md`, `REVIEW.md` or a file in `docs/` stating commands,
     files, endpoints, keys, caps, slots, decisions, statuses or checklist items that the diff makes
     untrue; a task the diff finishes whose status in `docs/build-plan.md` isn't updated; a spike
