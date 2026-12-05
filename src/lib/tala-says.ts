@@ -14,6 +14,8 @@ export const TALA_SAYS: ReadonlyArray<[RegExp, string]> = [
   [/check-gift|\btest(s|ing)?\b|\bcheck(s|ing)?\b|verif/, "Playing it through to test every part."],
   // Any other reading comes before what is read: "Read file `gift/game.js`" studies the game, it doesn't build it.
   [/\b(cat|head|tail|less|sed|grep|ls|read(ing)?|view(ing)?|open(ing)?|look(ing)? at|inspect(ing)?)\b/, "Studying the gift's pieces before she starts."],
+  // The Agent Runner's own write-up of the run (".netlify/results.md"), not a gift file.
+  [/results\.md|\bsummar(y|ise|ize|ising|izing)\b|\bwrite-?up\b/, "Jotting down what she made in the workshop log."],
   [/palettes?\b|colou?rs?\b/, "Picking the colours."],
   [/content\.json|\btitles?\b|\bcaptions?\b|\bwords?\b|\bwording\b/, "Writing the words: the title, the photo captions and your message."],
   [/\bmessages?\b|\bletters?\b|\bnote\b/, "Tucking your message into the gift."],

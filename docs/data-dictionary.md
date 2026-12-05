@@ -256,7 +256,7 @@ Rules the prompt states and the build check enforces where it can:
   `api.reducedMotion` is true.
 - Starts on a title screen, playable with touch, mouse and keyboard, winnable in 30 to 60 seconds with
   progress shown, and still looks finished when `api.photos` is empty.
-- Only the palette's colours and shades of them. No third-party characters, logos, brands or song lyrics.
+- The palette's colours and shades of them, except the things in the joke, which keep their real colours (a rice cake is golden-brown whatever the palette; Pim, Dec 5). No third-party characters, logos, brands or song lyrics.
 
 ## What the gift asks Unwrap
 

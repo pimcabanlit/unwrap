@@ -94,14 +94,20 @@ The game must:
   Enter.
 - Be playable with touch, mouse and keyboard alone, and winnable in 30 to 60 seconds by a
   grandparent on a phone. Show progress toward the win (for example "4/10").
+- Go at a grandparent's pace: anything the player must catch or save in time (a cake burning, a
+  falling ornament) stays catchable for at least 6 seconds, at most two things need saving at once,
+  and a miss costs only that one thing, never the game.
 - Call `api.won()` exactly once, then show a win screen that can be replayed.
 - Draw the things in the joke so the recipient names them at a glance: the right shape, colour and
   one telling detail, big enough to tap (40 px or more). For example, a rice cake is a round,
-  golden-brown cake with a few darker toasted spots, on a circle of green banana leaf; as it burns it
-  turns dark brown, then black. A plain rectangle is not a rice cake.
+  golden-brown cake with a few darker toasted spots, on a circle of green banana leaf that shows only
+  as a thin rim; as it burns it turns dark brown, then black. A plain rectangle is not a rice cake, and
+  a green cake is not one either. Give these things their real colours as fixed values (golden-brown
+  `#D9A441`, banana leaf `#3E8E41`), whatever the palette.
 - Show no control instructions during play (no "← →", "SPACE" or "tap" text in a corner): the page
   shows `howToPlay` above the game. The title screen may say how to start.
-- Look finished without photos too, and use only `api.palette` colours plus shades of them.
+- Look finished without photos too. Use `api.palette` colours, plus shades of them, for everything
+  except the things in the joke, which keep their real colours.
 - Draw everything with canvas shapes and text. No image files, fonts, sounds or libraries.
 - Run on one `requestAnimationFrame` loop with the time step capped (for example at 0.05 seconds).
 - With `api.reducedMotion`, move slower and avoid shaking and flashing.

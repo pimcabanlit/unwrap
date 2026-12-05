@@ -23,6 +23,8 @@ test("other tasks an agent reports land on a fitting line, and anything else on 
   assert.equal(talaSays("Writing the oven game in gift/game.js"), "Building the game, one piece at a time.");
   assert.equal(talaSays("Drawing Lola's sprite"), "Drawing the characters.");
   assert.equal(talaSays("Read file `gift/game.js`"), "Studying the gift's pieces before she starts.");
+  // The Agent Runner's own write-up of a run (Dec 5, 2:17 PM): not a gift file.
+  assert.equal(talaSays("Edit file `.netlify/results.md`"), "Jotting down what she made in the workshop log.");
   assert.equal(talaSays("Thinking"), "Tala is hard at work on your gift.");
 });
 
