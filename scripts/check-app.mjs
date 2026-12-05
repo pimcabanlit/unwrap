@@ -181,7 +181,7 @@ const CASES = [
   { name: "replay-chat", path: "/workshop/replay", api: home, expect: ["Watch a gift being made", "what do you call them"], absent: ["A replay of a real run"] },
   { name: "replay-workshop", path: "/workshop/replay", api: home, step: (p) => skipTo(p, ["Skip to the workshop"]), expect: ["Configuring environment", "Every step of the real run"] },
   { name: "replay-trace", path: "/workshop/replay", api: home, step: (p) => skipTo(p, ["Skip to the workshop", "See entire trace"]), expect: ["Every step of the real run", "Wrapping a test copy so you can play it", "Checked and ready"] },
-  { name: "replay-end", path: "/workshop/replay", api: home, step: (p) => skipTo(p, ["Skip to the workshop", "Skip to the end"]), expect: ["Checked and ready.", "Then Mara wrapped it", "Make your own", "The real run took 65 seconds", "Deploying preview"] },
+  { name: "replay-end", path: "/workshop/replay", api: home, step: (p) => skipTo(p, ["Skip to the workshop", "Skip to the end"]), expect: ["Checked and ready.", "Then Mara wrapped it", "Make your own", "The real run took 86 seconds", "Deploying preview"] },
 
   { name: "reveal-finding", path: `/g/${TOKEN}`, api: { "POST /api/reveal": { hang: true } }, expect: ["Finding your gift"] },
   { name: "reveal-live", path: `/g/${TOKEN}`, api: { "POST /api/reveal": ok({ ...SAMPLES[0], sample: false, link: undefined }) }, expect: ["For Lola Ising", "Take this gift down"], absent: ["Para kay"] },

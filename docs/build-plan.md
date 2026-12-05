@@ -454,7 +454,9 @@ is Early Access and has never run on this team. The rules for this phase:
    **Built (Dec 5).** `src/lib/replay.ts` (the recording of the run, Dec 5, 12:37 PM Manila: claude,
    claude-haiku-5-5, 65 seconds, the build check passed first time), `src/pages/Replay.tsx` at
    `/workshop/replay`, a link under the home page's buttons and in the workshop band, and the cases
-   `replay-chat`, `replay-workshop` and `replay-end`.
+   `replay-chat`, `replay-workshop` and `replay-end`. **Re-recorded (Dec 5, 2:17 PM Manila)** from the
+   lola sample remade on the two-panel template (claude, claude-haiku-5-5, 86 seconds, the build check
+   passed first time), so the replay ends on the gift the tiangge opens; `replay-trace` added.
 
 **Feature freeze: end of Sun Dec 6.** After this, only bug fixes and submission material.
 
