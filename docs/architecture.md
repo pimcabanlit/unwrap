@@ -157,15 +157,15 @@ flowchart LR
 ### Pages and their paths
 
 One React app (`index.html` and `src/`), with a small router over the History API. `netlify.toml`
-rewrites only these paths to `index.html`, so `/api/*` always reaches the functions and any other path
-gets the static `404.html`.
+rewrites only these paths to `index.html` (a gift's link to `gift.html`, the same app with the gift's
+share card), so `/api/*` always reaches the functions and any other path gets the static `404.html`.
 
 | Path | Page | Notes |
 | --- | --- | --- |
 | `/` | Home: the plaza, the tiangge, the workshop window, the route, the promise | |
 | `/make` | Tell Tala: the interview | |
 | `/workshop/{giftId}` | The workshop (making page), then the preview and tweaks | `noindex`, `no-store` |
-| `/g/{token}` | The reveal | `noindex`, `no-store`. The page asks `POST /api/reveal` with the token in the body (step 9 above) |
+| `/g/{token}` | The reveal | `noindex`, `no-store`. Served from `gift.html`, whose `og:` and `twitter:` tags are the same for every gift ("A gift for you", `/share/gift.jpg`, no `og:url`), so a chat's preview shows nothing of the gift and no function reads the link (Phase 5, task 3). The page asks `POST /api/reveal` with the token in the body (step 9 above) |
 
 The interview's routes (Phase 2, task 2; the rules are in [data-dictionary.md](data-dictionary.md),
 Validation rules). The handlers live in `netlify/lib/drafts.mts`, written to run on in-memory stores in

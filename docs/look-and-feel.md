@@ -198,7 +198,9 @@ workshop page says its link was shown once.
 from Mara"), and the hint "Pull the ribbon". Drag the ribbon (or tap, or Enter) to untie it, tap the
 paper to tear it, and the lid pops, then the tab opens the gift. "Take this gift down" sits under the box (a sample gift shows "Everyone can open it, so it stays up for
 the next visitor" there instead; Pim, Dec 5). No sign-in,
-`noindex`. Built Dec 5 (`src/pages/Reveal.tsx`): three taps tear the paper, the scene and the hint take
+`noindex`. A link pasted into a chat previews as the share card: the box in parol paper and a gold
+ribbon under the night sky, "A gift for you" and "Pull the ribbon to open it", the same for every gift
+(`public/share/gift.jpg`; the home page's card says "Give a gift built just for them"). Built Dec 5 (`src/pages/Reveal.tsx`): three taps tear the paper, the scene and the hint take
 the gift's palette, confetti flies when the lid pops, and with reduced motion the box shows with one
 "Open" button and the page fades. "Take this gift down" opens a confirm ("Take this gift down?", "Keep
 it", "Take it down") in place; after it, and for an unknown link, the page is the plain grey "This gift

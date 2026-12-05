@@ -13,11 +13,11 @@ test("netlify.toml keeps its $schema line first and builds the app with Vite", (
   assert.match(toml, /publish = "dist"/);
 });
 
-test("only the app's own routes are rewritten to index.html, so /api/* stays with the functions", () => {
+test("only the app's own routes are rewritten, a gift's link to gift.html, so /api/* stays with the functions", () => {
   const toml = read("netlify.toml");
-  const froms = [...toml.matchAll(/from = "([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(froms, ["/make", "/workshop", "/workshop/*", "/g/*"]);
-  assert.ok(!froms.includes("/*"));
+  const rewrites = [...toml.matchAll(/from = "([^"]+)"\s+to = "([^"]+)"/g)].map((m) => `${m[1]} ${m[2]}`);
+  assert.deepEqual(rewrites, ["/make /index.html", "/workshop /index.html", "/workshop/* /index.html", "/g/* /gift.html"]);
+  assert.ok(!rewrites.some((r) => r.startsWith("/* ")));
 });
 
 test("a gift's link and the workshop are noindex and no-store; every static page has a CSP and no referrer", () => {

@@ -405,6 +405,16 @@ is Early Access and has never run on this team. The rules for this phase:
    Done when: on the Deploy Preview, the tags are in the HTML of `/` and of `/g/<any token>` as served,
    before any JavaScript runs; the images are 1200 by 630 and under 300 KB; and the card is checked at
    375px and 1280px. A real chat's preview needs `unwrap-pim` public, so it is checked in Phase 6, task 2.
+   **Built (Dec 5).** Two cards, `public/share/home.jpg` and `public/share/gift.jpg` (1200 by 630, about
+   100 KB and 65 KB), drawn by `scripts/make-share-cards.mjs` from the app's own art and fonts.
+   `index.html` holds the home page's tags between share markers; since a gift's link needs its own card
+   and nothing reads the link, the build writes `gift.html`, the same page with the gift's tags and no
+   `og:url` (`shared/share.ts`, emitted by `vite.config.ts`), and `netlify.toml` rewrites `/g/*` to it
+   instead of `index.html`. That rewrite makes the change High tier, not Medium. `tests/app/share.test.mts`
+   holds both blocks to `shared/share.ts`, the pictures' size and weight, and that the gift's block has no
+   field a gift or link could fill; `scripts/check-app.mjs` now serves `netlify.toml`'s rewrites as written
+   and checks every page's card at 375px and 1280px, with no `og:url` and nothing of the token in a gift
+   page's head. The served HTML on the Deploy Preview follows in its PR.
 4. **Thank-you notes.** The recipient writes a short note back from the reveal page, and the giver reads
    it on their own gift's page ("Your gift is wrapped", which only the giver's edit cookie opens). It
    travels through the app's own route, `POST /api/reveal/note`, into Blobs, not Netlify Forms (Pim,
