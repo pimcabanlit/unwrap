@@ -301,7 +301,9 @@ to Personal (Decisions already made). The tasks below say what is left.
    **Made Dec 5.** Both samples were made through the app on production in Pim's Chrome: lola at 2:37 PM
    Manila (the measured run noted below, then two tweaks) and the barkada at about 2:50 PM (parol paper, gold
    ribbon), each wrapped, and their two tokens set in `SAMPLE_GIFT_TOKENS` at 3:05 PM; the tiangge shows
-   them from the next production deploy. Done when is checked after that deploy. `GET /api/samples`
+   them from the next production deploy. Done when is checked after that deploy. The launch limits, set
+   the same afternoon (Pim's choice): 5 runs a day and 2 gifts a visitor ([architecture.md](architecture.md),
+   Cost plan). `GET /api/samples`
    (`netlify/lib/links.mts`, `listSamples`) lists each live gift in `SAMPLE_GIFT_TOKENS` with its link and
    box; the tiangge's stalls (`src/components/SampleStalls.tsx`) open its reveal with one tap and start no
    run, and a stall with no live sample says "Opening soon". A sample's link can't take it down (Decisions
