@@ -442,6 +442,20 @@ is Early Access and has never run on this team. The rules for this phase:
    `tests/app/notes.test.mts` holds each part of the Done when, and that a note's words are never logged;
    `scripts/check-app.mjs` adds the form, sent and refused, and the giver's page with and without a note.
 
+5. **Replay: "Watch a gift being made"** (Pim, Dec 5: judges won't appreciate the app from a sample
+   alone, and a live run costs credits). A page that plays back the real run that made the lola sample:
+   Tala's chat with its answers, then the workshop from the recorded status answers at their real
+   spacing (played 3 times faster, and the page says so), then "Pull the ribbon" on the real sample. No
+   run starts and nothing is spent. Built before the final deploy, so one production deploy carries it.
+   Medium tier (a page, its tests and docs). Done when: `tests/app/replay.test.mts` holds the recording
+   in order from the first answer to ready, the speed, the belt lit by the live rules and the chat built
+   from `src/lib/talk.ts`, and `scripts/check-app.mjs` opens the chat, the workshop and the end at 375px
+   and 1280px, reduced motion off and on.
+   **Built (Dec 5).** `src/lib/replay.ts` (the recording of the run, Dec 5, 12:37 PM Manila: claude,
+   claude-haiku-5-5, 65 seconds, the build check passed first time), `src/pages/Replay.tsx` at
+   `/workshop/replay`, a link under the home page's buttons and in the workshop band, and the cases
+   `replay-chat`, `replay-workshop` and `replay-end`.
+
 **Feature freeze: end of Sun Dec 6.** After this, only bug fixes and submission material.
 
 ### Phase 6: Launch and submission (Mon Dec 7, buffer to Tue Dec 8, 3:59 PM)
@@ -499,6 +513,7 @@ This is the path the home page leads a judge through.
 | Time | What the judge sees | What it proves |
 | --- | --- | --- |
 | 0:00–0:15 | The barrio at night: "Give a gift built for someone you love", the countdown to Noche Buena, two sample gifts on the tiangge's stalls and "Make a gift" | The idea in one line, and a world worth staying in |
+| 0:15–1:15 | Or "Watch a gift being made": the lola sample's whole trip replayed from the real run, chat, workshop and ribbon, in about a minute, with nothing spent | The agent at work, for a judge who won't start a run |
 | 0:15–0:40 | They unwrap a sample: pull the ribbon, tear the paper, then lola rescuing rice cakes from the oven, with her photo on the title screen and the letter unfolding on a win | It delights before it asks for anything |
 | 0:40–1:10 | "Make a gift": Tala's chat, a few short questions and a photo, filling the memory box | Anyone can do it, with no prompting skill |
 | 1:10–2:00 | The workshop: Tala's bubble shows the agent's real current task, the stations light as it works, and the catch-the-parols game fills the wait. A run takes minutes (spike 1 gives the number), so the page says how long and lets them keep exploring the samples. With Netlify Server (Phase 5), the bubble changes as the run does, over a stream. The ⓘ drawer names the primitive behind each screen | An Agent Runner is the core feature, live, with Week 1's second primitive behind the elf |

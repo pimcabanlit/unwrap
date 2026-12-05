@@ -31,14 +31,14 @@ na bato, a jeepney, banig, rice cakes, Noche Buena.
 | Preview and tweaks | The tweak bench | The gift on an easel; each of the two tweaks is a coin |
 | Send | The wrapping table | Paper and ribbon to pick, a gift tag with the names, then the private link |
 | Reveal | The box itself | Pull the ribbon, tear the paper, the lid pops |
-| The gift | The template's own page | Its palette, the photo in a ring, the game, then the giver's letter |
+| The gift | The template's own page | Its palette, the photo in a ring, then "Play the game" and "Open the message", each a panel over the gift |
 
 ## Rules
 
 1. **Something always moves, nothing waits on it.** Every screen has life (a parol sways, bulbs blink,
    Tala bobs), but no animation blocks a click, and every long one can be skipped.
 2. **Every signal is real.** Anything that looks like progress or state comes from real data, never a
-   timer: Tala's bubble is the run's `current_task`, word for word; a station lights only from a real
+   timer: Tala's bubble is picked by code from the run's `current_task`, with its exact words one tap away; a station lights only from a real
    signal (see Making below); the workshop sign's "benches free" and "in line" come from the queue; the
    "Checked!" stamp lists the build check's real results. If there is no signal, nothing moves forward.
 3. **Every wait is play.** The making page has a game while the run works, and the gift is a game.
@@ -98,7 +98,7 @@ template (`template/assets/fonts/`, each with its OFL licence), so it loads noth
 | --- | --- | --- |
 | Display | Bagel Fat One | Headlines, the logo, scene titles, the "Checked!" stamp |
 | Body | Nunito (600, 800, 900) | Everything people read |
-| Mono | Space Mono | Small labels in capitals, the countdown, Tala's current-task line (it is the agent's own words) |
+| Mono | Space Mono | Small labels in capitals, the countdown, the agent's own words behind "Peek at Tala's techy notes" |
 | Hand | Caveat | Gift tags, signatures, "Opening soon" stickers |
 
 All four are under the SIL Open Font License. The app **self-hosts** them; it doesn't load them from
@@ -157,7 +157,8 @@ On every screen of `unwrap-pim`, fixed at the top:
 
 ## Screen by screen
 
-**Home.** The headline "Give a gift built for someone you love" (no full stop; Pim, Dec 5) with "Make a gift" and "Unwrap a sample", and
+**Home.** The headline "Give a gift built for someone you love" (no full stop; Pim, Dec 5) with "Make a gift" (no arrow, so it doesn't seem to point at its neighbour) and "See a gift made", which
+opens the replay, then a text link "Or unwrap a finished sample" to the tiangge (Pim, Dec 5), and
 a little below them one parol hanging from a string of bulb lights strung across the street, like the
 bulbs that divide the page, swaying from its ring
 (Pim, Dec 5: no kicker or lead line above or below the headline, no small parols at the sides, and the wire as a
@@ -185,9 +186,16 @@ over" is a quiet outlined pill, not an underlined link (Pim, Dec 5). The memory 
 each answer drops in as a token that settles into tissue paper inside it, its lower half hidden by the
 box's front, the first in front and later ones further back (`MemoryBox` in `src/art/art.tsx`). A refusal that waiting fixes (the elves resting, a full line, today's
 caps, the bench not open yet) is shown in Tala's words with "Unwrap a sample gift meanwhile" beside it.
+Once this browser's gift is wrapped or taken down, "Make a gift" starts a new interview, and the notice
+links the wrapped one ("Your last gift is wrapped. See it, and any note back"; Pim, Dec 5).
 
-**Making.** Tala hammers at the bench. Her bubble shows the run's `current_task` (cut to 140 characters,
-as text), how long it has run, and how long a gift usually takes. The bubble changes as the run does,
+**Making.** Tala hammers at the bench. Her bubble, labelled "Tala's current task", says what she is doing
+in plain, playful words ("Writing the words: the title, the photo captions and your message.", "Building
+the game, one piece at a time."), never a file name or a command (Pim, Dec 5: a giver won't know what
+`gift/game.js` is). Code picks the line from the run's real `current_task` by a fixed list of rules
+(`src/lib/tala-says.ts`), never a timer and never a model, and the exact words (cut to 140 characters, as
+text) stay one tap away under "Peek at Tala's techy notes". During the last check the label is "The last
+check". The bubble also shows how long the run has gone and how long a gift usually takes. The bubble changes as the run does,
 over Netlify Server's stream, and looks the same when the page falls back to polling. Below her, eight stations: Brief,
 Palette, Words, Message, Oven, the game's sprite, Controls, Check. A station lights when its signal
 arrives:
@@ -198,12 +206,28 @@ arrives:
 | Palette to Controls | The `current_task` text mentions that station's work (a fixed keyword list in code). A station never goes back out, and the bubble stays the source of truth |
 | Check | The build check runs; its three ticks are its real rules |
 
-The waiting game (catch the falling parols) sits under the stations. The queued ("Tala's next in line",
+A small Tala walks along the conveyor under the stations to the one a real signal lit, and stands by
+the last one lit between tasks (Pim, Dec 5: she should move, not only hammer). The waiting game (catch
+the falling parols) sits under the stations in a gold-edged card headed "Play while you wait", a few
+parols already falling and "Tap the parols!" on it until the first catch; a pink "Play while you wait ↓"
+in Tala's bubble takes the giver to it, so it is seen. The queued ("Tala's next in line",
 with the real place), resting (the elves are resting, with the samples) and needs-help states each get
 their own Tala picture and one clear button. Built Dec 5 (`TalaWaiting` in `src/art/art.tsx`): queued, Tala holds up a ticket with
 the real place; resting, she sleeps on a pillow under a drifting Zzz, with "Try again" and the sample
 stalls; needs-help, she waves for a hand with a worried face, with "Try again". The Zzz and the wave move
 only when motion is allowed. Queued shows the sample stalls too, to fill the wait.
+
+**Replay ("Watch a gift being made", `/workshop/replay`).** For a judge who won't start a run: the lola
+sample's whole trip in about a minute, linked under the home page's two buttons and from the workshop
+band. Three acts, named at the top: Tala's chat with the sample's fictional answers (her own fixed lines
+from `src/lib/talk.ts`, the drawn photo as a polaroid), the workshop, and "Checked and ready" with "Pull the
+ribbon" on the real sample. The workshop act is the real run's status answers, recorded on production on
+Dec 5 (asked every 3 seconds), in order and at their real spacing played 3 times faster; the bubble, the
+stations (by the live rules) and a log of each recorded step with its real time (Tala's plain line, the
+recorded words under it) all come from the recording, so the "never a timer" rule holds: the timer only plays back what happened, and the page says
+so ("A replay of a real run · 3× faster"). "Skip to the workshop", "Skip to the end" and "Watch again" are
+text buttons. With reduced motion everything shows at once. Built Dec 5 (`src/pages/Replay.tsx`,
+`src/lib/replay.ts`).
 
 **Preview and tweaks.** The gift on the easel, a picture of its Deploy Preview (a preview can't be framed;
 "Play the whole gift" opens it). Two coins for the two
@@ -211,7 +235,13 @@ tweaks; spending one starts a follow-up session and Tala goes back to work. Idea
 "use her nickname"). "Play the whole gift" and "Wrap it up". Built Dec 5 (`src/components/TweakBench.tsx`)
 as the workshop's ready screen: until the gift's picture exists the easel shows the "Checked!" stamp, a
 spent coin dims instead of flying off, and a change that didn't make it shows its message on a capiz
-note in place of the box. "Wrap it up" opens the wrapping table (Phase 3, task 3).
+note in place of the box. "Wrap it up" opens the wrapping table (Phase 3, task 3). Pim, Dec 5: the
+heading is just "Change anything" (no kicker, no "Only you can see this", no "Your change" label), the
+"Checked!" stamp sits clear of its ticks, and "Play the whole gift" first shows a capiz popup: the gift
+opens in a new tab to play through, then come back to this tab and press "Wrap it up", which makes the
+private link. "Wrap it up" stays shut ("Play the whole gift first. Then you can wrap it.") until this
+version of the gift has been opened; a tweak makes a new version, so it asks again. The wrapped page has
+"Make another gift".
 
 **Send.** Pick the paper (banig, parol, capiz) and the ribbon (leaf green, gold, red), stored as the
 gift's `wrap`; the tag shows the recipient's and giver's names from the answers. "Wrap it and get the
@@ -239,13 +269,18 @@ it on the page where they made this gift.", with "Write it again". A sample gift
 giver's "Your gift is wrapped" page shows the note under "Play the whole gift" as a capiz card: "A note
 back" and the day in small caps, then the words in Caveat (Phase 5, task 4).
 
-**The gift.** The template's fixed layout: the title and subtitle, the photo in a ring with its caption,
-the game with its how-to-play line, then the giver's letter, folded until the game is won. A "Just open
-the message" link sits under the game from the start, so no one is kept from the letter by a game they
-can't win. Then the song title.
+**The gift.** The template's fixed layout, sized to fit a phone's screen without much scrolling (Pim,
+Dec 5): the title and subtitle, the photo in a ring with its caption, then two big buttons, "Play the
+game" and "Open the message", then the song title. There is no "For … · from …" line. Each button opens
+a panel over the gift with "← Back" at its top (Escape works too), and the gift behind it is inert. The
+game's panel has the game's title, its how-to-play line, the game, and "Open the message" under it; the
+message's panel has "A message from {giver}", the letter unfolding, and "Play the game". Neither locks
+the other, so no one is kept from the letter by a game they can't win. The game starts the first time
+its panel opens. The game draws no control hints in a corner: the how-to-play line above it says them.
 Before it opens, the gift shows a wrapped box while it asks Unwrap whether it is live; a gift that was
 taken down says "This gift isn't here any more.", and one Unwrap can't answer for says so with a retry.
-Winning throws a little confetti (none with reduced motion) and unfolds the letter. The layout is one
+Winning throws a little confetti (none with reduced motion), shows the win line under the game and
+makes its "Open the message" glow. The layout is one
 column up to 560px wide, from 375px phones to desktops.
 
 ## Accessibility

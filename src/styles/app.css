@@ -327,7 +327,7 @@ a.stall:hover, a.stall:focus-visible { transform: translateY(-3px); }
 .station.done::after { content: "✓"; position: absolute; top: -8px; right: -6px; width: 24px; height: 24px; border-radius: 50%; background: var(--teal); color: var(--night); display: grid; place-items: center; font-weight: 900; font-size: 13px; }
 .station { transition: background .3s, transform .3s; }
 .task-bubble .bubble-trouble { font-size: 13px; font-weight: 700; color: #8A1F4A; }
-.stamp { justify-self: center; display: grid; gap: 14px; justify-items: center; text-align: center; }
+.stamp { justify-self: center; display: grid; gap: 34px; justify-items: center; text-align: center; }
 .stamp .ink { font: 400 clamp(34px, 6vw, 56px)/1 var(--display); color: var(--magenta); border: 6px solid var(--magenta); border-radius: 18px; padding: 8px 22px; transform: rotate(-7deg); animation: thump .5s cubic-bezier(.2,1.8,.5,1); }
 @keyframes thump { from { transform: rotate(-7deg) scale(2.4); opacity: 0; } }
 .stamp ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; font-weight: 800; color: var(--teal); }
@@ -515,3 +515,65 @@ a.stall:hover, a.stall:focus-visible { transform: translateY(-3px); }
 .tw-note { background: var(--capiz); color: var(--night); border-radius: 16px; padding: 12px 14px; font-weight: 700; margin: 0; box-shadow: 0 4px 0 #B9AE8E; }
 .runner { font: 700 14px var(--mono); color: var(--gold); margin: 0; }
 @media (prefers-reduced-motion: reduce) { .coin { transition: none; } }
+
+/* ---------- Replay: "Watch a gift being made" (src/pages/Replay.tsx) ---------- */
+.watch-link { display: inline-block; margin-top: 14px; color: var(--ink); font-weight: 800; text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 4px; min-height: 44px; padding-block: 10px; }
+.workshop-band .big-btn.teal { justify-self: start; margin-top: 6px; }
+.replay-head { display: grid; gap: 10px; text-align: center; justify-items: center; max-width: 760px; margin: 0 auto; }
+.replay-head .lead { margin: 0; color: var(--dim); }
+.replay-acts { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.replay-acts li { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 999px; background: #241A5C; color: var(--dim); font-weight: 800; font-size: 14px; }
+.replay-acts li span { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #2F2484; font: 700 13px var(--mono); }
+.replay-acts li.cur { background: var(--gold); color: var(--night); }
+.replay-acts li.cur span { background: var(--night); color: var(--gold); }
+.replay-acts li.done { background: #2C6B5C; color: #DFFCF6; }
+.replay-controls { min-height: 44px; }
+.replay-controls .link-btn { min-height: 44px; }
+.replay-chat { max-width: 720px; width: 100%; margin: 0 auto; grid-template-rows: auto minmax(0, 1fr); height: min(560px, calc(100dvh - var(--top) - 220px)); min-height: 420px; }
+.run-log { background: #1C1450; border: 2px solid #2D2275; border-radius: 26px; padding: 18px 20px; display: grid; gap: 10px; }
+.run-log ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.run-log li { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 10px; font: 400 14px/1.45 var(--mono); color: var(--dim); overflow-wrap: anywhere; }
+.run-log li time { color: var(--teal); font-weight: 700; }
+.run-log li.cur { color: var(--ink); }
+.replay-done .btn-row { justify-content: center; }
+@media (prefers-reduced-motion: reduce) { .replay-chat { height: auto; max-height: none; } .replay-chat .chat { overflow: visible; } }
+
+/* ---------- Before the gift opens in a new tab (TweakBench's PlayNote) ---------- */
+.play-note { border: 0; border-radius: 26px; padding: 26px 24px; max-width: min(480px, calc(100% - 32px)); background: var(--capiz); color: var(--night); box-shadow: 0 8px 0 #B9AE8E, 0 30px 80px rgba(0, 0, 0, .55); }
+.play-note::backdrop { background: rgba(10, 6, 30, .72); }
+.play-note h2 { margin: 0 0 10px; font: 400 26px/1.15 var(--display); color: var(--plum); }
+.play-note p { margin: 0 0 10px; font-size: 16px; color: #3A2F5E; }
+.play-note b { color: var(--night); }
+.play-note .btn-row { margin-top: 16px; align-items: center; }
+.play-note .link-btn { color: #5A4F7E; min-height: 44px; }
+@media (prefers-reduced-motion: no-preference) { .play-note[open] { animation: pop .3s cubic-bezier(.3, 1.6, .5, 1); } }
+.tw-lock { margin: 0; color: var(--dim); font-size: 14px; font-weight: 700; }
+.big-btn.pink:disabled { box-shadow: 0 6px 0 #5E2A52; }
+.notice-last { margin: 0 0 4px; padding: 10px 12px; border-radius: 12px; background: #E9F9F5; color: #1E5C50; font-size: 14.5px; }
+.notice-last a { color: #0F6B5B; font-weight: 800; }
+
+/* ---------- Tala on the conveyor (StationBelt) and the waiting game's invitation ---------- */
+.belt { padding-bottom: 78px; }
+.belt-walker { position: absolute; bottom: 16px; width: 50px; left: calc(12px + (100% - 24px) * (var(--i) + .5) / 8 - 25px); transition: left .9s ease-in-out; }
+.belt-walker svg { display: block; width: 100%; height: auto; overflow: visible; }
+@media (max-width: 860px) { .belt-walker { left: calc(12px + (100% - 24px) * (var(--col4) + .5) / 4 - 25px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .belt-walker.walking { animation: walkhop .42s ease-in-out infinite alternate; }
+}
+@media (prefers-reduced-motion: reduce) { .belt-walker { transition: none; } }
+@keyframes walkhop { from { transform: translateY(0) rotate(-4deg); } to { transform: translateY(-5px) rotate(4deg); } }
+.play-wait { justify-self: start; margin-top: 2px; border: 0; border-radius: 999px; padding: 8px 16px; min-height: 40px; background: var(--magenta); color: #fff; font: 900 14px var(--body); box-shadow: 0 4px 0 #A8235A; }
+@media (max-width: 760px) { .play-wait { justify-self: center; } }
+@media (prefers-reduced-motion: no-preference) { .play-wait { animation: nudge 1.6s ease-in-out infinite; } }
+@keyframes nudge { 0%, 70%, 100% { transform: none; } 80% { transform: translateY(3px); } 90% { transform: translateY(-1px); } }
+.waitgame { border-color: var(--gold); box-shadow: 0 0 0 4px rgba(255, 200, 61, .12), 0 0 40px rgba(255, 200, 61, .18); scroll-margin: 90px; }
+.waitgame .kicker { display: block; margin-bottom: 2px; color: var(--magenta); }
+
+/* ---------- Tala's bubble in plain words (src/lib/tala-says.ts), the agent's own words one tap away ---------- */
+.task-bubble .now { font: 400 clamp(20px, 2.6vw, 28px)/1.2 var(--display); color: var(--plum); }
+.raw-task { font-size: 13px; color: #5A4F7E; }
+.raw-task summary { cursor: pointer; font-weight: 800; min-height: 32px; display: inline-flex; align-items: center; }
+.raw-task code { display: block; margin-top: 4px; font: 700 13px/1.4 var(--mono); overflow-wrap: anywhere; color: var(--night); }
+.run-log li span { display: grid; gap: 2px; font: 700 15px/1.4 var(--body); color: var(--ink); }
+.run-log li span small { font: 400 12.5px/1.4 var(--mono); color: var(--dim); }
+.run-log li.cur span { color: var(--gold); }

@@ -97,6 +97,9 @@ const OPEN_SIGN = ok({ open: true, resting: false, inLine: 2 });
 const home = { "GET /api/samples": ok({ samples: SAMPLES }), "GET /api/workshop": OPEN_SIGN };
 const draft = { "GET /api/gifts/:id/draft": ok({ giftId: GIFT, state: "draft", answers: ANSWERS, photos: [] }) };
 const remember = (page) => page.addInitScript((id) => localStorage.setItem("unwrap.draft", id), GIFT);
+/** The giver has opened this version of the gift, so "Wrap it up" is open (TweakBench). */
+const played = (page) => page.addInitScript(([id, preview]) => localStorage.setItem(`unwrap.played.${id}`, preview), [GIFT, PREVIEW]);
+const READY = status({ state: "ready", runState: "done", previewState: "ready", preview: PREVIEW, tweaksLeft: 2 });
 
 /**
  * Each case: a path, the API's answers, an optional step before the check, and the words that prove the
@@ -104,7 +107,7 @@ const remember = (page) => page.addInitScript((id) => localStorage.setItem("unwr
  * error for each failed request, which is expected there.
  */
 const CASES = [
-  { name: "home-samples", path: "/", api: home, expect: ["Give a gift built", "For Lola Ising", "For the barkada", "2 gifts in line"], absent: ["Para kay", "made about one person", "on their phone"] },
+  { name: "home-samples", path: "/", api: home, expect: ["Give a gift built", "See a gift made", "Or unwrap a finished sample", "For Lola Ising", "For the barkada", "2 gifts in line"], absent: ["Unwrap a sample", "Para kay", "made about one person", "on their phone"] },
   { name: "home-closed", path: "/", api: { "GET /api/samples": ok({ samples: [] }), "GET /api/workshop": ok({ open: false, resting: false, inLine: 0 }) }, expect: ["Opening soon", "The bench opens soon"] },
   { name: "home-one-sample", path: "/", api: { "GET /api/samples": ok({ samples: SAMPLES.slice(0, 1) }), "GET /api/workshop": ok({ open: true, resting: false, inLine: 0 }) }, expect: ["For Lola Ising", "Opening soon", "No one in line"] },
   { name: "home-resting", path: "/", api: { ...home, "GET /api/workshop": ok({ open: true, resting: true, inLine: 0 }) }, expect: ["The elves are resting"] },
@@ -113,6 +116,11 @@ const CASES = [
   { name: "make-notice", path: "/make", api: {}, expect: ["Sounds good, let's start", "Head elf"], absent: ["Before we start", "building gifts tonight"] },
   { name: "make-question", path: "/make", api: {}, step: (p) => p.getByRole("button", { name: "Sounds good, let's start" }).click(), expect: ["What do you call them"] },
   { name: "make-review", path: "/make", api: draft, before: remember, expect: ["Build it, Tala!", "Lola Ising"] },
+  {
+    name: "make-after-wrapped", path: "/make", before: remember,
+    api: { "GET /api/gifts/:id/draft": ok({ giftId: GIFT, state: "ready", answers: ANSWERS, photos: [] }), "GET /api/gifts/:id/status": status({ state: "ready", runState: "done", preview: PREVIEW, wrapped: true }) },
+    expect: ["Your last gift is wrapped", "Sounds good, let's start"], absent: ["Your gift is wrapped"],
+  },
   {
     name: "make-review-resting", path: "/make", before: remember, failing: true,
     api: { ...draft, "POST /api/gifts/:id/start": fail(503, "resting", "Tala's elves are resting for a bit. Your draft is saved, so try again later, or unwrap a sample gift.") },
@@ -128,24 +136,38 @@ const CASES = [
 
   { name: "workshop-empty", path: "/workshop", api: {}, expect: ["No gift on the bench yet"] },
   { name: "workshop-finding", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": { hang: true } }, expect: ["finding your gift"] },
-  { name: "workshop-building", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": status({ line: "Writing the oven game in gift/game.js" }) }, expect: ["Writing the oven game"] },
+  { name: "workshop-building", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": status({ line: "Writing the oven game in gift/game.js" }) }, expect: ["Building the game, one piece at a time", "Tala's current task", "Peek at Tala's techy notes", "Play while you wait", "Catch the parols"], absent: ["gift/game.js"] },
   // The live elf (Phase 5, task 2): the stream's answers show with no poll; when it ends or fails, polling takes over.
-  { name: "workshop-live", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/stream": { events: [["status", status({ line: "Painting Lola's title screen" }).body]] }, "GET /api/gifts/:id/status": { hang: true } }, expect: ["Painting Lola's title screen"] },
+  { name: "workshop-live", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/stream": { events: [["status", status({ line: "Painting Lola's title screen" }).body]] }, "GET /api/gifts/:id/status": { hang: true } }, expect: ["Writing the words"] },
   { name: "workshop-live-ready", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/stream": { events: [["status", status({ line: "Writing the oven game" }).body], ["status", status({ state: "ready", runState: "done", previewState: "ready", preview: PREVIEW, tweaksLeft: 2 }).body], ["end", { reason: "settled" }]] }, "GET /api/gifts/:id/status": { hang: true } }, expect: ["Wrap it up"] },
-  { name: "workshop-live-ended", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/stream": { events: [["status", status({ line: "Painting Lola's title screen" }).body], ["end", { reason: "time" }]] }, "GET /api/gifts/:id/status": status({ line: "Testing the oven game by polling" }) }, expect: ["Testing the oven game by polling"] },
-  { name: "workshop-stream-down", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/stream": { status: 502, html: "<h1>Bad gateway</h1>" }, "GET /api/gifts/:id/status": status({ line: "Writing the oven game by polling" }) }, failing: true, expect: ["Writing the oven game by polling"] },
+  { name: "workshop-live-ended", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/stream": { events: [["status", status({ line: "Painting Lola's title screen" }).body], ["end", { reason: "time" }]] }, "GET /api/gifts/:id/status": status({ line: "Testing the oven game by polling" }) }, expect: ["Playing it through to test every part"] },
+  { name: "workshop-stream-down", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/stream": { status: 502, html: "<h1>Bad gateway</h1>" }, "GET /api/gifts/:id/status": status({ line: "Writing the oven game by polling" }) }, failing: true, expect: ["Building the game, one piece at a time"] },
   { name: "workshop-checking", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": status({ state: "checking", runState: "done", previewState: "ready" }) }, expect: ["checking the gift"] },
   { name: "workshop-queued", path: `/workshop/${GIFT}`, api: { ...home, "GET /api/gifts/:id/status": status({ state: "queued", runState: null, startedAt: null, place: 2 }) }, expect: ["Your place in line", "in line for the bench", "For Lola Ising"] },
   { name: "workshop-resting", path: `/workshop/${GIFT}`, api: { ...home, "GET /api/gifts/:id/status": status({ state: "resting", runState: null, message: "Tala's elves are resting for a bit. Your draft is saved, so try again later, or unwrap a sample gift." }) }, expect: ["The elves are resting", "For Lola Ising"] },
   { name: "workshop-needs-help", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": status({ state: "needs_help", runState: "done", message: "The gift didn't pass the workshop's check, even after one fix. Try again." }) }, expect: ["Tala needs a hand", "Try again"] },
   { name: "workshop-failed", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": status({ state: "failed", runState: "error", message: "The elf tripped while building. Try again." }) }, expect: ["Tala needs a hand"] },
   { name: "workshop-draft", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": status({ state: "draft", runState: null, message: "Your place in line ran out. Your answers are saved." }) }, expect: ["isn't on the bench"] },
-  { name: "workshop-ready", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": status({ state: "ready", runState: "done", previewState: "ready", preview: PREVIEW, tweaksLeft: 2 }) }, expect: ["Wrap it up"] },
+  // Until the giver has played this version of the gift, "Wrap it up" stays shut (Pim, Dec 5).
   {
-    name: "workshop-wrap-table", path: `/workshop/${GIFT}`, api: { ...draft, "GET /api/gifts/:id/status": status({ state: "ready", runState: "done", previewState: "ready", preview: PREVIEW, tweaksLeft: 2 }) },
+    name: "workshop-ready", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": READY }, expect: ["Change anything", "Play the whole gift first"],
+    absent: ["The tweak bench", "Only you can see this", "Your change"],
+    step: async (p) => { if (!(await p.getByRole("button", { name: /Wrap it up/ }).isDisabled())) throw new Error("Wrap it up is open before the gift was played"); },
+  },
+  {
+    name: "workshop-play-note", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": READY },
+    step: (p) => p.getByRole("button", { name: "Play the whole gift" }).click(), expect: ["Your gift opens in a new tab", "come back to this tab", "Open the gift"],
+  },
+  {
+    name: "workshop-played", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": READY }, before: played, absent: ["Play the whole gift first"],
+    step: async (p) => { if (await p.getByRole("button", { name: /Wrap it up/ }).isDisabled()) throw new Error("Wrap it up is still shut after the gift was played"); },
+    expect: ["Change anything"],
+  },
+  {
+    name: "workshop-wrap-table", path: `/workshop/${GIFT}`, api: { ...draft, "GET /api/gifts/:id/status": READY }, before: played,
     step: (p) => p.getByRole("button", { name: /Wrap it up/ }).click(), expect: ["For Lola Ising"],
   },
-  { name: "workshop-wrapped", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": status({ state: "ready", runState: "done", preview: PREVIEW, wrapped: true }), "GET /api/gifts/:id/note": ok({ note: null }) }, expect: ["Your gift is wrapped"], absent: ["A note back"] },
+  { name: "workshop-wrapped", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": status({ state: "ready", runState: "done", preview: PREVIEW, wrapped: true }), "GET /api/gifts/:id/note": ok({ note: null }) }, expect: ["Your gift is wrapped", "Make another gift"], absent: ["A note back"] },
   {
     name: "workshop-wrapped-note", path: `/workshop/${GIFT}`,
     api: { "GET /api/gifts/:id/status": status({ state: "ready", runState: "done", preview: PREVIEW, wrapped: true }), "GET /api/gifts/:id/note": ok({ note: { text: NOTE, at: "2026-12-24T22:15:00.000Z" } }) },
@@ -154,6 +176,11 @@ const CASES = [
   { name: "workshop-taken-down", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": status({ state: "taken_down", runState: null }) }, expect: ["This gift was taken down"] },
   { name: "workshop-other-browser", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": fail(403, "not_yours", "This browser didn't make that gift.") }, failing: true, expect: ["isn't on this browser's bench"] },
   { name: "workshop-offline", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": { abort: true } }, failing: true, expect: ["can't reach the workshop"] },
+
+  // The replay (src/pages/Replay.tsx) moves on by itself; with reduced motion it shows the whole story at once, with no skip buttons.
+  { name: "replay-chat", path: "/workshop/replay", api: home, expect: ["Watch a gift being made", "3× faster", "what do you call them"] },
+  { name: "replay-workshop", path: "/workshop/replay", api: home, step: (p) => skipTo(p, ["Skip to the workshop"]), expect: ["Configuring environment", "Every step of the real run"] },
+  { name: "replay-end", path: "/workshop/replay", api: home, step: (p) => skipTo(p, ["Skip to the workshop", "Skip to the end"]), expect: ["Checked and ready in about a minute", "Pull the ribbon", "The real run took 65 seconds", "Deploying preview"] },
 
   { name: "reveal-finding", path: `/g/${TOKEN}`, api: { "POST /api/reveal": { hang: true } }, expect: ["Finding your gift"] },
   { name: "reveal-live", path: `/g/${TOKEN}`, api: { "POST /api/reveal": ok({ ...SAMPLES[0], sample: false, link: undefined }) }, expect: ["For Lola Ising", "Take this gift down"], absent: ["Para kay"] },
@@ -200,6 +227,14 @@ const CASES = [
 ];
 
 // ---------- The checks ----------
+
+/** Clicks each replay skip button that is there; with reduced motion there are none. */
+async function skipTo(page, names) {
+  for (const name of names) {
+    const button = page.getByRole("button", { name });
+    if (await button.count()) await button.click();
+  }
+}
 
 const VIEWPORTS = [{ name: "375", width: 375, height: 812 }, { name: "1280", width: 1280, height: 800 }];
 const MOTIONS = ["no-preference", "reduce"];

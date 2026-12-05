@@ -224,14 +224,17 @@ export function start(stage, api) {
   // api.onInput(handler): handler gets { type, x, y, key }. type is "down", "move", "up" (pointer
   //   and touch; x and y in CSS pixels on the canvas) or "key" and "keyup" (key is "ArrowLeft",
   //   "ArrowRight", "ArrowUp", "ArrowDown", " " or "Enter"; x and y are null)
-  // api.won(): call once when the player wins; the template shows game.winText and unfolds the message
-  //   (the template also offers "Just open the message" from the start, so the game never locks it)
+  // api.won(): call once when the player wins; the template shows game.winText and offers the message
+  //   (the message is its own button from the start, so the game never locks it)
   // returns: stop(), which the template calls when the page is left; it cancels frames and timers
 }
 ```
 
 If `start` throws, or the game throws an error within its first seconds, the template hides the game,
-says so in one line and opens the letter, so a broken game never hides the message.
+says so in one line under the game's panel, with "Open the message" beside it, so a broken game never
+hides the message. The game starts the first time its panel opens. It draws no control hints in a
+corner (the page shows `howToPlay` above it), and draws the things in the joke so they're named at a
+glance (Pim, Dec 5).
 
 Rules the prompt states and the build check enforces where it can:
 

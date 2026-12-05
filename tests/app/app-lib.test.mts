@@ -34,6 +34,8 @@ test("each page has its path, and anything else is not found", () => {
     [`/workshop/${id}`, { name: "workshop", giftId: id }],
     [`/g/${token}`, { name: "reveal", token }],
     ["/workshop/not-a-gift", { name: "notFound" }],
+    ["/workshop/replay", { name: "replay" }],
+    ["/workshop/replay/", { name: "replay" }],
     ["/g/short", { name: "notFound" }],
     [`/g/${token}/x`, { name: "notFound" }],
     ["/api/health", { name: "notFound" }],
@@ -45,8 +47,8 @@ test("each page has its path, and anything else is not found", () => {
 });
 
 test("every page has a title and a behind-the-scenes note", () => {
-  for (const name of ["home", "make", "workshop", "reveal", "notFound"] as const) {
-    const route = matchRoute({ home: "/", make: "/make", workshop: "/workshop", reveal: `/g/${"b".repeat(43)}`, notFound: "/x" }[name]);
+  for (const name of ["home", "make", "workshop", "replay", "reveal", "notFound"] as const) {
+    const route = matchRoute({ home: "/", make: "/make", workshop: "/workshop", replay: "/workshop/replay", reveal: `/g/${"b".repeat(43)}`, notFound: "/x" }[name]);
     assert.equal(route.name, name);
     assert.ok(titleFor(route).length > 0);
     const note = NOTES[name];

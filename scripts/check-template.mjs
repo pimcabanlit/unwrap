@@ -85,14 +85,20 @@ async function shot(page, name) {
   if (shots) await page.screenshot({ path: `${shots}/${name}.png`, fullPage: true });
 }
 
-// Presses space on the focused game until the letter opens (the sample's game
-// saves the most-cooked rice cake on each press), or gives up after 60 seconds.
+// Opens the game's panel ("Play the game"), as the recipient does.
+async function openGame(page) {
+  await page.click("#play-game");
+  await page.waitForFunction(() => !document.getElementById("game-panel").hidden);
+}
+
+// Presses space on the focused game until it is won (the sample's game saves
+// the most-cooked rice cake on each press), or gives up after 60 seconds.
 async function playByKeyboard(page) {
   await page.focus("#gamebox");
   await page.keyboard.press(" ");
   const until = Date.now() + 60000;
   while (Date.now() < until) {
-    if ((await page.getAttribute("#letter", "data-open")) === "true") return true;
+    if ((await page.getAttribute("#game-won", "hidden")) === null) return true;
     await page.keyboard.press(" ");
     await page.waitForTimeout(250);
   }
@@ -110,35 +116,49 @@ try {
       await waitState(page, "gift");
       const got = await page.evaluate(() => ({
         title: document.getElementById("g-title").textContent,
-        kick: document.getElementById("g-kick").textContent,
+        kick: Boolean(document.getElementById("g-kick")),
         caption: document.getElementById("g-caption").textContent,
         photo: document.querySelector("#ring img")?.naturalWidth ?? 0,
         song: document.getElementById("g-song").textContent,
-        letterOpen: document.getElementById("letter").dataset.open,
-        letterHidden: document.getElementById("letter-body").getAttribute("aria-hidden"),
+        panels: ["game-panel", "letter-panel"].filter((id) => !document.getElementById(id).hidden),
+        choices: [...document.querySelectorAll(".g-choices button")].map((b) => b.textContent),
         bg: getComputedStyle(document.body).backgroundColor,
-        canvas: (() => { const c = document.getElementById("stage"); return [c.width, c.height]; })(),
         docTitle: document.title,
       }));
       if (got.title !== "Lola's Rice Cake Rescue") problems.push(`title is "${got.title}"`);
-      if (got.kick !== "For Lola Ising · from Mara") problems.push(`kicker is "${got.kick}"`);
+      if (got.kick) problems.push("the page still has a For · from line (Pim, Dec 5: removed)");
       if (got.caption !== "The head chef of Malolos") problems.push(`caption is "${got.caption}"`);
       if (!got.photo) problems.push("Lola's photo didn't load into the ring");
       if (got.song !== "Silent Night") problems.push(`song is "${got.song}"`);
-      if (got.letterOpen !== "false" || got.letterHidden !== "true") problems.push("the letter isn't folded before the game");
+      if (got.panels.length) problems.push(`a panel is open before any tap: ${got.panels.join(", ")}`);
+      if (got.choices.join("|") !== "Play the game|Open the message") problems.push(`the choices are ${got.choices.join(", ")}`);
       if (got.bg !== "rgb(58, 16, 19)") problems.push(`background is ${got.bg}, not noche-buena`);
-      if (!got.canvas[0] || !got.canvas[1]) problems.push("the game's canvas has no size");
       await common(page, problems);
       await page.waitForTimeout(600);
       await shot(page, `lola-${label}-start`);
+      await openGame(page);
+      const canvas = await page.evaluate(() => { const c = document.getElementById("stage"); return [c.width, c.height]; });
+      if (!canvas[0] || !canvas[1]) problems.push("the game's canvas has no size");
+      if (!(await page.evaluate(() => document.getElementById("gift").inert))) problems.push("the gift behind the game's panel isn't inert");
+      if (!(await page.evaluate(() => document.activeElement?.id === "game-back"))) problems.push("Back doesn't have focus when the game opens");
+      await page.waitForTimeout(600);
+      await shot(page, `lola-${label}-game`);
       const won = await playByKeyboard(page);
       if (!won) problems.push("the game wasn't won by keyboard within 60 seconds");
       else {
-        const lock = await page.textContent("#letter-lock");
-        if (lock !== "Ten saved! Lola says they were smoky on purpose.") problems.push(`after the win the letter says "${lock}"`);
-        if (await page.isVisible("#open-letter")) problems.push("'Just open the message' still shows after the win");
+        const line = await page.textContent("#game-won");
+        if (line !== "Ten saved! Lola says they were smoky on purpose.") problems.push(`after the win the game says "${line}"`);
         await page.waitForTimeout(1200);
         await shot(page, `lola-${label}-won`);
+        await page.click("#game-to-letter");
+        await page.waitForFunction(() => !document.getElementById("letter-panel").hidden && document.getElementById("game-panel").hidden);
+        const letter = await page.evaluate(() => ({ title: document.getElementById("letter-title").textContent, sig: document.getElementById("g-from").textContent }));
+        if (letter.title !== "A message from Mara" || letter.sig !== "Mara") problems.push(`the message panel says "${letter.title}", signed "${letter.sig}"`);
+        await page.waitForTimeout(900);
+        await shot(page, `lola-${label}-letter`);
+        await page.click("#letter-back");
+        await page.waitForFunction(() => document.getElementById("letter-panel").hidden && !document.getElementById("gift").inert);
+        if (!(await page.evaluate(() => document.activeElement?.id === "play-game"))) problems.push("Back didn't return focus to Play the game");
       }
     } catch (err) {
       problems.push(err.message);
@@ -146,7 +166,7 @@ try {
       await close();
       noErrors(log, problems);
     }
-    record(`sample gift at ${label}px: shows, plays by keyboard, letter unfolds on a win`, problems);
+    record(`sample gift at ${label}px: two choices; the game's panel plays by keyboard to a win, then the message, and Back returns`, problems);
   }
 
   // 2. Touch: a tap on the canvas starts the sample's game (the phone path).
@@ -155,6 +175,8 @@ try {
     const { page, log, close } = await open({ sample: "lola-rice-cake" }, PHONE);
     try {
       await waitState(page, "gift");
+      await page.touchscreen.tap(...(await page.locator("#play-game").boundingBox().then((b) => [b.x + b.width / 2, b.y + b.height / 2])));
+      await page.waitForFunction(() => !document.getElementById("game-panel").hidden);
       const box = await page.locator("#stage").boundingBox();
       await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
       await page.waitForTimeout(2500);
@@ -189,15 +211,17 @@ try {
       await page.waitForTimeout(400);
       await shot(page, `starter-${label}`);
       await page.click("#open-letter");
-      await page.waitForFunction(() => document.getElementById("letter").dataset.open === "true");
-      if (await page.getAttribute("#letter-body", "aria-hidden")) problems.push("the opened letter is still hidden from screen readers");
+      await page.waitForFunction(() => !document.getElementById("letter-panel").hidden);
+      if (!(await page.isVisible("#g-message"))) problems.push("the message doesn't show in its panel");
+      await page.keyboard.press("Escape");
+      await page.waitForFunction(() => document.getElementById("letter-panel").hidden);
     } catch (err) {
       problems.push(err.message);
     } finally {
       await close();
       noErrors(log, problems);
     }
-    record(`starter gift at ${label}px: shows with no photo; "Just open the message" opens the letter`, problems);
+    record(`starter gift at ${label}px: shows with no photo; "Open the message" opens its panel, Escape closes it`, problems);
   }
 
   // 4. Three photos: one in the ring, two snapshots below, no sideways scroll.
@@ -228,20 +252,22 @@ try {
       await waitState(page, "gift");
       const anim = await page.evaluate(() => getComputedStyle(document.querySelector(".disc")).animationName);
       if (anim !== "none") problems.push(`the song disc still spins (${anim})`);
+      await openGame(page);
       await page.focus("#gamebox");
       await page.keyboard.press(" ");
-      await page.waitForFunction(() => document.getElementById("letter").dataset.open === "true");
+      await page.waitForFunction(() => !document.getElementById("game-won").hidden);
       const confetti = await page.evaluate(() => document.getElementById("confetti").width);
       if (confetti > 300) problems.push("confetti ran with reduced motion on");
-      const transform = await page.evaluate(() => getComputedStyle(document.getElementById("letter")).transform);
-      if (transform !== "none") problems.push(`the letter is still tilted (${transform})`);
+      await page.click("#game-to-letter");
+      const unfold = await page.evaluate(() => getComputedStyle(document.getElementById("letter")).animationName);
+      if (unfold !== "none") problems.push(`the letter still unfolds (${unfold})`);
     } catch (err) {
       problems.push(err.message);
     } finally {
       await close();
       noErrors(log, problems);
     }
-    record("reduced motion: no spinning, no confetti, the letter opens flat", problems);
+    record("reduced motion: no spinning, no confetti, the message opens flat", problems);
   }
 
   // 6. Hostile content: every string is text; nothing becomes markup; limits hold.
@@ -281,9 +307,10 @@ try {
     const { page, log, close } = await open({ sample: "test-broken-game" }, PHONE);
     try {
       await waitState(page, "gift");
+      await openGame(page);
       await page.waitForFunction(() => !document.getElementById("game-note").hidden, null, { timeout: 5000 });
       if (await page.isVisible("#gamebox")) problems.push("the broken game's box still shows");
-      if ((await page.getAttribute("#letter", "data-open")) !== "true") problems.push("the letter didn't open");
+      if (!(await page.isVisible("#game-to-letter"))) problems.push("the message isn't one tap away");
       await common(page, problems);
       await shot(page, "broken-game-375");
     } catch (err) {
@@ -293,7 +320,7 @@ try {
       // The loader reports the broken game once, on purpose.
       noErrors(log, problems, { allowErrors: [/\[gift\] the game stopped: this game breaks on purpose/] });
     }
-    record("broken game: the gift shows without it, letter open", problems);
+    record("broken game: the gift shows, the game's panel says so, the message is one tap away", problems);
   }
 
   // 7b. A game that throws later, inside its own animation frame: caught the same way.
@@ -302,10 +329,11 @@ try {
     const { page, log, close } = await open({ sample: "test-late-error" }, PHONE);
     try {
       await waitState(page, "gift");
+      await openGame(page);
       await page.focus("#gamebox");
       await page.keyboard.press(" ");
       await page.waitForFunction(() => !document.getElementById("game-note").hidden, null, { timeout: 5000 });
-      if ((await page.getAttribute("#letter", "data-open")) !== "true") problems.push("the letter didn't open");
+      if (await page.isVisible("#gamebox")) problems.push("the broken game's box still shows");
     } catch (err) {
       problems.push(err.message);
     } finally {
@@ -314,7 +342,7 @@ try {
       log.pageErrors = log.pageErrors.filter((e) => !/breaks later on purpose/.test(e));
       noErrors(log, problems, { allowErrors: [/\[gift\] the game stopped: .*breaks later on purpose/] });
     }
-    record("game error later on: caught, the game hides, the letter opens", problems);
+    record("game error later on: caught, the game hides, the note shows", problems);
   }
 
   // 8. Taken down (Unwrap answers 404): nothing of the gift reaches the page.

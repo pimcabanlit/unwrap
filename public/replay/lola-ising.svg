@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="800" height="800">
+  <!-- Lola Ising, a fictional lola drawn for Unwrap's sample gift (no real person). -->
+  <rect width="200" height="200" fill="#F3E3C3"/>
+  <g fill="#E6D0A6"><rect x="2" y="2" width="36" height="36" rx="3"/><rect x="42" y="2" width="36" height="36" rx="3"/><rect x="82" y="2" width="36" height="36" rx="3"/><rect x="122" y="2" width="36" height="36" rx="3"/><rect x="162" y="2" width="36" height="36" rx="3"/><rect x="2" y="42" width="36" height="36" rx="3"/><rect x="162" y="42" width="36" height="36" rx="3"/><rect x="2" y="82" width="36" height="36" rx="3"/><rect x="162" y="82" width="36" height="36" rx="3"/><rect x="2" y="122" width="36" height="36" rx="3"/><rect x="162" y="122" width="36" height="36" rx="3"/></g>
+  <path d="M30 200c4-46 34-66 70-66s66 20 70 66z" fill="#2F6B47"/>
+  <path d="M70 140h60l-6 60H76z" fill="#FFF4E0"/>
+  <circle cx="88" cy="168" r="4" fill="#C8352C"/><circle cx="110" cy="182" r="4" fill="#C8352C"/><circle cx="104" cy="158" r="3" fill="#E3A92B"/>
+  <rect x="88" y="118" width="24" height="24" rx="8" fill="#B97E55"/>
+  <circle cx="100" cy="36" r="17" fill="#D4D0C8"/>
+  <ellipse cx="100" cy="88" rx="40" ry="44" fill="#C98E64"/>
+  <path d="M60 86c-2-34 18-50 40-50s42 16 40 50c-6-20-20-28-40-28s-34 8-40 28z" fill="#D4D0C8"/>
+  <circle cx="84" cy="90" r="11" fill="none" stroke="#5A3A28" stroke-width="3"/><circle cx="116" cy="90" r="11" fill="none" stroke="#5A3A28" stroke-width="3"/><path d="M95 90h10" stroke="#5A3A28" stroke-width="3"/>
+  <circle cx="84" cy="91" r="3" fill="#2A1A12"/><circle cx="116" cy="91" r="3" fill="#2A1A12"/>
+  <path d="M86 110q14 12 28 0" stroke="#7A2A1E" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  <circle cx="72" cy="104" r="6" fill="#E08A7A" opacity=".5"/><circle cx="128" cy="104" r="6" fill="#E08A7A" opacity=".5"/>
+</svg>

@@ -168,7 +168,7 @@ export function start(stage, api) {
       ctx.fillText(phase === "won" ? "All caught!" : api.content.game.title, W / 2, 222, W - 32);
       ctx.fillStyle = P.text;
       ctx.font = `700 15px ${api.fonts.body}`;
-      ctx.fillText(phase === "won" ? `${caught} parols, ${missed} missed.` : `Catch ${GOAL} parols to open the letter.`, W / 2, 252, W - 32);
+      ctx.fillText(phase === "won" ? `${caught} parols, ${missed} missed.` : `Catch ${GOAL} parols to win.`, W / 2, 252, W - 32);
       ctx.globalAlpha = api.reducedMotion ? 1 : 0.55 + 0.45 * Math.sin(t / 300);
       ctx.font = `700 12px ${api.fonts.mono}`;
       ctx.fillText(phase === "won" ? "TAP TO PLAY AGAIN" : "TAP · OR PRESS SPACE", W / 2, 300);
@@ -185,8 +185,6 @@ export function start(stage, api) {
       ctx.font = `700 13px ${api.fonts.mono}`;
       ctx.textAlign = "right";
       ctx.fillText(`${Math.min(caught, GOAL)}/${GOAL}`, W - 14, 26);
-      ctx.textAlign = "left";
-      ctx.fillText("← → or drag", 14, 26);
     }
     for (const s of sparks) {
       ctx.globalAlpha = Math.max(0, s.life);

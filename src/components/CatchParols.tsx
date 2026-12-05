@@ -48,6 +48,7 @@ export function CatchParols({ still }: { still: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const falling = useRef<Falling[]>([]);
   const [caught, setCaught] = useState(0);
+  const touched = useRef(false);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -79,6 +80,12 @@ export function CatchParols({ still }: { still: boolean }) {
       g.clearRect(0, 0, width, HEIGHT);
       g.fillStyle = "#0B0824";
       g.fillRect(0, HEIGHT - 18, width, 18);
+      if (!touched.current) {
+        g.fillStyle = "rgba(255, 245, 230, .5)";
+        g.font = "400 26px 'Bagel Fat One', sans-serif";
+        g.textAlign = "center";
+        g.fillText("Tap the parols!", width / 2, HEIGHT / 2 + 8);
+      }
       for (const o of list) {
         if (o.pop) {
           o.pop += dt;
@@ -98,6 +105,15 @@ export function CatchParols({ still }: { still: boolean }) {
       raf = window.requestAnimationFrame(frame);
     };
     size();
+    // A few parols are already falling when the page opens, so the game is plainly there to play.
+    if (falling.current.length === 0) {
+      for (let k = 0; k < 4; k++) {
+        falling.current.push({
+          x: 30 + ((k + 0.5) / 4) * Math.max(1, width - 60), y: 20 + k * 34, v: (40 + Math.random() * 40) * speed,
+          r: 14 + Math.random() * 5, c: COLOURS[k % COLOURS.length]!, rot: 0, vr: still ? 0 : (Math.random() - 0.5) * 2, pop: 0,
+        });
+      }
+    }
     const watch = new ResizeObserver(size);
     watch.observe(canvas);
     raf = window.requestAnimationFrame(frame);
@@ -109,6 +125,7 @@ export function CatchParols({ still }: { still: boolean }) {
 
   const catchOne = (hit: Falling | undefined) => {
     if (!hit) return;
+    touched.current = true;
     hit.pop = 0.001;
     setCaught((n) => n + 1);
     play("pop");
@@ -129,7 +146,7 @@ export function CatchParols({ still }: { still: boolean }) {
   };
 
   return (
-    <section className="waitgame" aria-labelledby="waitgame-title">
+    <section className="waitgame" id="waitgame" aria-labelledby="waitgame-title">
       <canvas
         ref={canvasRef}
         tabIndex={0}
@@ -138,7 +155,8 @@ export function CatchParols({ still }: { still: boolean }) {
         onKeyDown={onKeyDown}
       />
       <div>
-        <b id="waitgame-title">While you wait: catch the parols</b>
+        <span className="kicker">Play while you wait</span>
+        <b id="waitgame-title">Catch the parols</b>
         <p>Tap the falling lanterns before they reach the street. It's just for fun: Tala works the same either way.</p>
         <p className="score">Caught: {caught}</p>
       </div>

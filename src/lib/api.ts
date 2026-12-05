@@ -146,3 +146,22 @@ export function rememberedDraft(): string | null {
     return null;
   }
 }
+
+// A gift this browser wrapped stays reachable from the interview's notice once a new gift starts: its
+// page shows the recipient's note. Only the ID is kept, as for the draft.
+const WRAPPED_KEY = "unwrap.wrapped";
+export function rememberWrapped(giftId: string | null): void {
+  try {
+    if (giftId) localStorage.setItem(WRAPPED_KEY, giftId);
+    else localStorage.removeItem(WRAPPED_KEY);
+  } catch {
+    /* storage is off */
+  }
+}
+export function rememberedWrapped(): string | null {
+  try {
+    return localStorage.getItem(WRAPPED_KEY);
+  } catch {
+    return null;
+  }
+}

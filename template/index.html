@@ -43,7 +43,6 @@
 
   <article class="gift" id="gift" hidden>
     <header class="g-hero">
-      <p class="g-kick" id="g-kick"></p>
       <h1 class="g-title" id="g-title"></h1>
       <p class="g-sub" id="g-sub"></p>
       <figure class="g-photo">
@@ -55,28 +54,42 @@
       <ul class="g-more" id="g-more" hidden></ul>
     </header>
 
-    <section class="g-game" aria-labelledby="game-title">
-      <h2 class="g-game-title" id="game-title"></h2>
-      <p class="g-how" id="game-how"></p>
-      <div class="gamebox" id="gamebox" tabindex="0" role="application" aria-describedby="game-how">
-        <canvas id="stage"></canvas>
-      </div>
-      <p class="g-note" id="game-note" hidden>The game didn't start this time, so the letter is open below.</p>
-      <button class="g-open" id="open-letter" type="button">Just open the message</button>
-    </section>
-
-    <section class="letter" id="letter" data-open="false" aria-labelledby="letter-lock">
-      <p class="letter-lock" id="letter-lock" aria-live="polite"></p>
-      <div class="letter-body" id="letter-body">
-        <p class="letter-text" id="g-message"></p>
-        <p class="letter-sig" id="g-from"></p>
-      </div>
-    </section>
+    <div class="g-choices">
+      <button class="btn big" id="play-game" type="button" aria-haspopup="dialog">Play the game</button>
+      <button class="btn big alt" id="open-letter" type="button" aria-haspopup="dialog">Open the message</button>
+    </div>
 
     <p class="song" id="g-song-row" hidden><span class="disc" aria-hidden="true"></span><span>A song for you: <b id="g-song"></b></span></p>
 
     <footer class="g-foot"><p id="g-foot"></p></footer>
   </article>
+
+  <!-- The game and the message each open over the gift, with Back to return to it. -->
+  <section class="panel" id="game-panel" role="dialog" aria-modal="true" aria-labelledby="game-title" hidden>
+    <div class="panel-in">
+      <button class="back" id="game-back" type="button">← Back</button>
+      <h2 class="g-game-title" id="game-title"></h2>
+      <p class="g-how" id="game-how"></p>
+      <div class="gamebox" id="gamebox" tabindex="0" role="application" aria-describedby="game-how">
+        <canvas id="stage"></canvas>
+      </div>
+      <p class="g-won" id="game-won" role="status" hidden></p>
+      <p class="g-note" id="game-note" hidden>The game didn't start this time. The message is still yours to open.</p>
+      <button class="btn" id="game-to-letter" type="button">Open the message</button>
+    </div>
+  </section>
+
+  <section class="panel" id="letter-panel" role="dialog" aria-modal="true" aria-labelledby="letter-title" hidden>
+    <div class="panel-in">
+      <button class="back" id="letter-back" type="button">← Back</button>
+      <h2 class="letter-title" id="letter-title"></h2>
+      <div class="letter" id="letter">
+        <p class="letter-text" id="g-message"></p>
+        <p class="letter-sig" id="g-from"></p>
+      </div>
+      <button class="btn alt" id="letter-to-game" type="button">Play the game</button>
+    </div>
+  </section>
 </main>
 <canvas class="confetti" id="confetti" aria-hidden="true"></canvas>
 </body>

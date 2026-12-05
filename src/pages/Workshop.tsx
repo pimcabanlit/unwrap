@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { STATIONS, StationIcon, TalaAtBench, TalaFace, TalaWaiting } from "../art/art.tsx";
 import { CatchParols } from "../components/CatchParols.tsx";
 import { SampleStalls } from "../components/SampleStalls.tsx";
@@ -8,6 +8,7 @@ import { useNow, useReducedMotion } from "../components/hooks.ts";
 import { ApiError, giftStatus, readNote, startGift, type GiftStatus, type Note } from "../lib/api.ts";
 import { play } from "../lib/sound.ts";
 import { lightStations, STATION_ORDER, type Belt, type StationId } from "../lib/stations.ts";
+import { talaSays } from "../lib/tala-says.ts";
 import { Link, useNav } from "../router.tsx";
 
 /**
@@ -280,7 +281,10 @@ function GiftWorkshop({ giftId }: { giftId: string }) {
                 Its link was shown once, when you wrapped it: Unwrap keeps only a scrambled version, so it can't show it
                 again. Whoever has the link can open the gift, take it down with one tap, or write back with a note, which shows here.
               </p>
-              {status.preview && <a className="big-btn teal" href={status.preview} target="_blank" rel="noopener noreferrer">Play the whole gift</a>}
+              <div className="btn-row">
+                {status.preview && <a className="big-btn teal" href={status.preview} target="_blank" rel="noopener noreferrer">Play the whole gift</a>}
+                <Link href="/make" className="big-btn">Make another gift</Link>
+              </div>
               <NoteBack giftId={giftId} />
             </div>
           </Scene>
@@ -327,21 +331,25 @@ function OnBench({ status, belt, still, trouble }: { status: GiftStatus; belt: B
   const now = useNow(10_000);
   const checking = status.state === "checking";
   const working = ON_BENCH.has(status.state) && !checking;
+  // Tala's line is picked from the agent's own current task (src/lib/tala-says.ts), whose words stay one tap away.
+  const raw = checking ? null : status.line;
   const line = checking
     ? status.message ?? "Done! Unwrap is checking the gift before you see it."
-    : status.line ?? (status.runState === null || status.runState === "new" ? "Tala is setting up the bench." : "Tala is between tasks.");
+    : raw ? talaSays(raw) : status.runState === null || status.runState === "new" ? "Tala is setting up the bench." : "Tala is between tasks.";
   return (
     <Scene>
       <Bench
         still={still}
         working={working}
-        lab={checking ? "The workshop's check" : "The agent's current task"}
+        lab={checking ? "The last check" : "Tala's current task"}
         now={line}
+        raw={raw}
         started={status.startedAt}
         nowMs={now}
         trouble={trouble}
+        play={!checking}
       />
-      <StationBelt belt={belt} />
+      <StationBelt belt={belt} still={still} working={working} />
       <CatchParols still={still} />
     </Scene>
   );
@@ -354,33 +362,58 @@ function ranFor(startedAt: string | null | undefined, nowMs: number): string | n
   return minutes < 1 ? "Started just now" : `Working for ${minutes} min`;
 }
 
-function Bench({ still, working, lab, now, started, nowMs = Date.now(), trouble }: {
+/** Tala at the bench with her bubble. The replay passes `aside` in place of the usual time note, and its own heading. */
+export function Bench({ still, working, lab, now, raw, started, nowMs = Date.now(), trouble, aside, titled = true, play = false }: {
   still: boolean; working: boolean; lab: string; now: string; started?: string | null; nowMs?: number; trouble: string | null;
+  aside?: string; titled?: boolean;
+  /** The agent's own words for its current task, behind "Peek at Tala's techy notes". */
+  raw?: string | null;
+  /** Offer the waiting game under the belt. */
+  play?: boolean;
 }) {
   const ran = ranFor(started, nowMs);
   return (
     <div className="mk-top">
-      <h1 className="sr-only">The workshop: {lab.toLowerCase()}</h1>
+      {titled && <h1 className="sr-only">The workshop: {lab.toLowerCase()}</h1>}
       <div className="tala-big"><TalaAtBench working={working} still={still} /></div>
       <div className="task-bubble">
         <span className="lab">{lab}</span>
         <span className="now" role="status" aria-live="polite">{now}</span>
         <div className="meta">
           {ran && <span>{ran}</span>}
-          <span>A gift usually takes a few minutes</span>
+          <span>{aside ?? "A gift usually takes a few minutes"}</span>
         </div>
         {trouble && <span className="bubble-trouble" role="status">{trouble} Tala keeps trying.</span>}
+        {raw && (
+          <details className="raw-task">
+            <summary>Peek at Tala's techy notes</summary>
+            <code>{raw}</code>
+          </details>
+        )}
+        {play && (
+          <button type="button" className="play-wait" onClick={() => {
+            const game = document.getElementById("waitgame");
+            game?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "center" });
+            game?.querySelector("canvas")?.focus({ preventScroll: true });
+          }}>Play while you wait ↓</button>
+        )}
       </div>
     </div>
   );
 }
 
-function StationBelt({ belt }: { belt: Belt }) {
+/**
+ * The stations, with a small Tala on the conveyor under the one she's at: she walks there when a real
+ * signal lights it (src/lib/stations.ts), or stands by the last one lit between tasks.
+ */
+export function StationBelt({ belt, still = false, working = false }: { belt: Belt; still?: boolean; working?: boolean }) {
   const lit = new Set(belt.lit);
+  const at = belt.current ?? belt.lit.at(-1) ?? null;
+  const index = at ? STATIONS.findIndex((s) => s.id === at) : 0;
   const done = STATIONS.filter((s) => lit.has(s.id) && s.id !== belt.current).map((s) => s.label);
-  const at = STATIONS.find((s) => s.id === belt.current)?.label;
+  const now = STATIONS.find((s) => s.id === belt.current)?.label;
   const label = lit.size === 0 ? "The workshop's stations. None has started." :
-    `The workshop's stations. ${done.length ? `Done: ${done.join(", ")}.` : ""}${at ? ` Now: ${at}.` : ""}`;
+    `The workshop's stations. ${done.length ? `Done: ${done.join(", ")}.` : ""}${now ? ` Now: ${now}.` : ""}`;
   return (
     <section className="belt" aria-label={label.trim()}>
       <ol className="stations">
@@ -394,6 +427,10 @@ function StationBelt({ belt }: { belt: Belt }) {
           );
         })}
       </ol>
+      <div className={`belt-walker${working && !still ? " walking" : ""}`} aria-hidden="true"
+        style={{ "--i": Math.max(0, index), "--col4": Math.max(0, index) % 4 } as CSSProperties}>
+        <TalaAtBench working={working} still={still || !working} />
+      </div>
     </section>
   );
 }
@@ -419,7 +456,7 @@ function NoteBack({ giftId }: { giftId: string }) {
   );
 }
 
-function Scene({ children }: { children: ReactNode }) {
+export function Scene({ children }: { children: ReactNode }) {
   return (
     <div className="scene mk-scene">
       <div className="mk-wrap gut">{children}</div>
@@ -431,7 +468,7 @@ function EmptyBench() {
   const still = useReducedMotion();
   return (
     <Scene>
-      <Bench still={still} working={false} lab="The agent's current task" now="No gift on the bench yet." trouble={null} />
+      <Bench still={still} working={false} lab="Tala's current task" now="No gift on the bench yet." trouble={null} />
       <StationBelt belt={{ lit: [], current: null }} />
       <div className="btn-row">
         <Link href="/make" className="big-btn pink">Make a gift</Link>

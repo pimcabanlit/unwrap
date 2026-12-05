@@ -385,7 +385,7 @@ change:
   check (`template/assets/content-rules.js`), cuts text that is too long, sets the text slots with
   `textContent` only, picks one of the fixed palettes (the default for an unknown name), asks `unwrap-pim` whether the gift is live, loads the photos, and
   calls the game's `start` with a canvas and a small API. It fails closed: no answer from Unwrap, no
-  gift. A game that throws shows the gift without the game, with its letter open, not a blank page.
+  gift. A game that throws shows the gift without the game, with its message one tap away, not a blank page.
   The routes it calls are in [data-dictionary.md](data-dictionary.md), "What the gift asks Unwrap".
 
 The agent may change only `gift/content.json` and `gift/game.js`; the build check's first rule enforces
