@@ -295,6 +295,23 @@ async function skipQuestions(deps: StatusDeps, gift: GiftRecord, runId: string, 
   return save(deps, gift, { lastRead, ...synced, questionsSkipped: skipped });
 }
 
+const DEPLOY_ID = /^[0-9a-f]{24}$/;
+/** The run's alias, which follows its latest session: never a checked preview's address. */
+const RUN_ALIAS = /^https:\/\/agent-[a-z0-9]+--/;
+
+/**
+ * The address of exactly this session's preview, so the check reads what it passes and the live route
+ * opens only that: the session's own deploy URL, else its deploy's permalink (`{deploy_id}--`), else the
+ * run's latest preview when it is a permalink. Never the run's `agent-` alias, which a later tweak's
+ * unchecked preview would take over. Null when none is known: the check then fails on the preview.
+ */
+export function sessionPreview(session: Pick<GiftSession, "deployId" | "deployUrl"> | null, latest: string | null): string | null {
+  const own = safePreview(session?.deployUrl ?? null);
+  if (own && !RUN_ALIAS.test(own)) return own;
+  if (session?.deployId && DEPLOY_ID.test(session.deployId)) return `https://${session.deployId}--unwrap-gifts-pim.netlify.app/`;
+  return latest && !RUN_ALIAS.test(latest) ? latest : null;
+}
+
 /**
  * Right after a tweak or a fix request the run can still read `done`, with the checked session's preview.
  * The follow-up has `ended` only once a session after the checked one is listed and isn't live; until then
@@ -335,9 +352,10 @@ async function checkGift(deps: StatusDeps, gift: GiftRecord, runId: string, run:
     const sessionId = latest?.id ?? "none";
     const photos = await photoCount(deps, gift.id);
 
-    const outcome = lastRead.previewUrl && !previewFailed
+    const pinned = sessionPreview(latest ?? null, lastRead.previewUrl);
+    const outcome = pinned && !previewFailed
       ? await runBuildCheck({
-        giftId: gift.id, photoCount: photos, preview: lastRead.previewUrl,
+        giftId: gift.id, photoCount: photos, preview: pinned,
         diff: () => runner.getDiff(gift.id, runId), fetchPreview: deps.fetchPreview,
       })
       : { passed: false, failed: ["preview" as const], notes: ["preview: the gift's preview didn't deploy"], palette: null };
@@ -347,7 +365,7 @@ async function checkGift(deps: StatusDeps, gift: GiftRecord, runId: string, run:
     if (outcome.passed) {
       return save(deps, gift, {
         state: "ready", lastRead, ...synced, buildCheck, palette: outcome.palette as GiftRecord["palette"],
-        preview: lastRead.previewUrl, error: null,
+        preview: pinned, error: null,
       });
     }
     const helpless = (code: string, message: string) =>

@@ -17,7 +17,7 @@ import { FakePreview } from "./support/fake-preview.mts";
 import { MemoryListStore, memoryDeps } from "./support/memory-stores.mts";
 
 const SITE = "https://unwrap-pim.netlify.app";
-const PREVIEW = `https://agent-${RUN_ID}--unwrap-gifts-pim.netlify.app`;
+const PREVIEW = "https://6b13d2e4f5a6b7c8d9e0f1a1--unwrap-gifts-pim.netlify.app";
 const lola = {
   recipientName: "Lola Ising", giverName: "Mara", relationship: "lola",
   insideJoke: "Every Christmas she burns the bibingka and says it's the smoky kind on purpose.",
@@ -328,10 +328,33 @@ test("a preview that failed to deploy fails the check; one on another origin is 
 
   const v = world();
   const other = await checking(v);
+  other.api.sessions = [fakeSession({ state: "done", deploy_url: "https://evil.example/" })];
   v.fake.fallback = { status: 200, body: fakeRun({ state: "done", preview_state: "ready", latest_session_deploy_url: "https://evil.example/" }) };
   next(v);
   assert.equal((await poll(v, other.d)).body.state, "fixing");
   assert.deepEqual(v.preview.requests, [], "the check reads only the template's own origin");
+});
+
+test("the checked preview is the session's own deploy, never the run's alias that a later tweak takes over", async () => {
+  const alias = `https://agent-${RUN_ID}--unwrap-gifts-pim.netlify.app`;
+  const w = world();
+  const { d, api } = await checking(w);
+  w.preview.serveGift(d.giftId);
+  api.sessions = [fakeSession({ state: "done", deploy_id: "6b13d2e4f5a6b7c8d9e0f1b9", deploy_url: alias })];
+  w.fake.fallback = { status: 200, body: fakeRun({ state: "done", preview_state: "ready", latest_session_deploy_url: alias }) };
+  next(w);
+  const ready = await poll(w, d);
+  assert.deepEqual([ready.body.state, ready.body.preview], ["ready", "https://6b13d2e4f5a6b7c8d9e0f1b9--unwrap-gifts-pim.netlify.app/"]);
+  assert.ok(w.preview.requests.every((u) => u.startsWith("https://6b13d2e4f5a6b7c8d9e0f1b9--")), "the check read the deploy it passes");
+
+  const v = world();
+  const second = await checking(v);
+  v.preview.serveGift(second.d.giftId);
+  second.api.sessions = [fakeSession({ state: "done", deploy_url: alias })];
+  v.fake.fallback = { status: 200, body: fakeRun({ state: "done", preview_state: "ready", latest_session_deploy_url: alias }) };
+  next(v);
+  assert.equal((await poll(v, second.d)).body.state, "fixing", "only the alias known: the check fails on the preview");
+  assert.deepEqual(v.preview.requests, []);
 });
 
 test("a fix request the API refuses for now is asked again later; one it can't take needs a hand", async () => {

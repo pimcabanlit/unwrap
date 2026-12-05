@@ -192,7 +192,7 @@ it against, so no test needs a token, a run or a credit.
 | Read a run | `GET /agent_runners/{agent_runner_id}` (`getAgentRunner`) | `state`, `current_task`, `preview_state`, `latest_session_deploy_id`, `latest_session_deploy_url`, `has_result_diff`, `created_at`, `active_session_created_at` |
 | Read a session | `GET /agent_runners/{id}/sessions/{session_id}` | `state`, `interactions` (pending questions), `usage.total_credits_cost`, `deploy_id`, `deploy_url`, `result` |
 | List a run's sessions | `GET /agent_runners/{id}/sessions` | To find the active session and add up credits |
-| Tweak or fix | `POST /agent_runners/{id}/sessions` (`createAgentRunnerSession`) | Body: `prompt` (and `agent`, `model`). Errors as for start, plus `409 active_session_exists` and `409 follow_up_unavailable` |
+| Tweak or fix | `POST /agent_runners/{id}/sessions` (`createAgentRunnerSession`) | Body: `prompt` (and `agent`, `model`; the spec takes no `effort` on a follow-up, so a tweak's measured cost may differ from the first run's). Errors as for start, plus `409 active_session_exists` and `409 follow_up_unavailable` |
 | Skip a question | `POST /agent_runners/{id}/sessions/{session_id}/answers` | `{ refId, skipped: true, instruction }`. Errors: `400`, `422 interaction_not_found`/`interaction_not_pending`, `429 concurrency_limit_reached` |
 | Build check | `GET /agent_runners/{id}/diff` (`getAgentRunnerDiff`) | A unified diff as `text/plain`; `404` when the run has no changes (read as an empty diff, which fails the check). Use `strip_binary=true`. A read, so retried like one; read up to 512 KB (`DIFF_MAX_BYTES`), and a longer diff fails the check |
 | Stop | `POST /agent_runners/{id}/stop` | A run that passes the time limit. `202`, no body |
@@ -272,9 +272,12 @@ diff or the preview can't be read, the check fails.
 
 1. **The diff touches only the two files.** Every file header in `GET /agent_runners/{id}/diff` is
    `gift/content.json` or `gift/game.js`, and at least one of them changed.
-2. **The preview answers.** The run's `latest_session_deploy_url`, taken from the API's response, kept
-   only when it is https on the template's own origin (as `lastRead.previewUrl`), and never from the
-   request, returns `200` for `/` and for `/gift/content.json` within 10 seconds, without a redirect. A
+2. **The preview answers.** The checked session's own preview, taken from the API's response and never
+   from the request: its `deploy_url`, else its deploy's permalink (`https://{deploy_id}--unwrap-gifts-pim.netlify.app/`),
+   else the run's `latest_session_deploy_url`, each kept only when it is https on the template's own origin.
+   Never the run's `agent-{id}--` alias, which follows the latest session, so a later tweak's unchecked
+   preview would take it over. The check reads that address and the gift record keeps it as `preview`. It
+   returns `200` for `/` and for `/gift/content.json` within 10 seconds, without a redirect. A
    preview whose `preview_state` is `error`, `failed` or `rejected`, or with no URL on the template's
    origin, fails this rule without a request.
 3. **`content.json` is valid.** It parses, matches the slot rules in
