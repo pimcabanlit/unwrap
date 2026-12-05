@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "engines": {
-    "node": ">=22.13"
+    "node": ">=24"
   },
   "scripts": {
     "dev": "vite",
@@ -17,13 +17,14 @@
   },
   "dependencies": {
     "@netlify/blobs": "11.1.12",
+    "@netlify/server": "0.1.6",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@netlify/functions": "6.1.2",
     "@netlify/vite-plugin": "3.1.0",
-    "@types/node": "22.20.7",
+    "@types/node": "24.19.4",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
