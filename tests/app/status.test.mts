@@ -8,7 +8,7 @@ import { AgentRunners, SKIP_INSTRUCTION } from "../../netlify/lib/agent-runners.
 import { createDraft, type Deps } from "../../netlify/lib/drafts.mts";
 import { readGift } from "../../netlify/lib/gift-record.mts";
 import { startGift, MESSAGES } from "../../netlify/lib/start.mts";
-import { cutLine, giftStatus, safePreview, STATUS_MESSAGES, type StatusDeps } from "../../netlify/lib/status.mts";
+import { cutLine, FIX_GRACE_MS, giftStatus, safePreview, STATUS_MESSAGES, type StatusDeps } from "../../netlify/lib/status.mts";
 import { FIX_PROMPT, GIFT_PROMPT } from "../../prompts/prompts.generated.mts";
 import { apiError, FakeAgentRunners, fakeRun, fakeSession, GOOD_DIFF, RUN_ID, type FakeAnswer, type FakeRequest } from "./support/fake-agent-runners.mts";
 import { FakePreview } from "./support/fake-preview.mts";
@@ -227,6 +227,44 @@ test("a fix request that times out is followed, never sent twice: its session co
   const record = (await readGift(v.gifts, second.d.giftId))!;
   await v.gifts.setJSON(second.d.giftId, { ...record, state: "checking", lastRead: null });
   second.api.sessions = [fakeSession({ state: "done", deploy_url: PREVIEW }), fakeSession({ id: "6b13a0c1d2e3f4a5b6c7d8f1", state: "done", deploy_url: PREVIEW })];
+  next(v);
+  assert.equal((await poll(v, second.d)).body.state, "needs_help");
+  assert.equal(fixRequests(v).length, 1);
+});
+
+test("right after a fix request the run can still read done: the gift waits for the fix's own session to end", async () => {
+  const w = world();
+  const { d, api } = await checking(w);
+  w.preview.serveGift(d.giftId, 0, (c) => delete c.title);
+  next(w);
+  assert.equal((await poll(w, d)).body.state, "fixing");
+  const checks = w.preview.requests.length;
+  // The run still reads done and the fix's session isn't listed yet, then it is listed but still new.
+  next(w);
+  assert.equal((await poll(w, d)).body.state, "fixing");
+  api.sessions = [fakeSession({ state: "done", deploy_url: PREVIEW }), fakeSession({ id: "6b13a0c1d2e3f4a5b6c7d8f1", state: "new" })];
+  next(w);
+  assert.equal((await poll(w, d)).body.state, "fixing");
+  assert.equal(w.preview.requests.length, checks, "no check on the old preview");
+  // The fix ends: now the check runs on it, and the fixed gift passes.
+  w.preview.serveGift(d.giftId);
+  api.sessions = [fakeSession({ state: "done", deploy_url: PREVIEW }), fakeSession({ id: "6b13a0c1d2e3f4a5b6c7d8f1", state: "done", deploy_url: PREVIEW })];
+  next(w);
+  assert.equal((await poll(w, d)).body.state, "checking");
+  next(w);
+  assert.equal((await poll(w, d)).body.state, "ready");
+
+  // A fix that never shows up: after the grace period the gift needs a hand, with no second fix.
+  const v = world();
+  const second = await checking(v);
+  v.preview.serveGift(second.d.giftId, 0, (c) => delete c.title);
+  second.api.followUp = { network: "timeout" };
+  next(v);
+  assert.equal((await poll(v, second.d)).body.state, "fixing");
+  next(v, 60);
+  assert.equal((await poll(v, second.d)).body.state, "fixing");
+  next(v, FIX_GRACE_MS / 1000);
+  assert.equal((await poll(v, second.d)).body.state, "checking");
   next(v);
   assert.equal((await poll(v, second.d)).body.state, "needs_help");
   assert.equal(fixRequests(v).length, 1);

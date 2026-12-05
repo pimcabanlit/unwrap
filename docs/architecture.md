@@ -295,6 +295,11 @@ check in the run has failed, a later session's failure doesn't ask again. If the
 is `needs_help`: the giver sees "Tala needs a hand" with "Try again", which starts a new run on one of
 the gift's retries (the daily cap, never the giver's gift).
 
+Right after a fix request the run can still read `done`, with the checked session's preview, so a
+`fixing` gift goes back to `checking` only once a session after the checked one is listed and has ended.
+If none shows up within 2 minutes of the request (`FIX_GRACE_MS`), the gift stops waiting and the check
+makes it `needs_help`, never asking a second fix. The check also waits while the latest session is live.
+
 What the fix request's answer does: `409 active_session_exists` or `429 concurrency_limit_reached`
 gives the claim back and the next poll asks again; a network error or `5xx` is never retried, so the gift
 goes to `fixing` and follows the run (a fix session that shows up later counts as the fix); a credit

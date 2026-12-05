@@ -100,7 +100,7 @@ Store `gifts`, key `{giftId}`, JSON.
 | `resting` | A run was refused for credits, or starts are paused (the `resting` claim) | `building`, `queued`, `failed` (a start once the pause is over), `taken_down` |
 | `building` | A build session is running | `checking` (the run is `done`), `failed` (the run ended `error`, `interrupted`, `cancelled` or `archived`, a third question, the time limit, or a configuration error reading it) |
 | `checking` | The run is `done`: waiting for its preview, then the build check | `ready` (passed), `fixing` (failed: the one fix request was sent, or Netlify didn't answer it), `needs_help` (failed after the fix, the fix request refused, or the elves resting) |
-| `fixing` | The one fix request's session is running | `checking` (the run is `done`), `failed` (as `building`) |
+| `fixing` | The one fix request's session is running | `checking` (the run is `done` and the fix's own session has ended, or none showed up within 2 minutes), `failed` (as `building`) |
 | `ready` | Passed the build check; can be tweaked and sent | `building` (a tweak), `taken_down` |
 | `needs_help` | Failed the check after its fix, or the fix couldn't be sent. `error` holds the message: `check_failed`, a credit refusal or a configuration error | `building` (a retry), `taken_down` |
 | `failed` | The run ended in `error`, `interrupted` or `cancelled`, or a configuration error | `building` (a retry), `taken_down` |

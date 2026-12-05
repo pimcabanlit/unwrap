@@ -66,6 +66,8 @@ const PREVIEW_FAILED = new Set(["error", "failed", "rejected"]);
 export const MAX_SKIPS = 2;
 const LIVE_RUN = new Set(["new", "running", "await_input"]);
 const FAILED_RUN = new Set(["error", "interrupted", "cancelled", "archived"]);
+/** How long a fix request's session may take to show up in the run's sessions before the gift stops waiting. */
+export const FIX_GRACE_MS = 2 * 60_000;
 
 export const STATUS_MESSAGES = {
   tripped: "The elf tripped while building. Try again: it doesn't use up your gift for today.",
@@ -218,6 +220,9 @@ async function follow(deps: StatusDeps, gift: GiftRecord, runId: string): Promis
 
   const listed = await runner.listSessions(gift.id, runId);
   const synced = listed.ok ? syncSessions(gift, listed.value) : { sessions: gift.sessions, creditsUsed: gift.creditsUsed };
+  if (run.state === "done" && gift.state === "fixing" && !fixHasEnded(gift, listed.ok ? listed.value : null, deps.now)) {
+    return save(deps, gift, { lastRead, ...synced }); // the run's `done` is still the checked session's
+  }
   if (run.state === "done") {
     return save(deps, gift, { state: "checking", lastRead, ...synced, error: null });
   }
@@ -257,6 +262,21 @@ async function skipQuestions(deps: StatusDeps, gift: GiftRecord, runId: string, 
 }
 
 /**
+ * Right after a fix request the run can still read `done`, with the checked session's preview. The fix has
+ * ended only once a session after the checked one is listed and isn't live. If none shows up within
+ * FIX_GRACE_MS of the request, the gift stops waiting, and the check (which finds the fix claim taken)
+ * makes it `needs_help`: never a second fix.
+ */
+function fixHasEnded(gift: GiftRecord, listed: Session[] | null, now: Date): boolean {
+  const asked = gift.buildCheck ? Date.parse(gift.buildCheck.at) : Number.NaN;
+  const late = !Number.isFinite(asked) || now.getTime() - asked > FIX_GRACE_MS;
+  if (!listed) return late;
+  const checked = listed.findIndex((s) => s.id === gift.buildCheck?.sessionId);
+  const fix = checked >= 0 ? listed.slice(checked + 1).at(-1) : undefined;
+  return fix ? !LIVE_RUN.has(fix.state) : late;
+}
+
+/**
  * `checking`: wait for the preview, then run the build check once per session. One check at a time per
  * gift (the gift's start lock, which any change to the record moves on).
  */
@@ -275,6 +295,7 @@ async function checkGift(deps: StatusDeps, gift: GiftRecord, runId: string, run:
     if (!listed.ok) return save(deps, gift, { lastRead }); // try again on the next ask
     const synced = syncSessions(gift, listed.value);
     const latest = synced.sessions.at(-1);
+    if (latest && LIVE_RUN.has(latest.state)) return save(deps, gift, { lastRead, ...synced }); // not ended yet
     const sessionId = latest?.id ?? "none";
     const photos = await photoCount(deps, gift.id);
 
