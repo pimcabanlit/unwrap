@@ -363,13 +363,15 @@ function ranFor(startedAt: string | null | undefined, nowMs: number): string | n
 }
 
 /** Tala at the bench with her bubble. The replay passes `aside` in place of the usual time note, and its own heading. */
-export function Bench({ still, working, lab, now, raw, started, nowMs = Date.now(), trouble, aside, titled = true, play = false }: {
+export function Bench({ still, working, lab, now, raw, started, nowMs = Date.now(), trouble, aside, titled = true, play = false, children }: {
   still: boolean; working: boolean; lab: string; now: string; started?: string | null; nowMs?: number; trouble: string | null;
   aside?: string; titled?: boolean;
   /** The agent's own words for its current task, behind "Peek at Tala's techy notes". */
   raw?: string | null;
   /** Offer the waiting game under the belt. */
   play?: boolean;
+  /** More in the bubble, under the rest (the replay's way on once it ends). */
+  children?: ReactNode;
 }) {
   const ran = ranFor(started, nowMs);
   return (
@@ -397,6 +399,7 @@ export function Bench({ still, working, lab, now, raw, started, nowMs = Date.now
             game?.querySelector("canvas")?.focus({ preventScroll: true });
           }}>Play while you wait ↓</button>
         )}
+        {children}
       </div>
     </div>
   );

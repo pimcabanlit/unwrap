@@ -189,7 +189,7 @@ caps, the bench not open yet) is shown in Tala's words with "Unwrap a sample gif
 Once this browser's gift is wrapped or taken down, "Make a gift" starts a new interview, and the notice
 links the wrapped one ("Your last gift is wrapped. See it, and any note back"; Pim, Dec 5).
 
-**Making.** Tala hammers at the bench. Her bubble, labelled "Tala's current task", says what she is doing
+**Making.** Tala hammers at the bench, her mallet swinging out and down to her right, never back over her head (Pim, Dec 5). Her bubble, labelled "Tala's current task", says what she is doing
 in plain, playful words ("Writing the words: the title, the photo captions and your message.", "Building
 the game, one piece at a time."), never a file name or a command (Pim, Dec 5: a giver won't know what
 `gift/game.js` is). Code picks the line from the run's real `current_task` by a fixed list of rules
@@ -218,15 +218,17 @@ stalls; needs-help, she waves for a hand with a worried face, with "Try again". 
 only when motion is allowed. Queued shows the sample stalls too, to fill the wait.
 
 **Replay ("Watch a gift being made", `/workshop/replay`).** For a judge who won't start a run: the lola
-sample's whole trip in about a minute, linked under the home page's two buttons and from the workshop
-band. Three acts, named at the top: Tala's chat with the sample's fictional answers (her own fixed lines
+sample's whole trip in about a minute, opened by the home page's "See a gift made" and from the workshop
+band. Three acts, named at the top (the current one gold, the others the same quiet shade, done or not): Tala's chat with the sample's fictional answers (her own fixed lines
 from `src/lib/talk.ts`, the drawn photo as a polaroid), the workshop, and "Checked and ready" with "Pull the
-ribbon" on the real sample. The workshop act is the real run's status answers, recorded on production on
+ribbon" on the real sample and "Make your own", both inside Tala's bubble so they are seen at once (Pim, Dec 5). The workshop act is the real run's status answers, recorded on production on
 Dec 5 (asked every 3 seconds), in order and at their real spacing played 3 times faster; the bubble, the
 stations (by the live rules) and a log of each recorded step with its real time (Tala's plain line, the
 recorded words under it) all come from the recording, so the "never a timer" rule holds: the timer only plays back what happened, and the page says
-so ("A replay of a real run · 3× faster"). "Skip to the workshop", "Skip to the end" and "Watch again" are
-text buttons. With reduced motion everything shows at once. Built Dec 5 (`src/pages/Replay.tsx`,
+so: the lead says every step is one Tala really took, and during the workshop the bubble reads "0:35 into
+the real run · playing 3× faster" (no kicker over the title; Pim, Dec 5). "Skip to the workshop", "Skip to
+the end", "See entire trace" (beside it during the workshop: the end, scrolled to the run's whole log) and
+"Watch again" are text buttons. With reduced motion everything shows at once. Built Dec 5 (`src/pages/Replay.tsx`,
 `src/lib/replay.ts`).
 
 **Preview and tweaks.** The gift on the easel, a picture of its Deploy Preview (a preview can't be framed;

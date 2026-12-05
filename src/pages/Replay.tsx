@@ -29,6 +29,8 @@ export function Replay() {
   const steps = RECORDED_RUN.steps;
   const [act, setAct] = useState<Act>({ name: "chat", shown: 0 });
   const chatRef = useRef<HTMLDivElement>(null);
+  // "See entire trace" ends the replay, then brings the run's whole log into view.
+  const [toTrace, setToTrace] = useState(false);
 
   useEffect(() => holdMusic(), []);
 
@@ -73,6 +75,12 @@ export function Replay() {
     if (el && act.name === "chat") el.scrollTop = el.scrollHeight;
   }, [act]);
 
+  useEffect(() => {
+    if (!toTrace) return;
+    document.getElementById("run-trace")?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+    setToTrace(false);
+  }, [toTrace, act, still]);
+
   const view: Act = still ? { name: "done" } : act;
   const linesShown = view.name === "chat" ? view.shown : chat.length;
   const stepsShown = view.name === "chat" ? 0 : view.name === "bench" ? view.shown : steps.length;
@@ -81,7 +89,6 @@ export function Replay() {
   return (
     <Scene>
       <header className="replay-head">
-        <span className="kicker">A replay of a real run · {REPLAY_SPEED}× faster</span>
         <h1 className="h-m">Watch a gift being made</h1>
         <p className="lead">
           The gift for {REPLAY_ANSWERS.recipientName}, a lola we made up, from the first question to the ribbon. Every
@@ -89,15 +96,19 @@ export function Replay() {
         </p>
         <ol className="replay-acts">
           {ACTS.map(([name, label], i) => (
-            <li key={name} className={view.name === name ? "cur" : ACTS.findIndex(([n]) => n === view.name) > i ? "done" : ""}
-              aria-current={view.name === name ? "step" : undefined}>
+            <li key={name} className={view.name === name ? "cur" : undefined} aria-current={view.name === name ? "step" : undefined}>
               <span aria-hidden="true">{i + 1}</span>{label}
             </li>
           ))}
         </ol>
         <div className="replay-controls">
           {view.name === "chat" && <button type="button" className="link-btn" onClick={() => setAct({ name: "bench", shown: 1 })}>Skip to the workshop</button>}
-          {view.name === "bench" && <button type="button" className="link-btn" onClick={() => setAct({ name: "done" })}>Skip to the end</button>}
+          {view.name === "bench" && (
+            <>
+              <button type="button" className="link-btn" onClick={() => setAct({ name: "done" })}>Skip to the end</button>
+              <button type="button" className="link-btn" onClick={() => { setAct({ name: "done" }); setToTrace(true); }}>See entire trace</button>
+            </>
+          )}
           {view.name === "done" && !still && <button type="button" className="link-btn" onClick={() => setAct({ name: "chat", shown: 0 })}>Watch again</button>}
         </div>
       </header>
@@ -124,7 +135,6 @@ export function Replay() {
 
       {view.name !== "chat" && <Workbench still={still} shown={stepsShown} done={view.name === "done"} times={times} />}
 
-      {view.name === "done" && <Finished />}
     </Scene>
   );
 }
@@ -143,9 +153,11 @@ function Workbench({ still, shown, done, times }: { still: boolean; shown: numbe
     : `${clock(last?.ms ?? 0)} into the real run · playing ${REPLAY_SPEED}× faster`;
   return (
     <>
-      <Bench still={still || done} working={!done && status?.state === "building"} lab={lab} now={now} raw={raw} trouble={null} aside={aside} titled={false} />
+      <Bench still={still || done} working={!done && status?.state === "building"} lab={lab} now={now} raw={raw} trouble={null} aside={aside} titled={false}>
+        {done && <Finished />}
+      </Bench>
       <StationBelt belt={done ? beltAfter(RECORDED_RUN.steps.length) : beltAfter(shown)} still={still} working={!done && status?.state === "building"} />
-      <section className="run-log" aria-label="The run's recorded steps">
+      <section className="run-log" id="run-trace" aria-label="The run's recorded steps">
         <span className="kicker">Every step of the real run, recorded Dec 5</span>
         <ol>
           {steps.map((s, i) => (
@@ -165,7 +177,7 @@ function Workbench({ still, shown, done, times }: { still: boolean; shown: numbe
   );
 }
 
-/** The end: the gift the run built is the real sample, so its stall's link opens it. */
+/** The end, in Tala's bubble so it is seen at once: the gift the run built is the real sample, so its stall's link opens it. */
 function Finished() {
   const [sample, setSample] = useState<SampleGift | null | undefined>(undefined);
   useEffect(() => {
@@ -179,10 +191,8 @@ function Finished() {
     };
   }, []);
   return (
-    <section className="altstate replay-done" aria-labelledby="rp-done">
-      <div className="alt-face"><TalaFace /></div>
-      <h2 className="h-m" id="rp-done">Checked and ready in about a minute</h2>
-      <p className="lead">
+    <div className="replay-done">
+      <p>
         Then {REPLAY_ANSWERS.giverName} wrapped it and sent one private link. That gift is the sample in the tiangge:
         open it the way {REPLAY_ANSWERS.recipientName} would.
       </p>
@@ -194,6 +204,6 @@ function Finished() {
         )}
         <Link href="/make" className="big-btn">Make your own</Link>
       </div>
-    </section>
+    </div>
   );
 }
