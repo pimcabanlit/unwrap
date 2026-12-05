@@ -30,7 +30,7 @@ plan is the order of work. Update a task's status in the same PR that finishes i
 | --- | --- |
 | Name | **Unwrap** |
 | Track and theme | Track 1, **Gifting** |
-| Featured primitive | **Netlify Agent Runners** powers the core feature: every gift is an agent run. Netlify Server is an optional second primitive (Stretch goals) |
+| Featured primitive | **Netlify Agent Runners** powers the core feature: every gift is an agent run. Netlify Server is an optional second primitive, streaming the elf (Phase 5, task 2) |
 | Concept (Dec 3) | The gift is software: a memory interview, an agent run that builds a small site or mini-game about the recipient, plain-words tweaks, and a private link that opens with an unwrapping animation |
 | Two projects (Dec 3) | `unwrap-pim` is the app. A separate **gift template site** is what the agent edits. Each gift is one run on it and lives on that run's Deploy Preview, so no gift ever changes the template's production deploy |
 | Runtime API (Dec 3, PR #1) | The app's server code calls the public Agent Runners API with a Netlify token stored only as a secret environment variable that Pim sets. Claude's own work still uses the documented CLI only |
@@ -38,8 +38,9 @@ plan is the order of work. Update a task's status in the same PR that finishes i
 | Runs need a yes (Dec 3) | Every run Claude starts, including test runs, needs Pim's go-ahead with the agent and model named |
 | Reveal (Pim, Dec 4) | Netlify serves a run's preview with its own `frame-ancestors https://*.netlify.com` in place of the template's CSP ([netlify-setup.md](netlify-setup.md) lesson 16), so no page on `unwrap-pim` can frame a gift. The reveal plays the unwrapping on `unwrap-pim`, then opens the gift's preview as its own page, and the template carries its CSP as a `<meta>` tag as well ([architecture.md](architecture.md), The template's fence). Chosen over `unwrap-pim` proxying the preview's files |
 | Credits until Jan 2 (Pim, Dec 5) | The team used its 300-credit monthly allowance on Dec 5, about 250 of it on production deploys (15 credits each, one per merge to `main`) and 27 on the Dec 4 spike runs. Netlify paused production deploys and Agent Runners until the allowance resets. Pim chose to **stay on Free until Jan 2**: no production deploy and no gift run before the Dec 8 deadline. Work goes on against fakes and on free Deploy Previews, and every ask to merge says what the merge costs ([netlify-setup.md](netlify-setup.md) lesson 23) |
-| Personal before launch (Pim, Dec 5) | Pim will move the team to **Personal** ($9 a month, 1,000 credits) once the phases are built, so the final production deploy of both projects, the template's Drop redeploy and the two sample runs happen before the deadline. Until then nothing spends: work goes on against fakes and on free Deploy Previews. The launch steps after the move take a few hours with checks between them, so the target is to subscribe by **Mon Dec 7, 9:00 AM Manila** (Phase 5) |
+| Personal before launch (Pim, Dec 5) | Pim will move the team to **Personal** ($9 a month, 1,000 credits) once the phases are built, so the final production deploy of both projects, the template's Drop redeploy and the two sample runs happen before the deadline. Until then nothing spends: work goes on against fakes and on free Deploy Previews. The launch steps after the move take a few hours with checks between them, so the target is to subscribe by **Mon Dec 7, 9:00 AM Manila** (Phase 6) |
 | Sample gifts stay up (Pim, Dec 5) | A sample gift's link can't take it down: every visitor holds it, so one tap would empty the tiangge for everyone until Dec 18 (no production deploy may replace it), and a sample is fictional, so its takedown protects no one. The links in `SAMPLE_GIFT_TOKENS` answer `403 sample` to a takedown and the reveal shows a line instead of the button. It is REVIEW.md rule 11's one written exception |
+| Stretch phase (Pim, Dec 5) | Phases 1 to 4 were built a day early, so the stretch goals get a phase of their own before launch: **Phase 5, Sat Dec 5 to the feature freeze at the end of Sun Dec 6**, built against fakes and free Deploy Previews, each goal its own PR and cut in a set order if time runs short. Launch and submission becomes Phase 6. The stretch PRs merge before the move to Personal, while a merge still costs nothing |
 | Look and feel (Dec 3) | A Filipino barrio on Christmas Eve night: Tala the elf, the workshop, a countdown to Noche Buena, sound off by default, a game at every wait, pull-the-ribbon reveal. Inspired by what keeps people on Google's Santa Tracker, with nothing copied from it. Every page follows [look-and-feel.md](look-and-feel.md); its mockup, [mockup/index.html](mockup/index.html), is the reference |
 
 ## Open decisions (Pim)
@@ -53,6 +54,7 @@ decides.
 | AI Credit Usage Limit | A team cap on Agent Runner inference credits | **On**, set below the balance, so runs stop before the sites do. It doesn't cap AI Gateway | Phase 1, task 4 |
 | Template site source | Connected to GitHub (its own repo) or deployed without Git from this repo's `template/` folder with the CLI (runs start from its production deploy) | **Without Git first.** Gift runs then make no branches and skip the contributor check. Connect it to GitHub only if spike 2 fails. **Settled Dec 4 (spike 2):** without Git, deployed by Netlify Drop; a `netlify deploy` can't be a run's starting point | Phase 1, task 3 |
 | Agent and model | Claude, Codex, Antigravity, Muse or OpenCode, each with its model and effort | The cheapest that passes the build check in the cost spike. **Pim, Dec 4: Claude `claude-haiku-5-5`** (4 credits a gift in spike 1; Codex `gpt-6-luna` was 2 credits but missed the joke and hardcoded names). Effort `low` once the API can set it | Phase 2, task 3 |
+| Thank-you notes' route | **Netlify Forms**, as first planned: a hidden static copy of the form in `public/`, form detection turned on (a site setting, Pim), and a `formSubmitted` event function that copies the note to Blobs for the giver. Forms are free on credit-based plans and Akismet filters spam, but each note also stays in the team's Forms dashboard, readable there, until something deletes it through the API. **Or the app's own route**, `POST /api/reveal/note`, into Blobs, as the takedown works | **The app's own route.** Forms are not a featured primitive, so they add nothing to the judging, and they would keep a second copy of a private note that a takedown must delete through the API and the privacy notice must explain. The own route keeps one copy, which the takedown already knows how to delete | Phase 5, task 4 |
 | App stack | Any framework the Netlify Vite plugin supports | **Vite and React** for the app (Pim, Dec 4), **Netlify Functions** for the API, **Netlify Blobs** for gifts and photos. The template is plain HTML, CSS and JavaScript with **no build step**, so runs are short and previews build in seconds | Phase 2, task 1 |
 
 ## Phases
@@ -319,16 +321,104 @@ to Personal (Decisions already made). The tasks below say what is left.
    link. Fixed on the way: the interview, the workshop's bench and the reveal had no `h1`. Queued, resting
    and needs-help each have their own Tala now (`TalaWaiting` in `src/art/art.tsx`).
 
+### Phase 5: Stretch goals (Sat Dec 5 to the feature freeze, end of Sun Dec 6)
+
+Added by Pim on Dec 5, once Phases 1 to 4 were built a day early. **Plan very carefully, understand
+deeply, absorb thoroughly and review/test accordingly.** The three stretch goals become tasks with a
+Done when each, in the order of their value to the judging, with a spike first because Netlify Server
+is Early Access and has never run on this team. The rules for this phase:
+
+- **Off the critical path.** Each goal is its own PR and can be cut without touching the others. The app
+  works the same without any of them: the making page polls, a pasted link shows the plain title, and
+  the reveal has no note. A goal not merged by the feature freeze is cut, and the cut is written here.
+- **Nothing spends.** Built against fakes and checked on free Deploy Previews in Pim's Chrome: no agent
+  run, no production deploy and no environment variable change without Pim's go-ahead. A merge costs
+  nothing while the team's credits are used up (Netlify skips the production deploy, Dec 5). After the
+  move to Personal each merge is a 15-credit production deploy, so the stretch PRs merge **before Pim
+  subscribes** (target Mon Dec 7, 9:00 AM Manila) and reach production with Phase 6's final deploy.
+- **The fence stays shut.** No change to the template's files, `prompts/` or the build check: those
+  need a measured run and a Drop redeploy. All of this phase is on `unwrap-pim`.
+- **Cut order** if Sunday runs short: the thank-you notes first, then the share card. The live elf is
+  cut last, because it is the one that adds a judged primitive (Week 1's second, Netlify Server).
+- **What needs a real run** (the live elf on a real gift, a note on a real wrapped gift) is owed to Phase
+  6, task 1, the first real gift after the move, with Pim's go-ahead.
+
+1. **Spike 8: Netlify Server on this team.** Netlify Server is free during Early Access, on credit-based
+   plans, one `small` instance on Free and Personal (32 requests at once, and each open stream holds
+   one), scales to zero after about 5 idle minutes, and every deploy, Deploy Previews included, gets its
+   own server, started by its first request. It needs **Node.js 24** for the build, and the app builds on
+   22 today (`.nvmrc`, `engines`, `@types/node`). The spike answers, on a Deploy Preview:
+   - Does a server deploy and answer on this team's Free plan with its credits used up?
+   - Does the whole site build and pass on Node 24: the Vite build, every function, `npm run check` and
+     `scripts/check-app.mjs`?
+   - Does the server read Blobs and the environment as the functions do (`Netlify.env` or `process.env`)?
+   - Does a `text/event-stream` answer reach the browser event by event, under the app's CSP, through
+     team login, with no buffering?
+   - How long is the first request's cold start, against the 20-second limit for the first byte?
+   - Do the scoped rewrites and the functions keep their paths, with the server getting only its own?
+   How: one PR with Node 24 and a minimal `netlify/server/index.mts` that streams a few events from one
+   path, opened in Pim's Chrome. It costs nothing.
+   Done when: each question has an answer and a date in the Spike log, with what was run, and a go or
+   no-go for task 2. On a no-go, task 2 is cut, polling stays, and the reason goes in the Spike log and
+   [requirements-map.md](requirements-map.md).
+2. **The live elf over Netlify Server.** A stream at `GET /api/gifts/{id}/stream`, the server's only
+   path, that the making page opens with an `EventSource`. It checks the request as the status route
+   does, then every 3 seconds runs the **same status code** the polling function runs
+   (`netlify/lib/status.mts`), so a stream drives the build check, the fix request and the queue's start
+   exactly as polling does, and it sends an event only when the answer changes, with a comment line every
+   15 seconds to keep the connection open. It ends when the run reaches a final state, after 15 minutes,
+   or when the page closes. The 3-second read limit per gift holds across streams, polls and tabs,
+   because it is kept on the gift record in Blobs, not in memory. The stream is a speed-up, never a
+   dependency: on any error (429 when the 32 slots are full, 502 on a slow cold start, no server
+   deployed) the page goes back to the polling it has today. The ⓘ drawer names Netlify Server on the making page, and the Agent Runners
+   token is still read only through `netlify/lib/agent-runners.mts`. High tier (it polls runs and moves
+   the queue): `/security-review`, and the measured run owed to Phase 6, task 1.
+   Done when: tests against the fakes show that one gift, from queued to ready, sends the same states in
+   the same order over a stream as by polling; that two streams and a poll on one gift never read the
+   run more than once in 3 seconds; that a stream ends at `done`, `error` and `cancelled` and at 15
+   minutes; and that a request without the gift's cookie is refused. `scripts/check-app.mjs` gains the
+   making page on a stream and with the stream failing (it falls back to polling), at 375px and 1280px,
+   reduced motion off and on. On the Deploy Preview, a draft's stream answers its first event in Pim's
+   Chrome.
+3. **A share card.** A private link pasted into Messenger, Viber, WhatsApp, iMessage or Slack previews
+   as a wrapped box in the barrio at night, with "A gift for you" and "Pull the ribbon to open it": never
+   a name, photo, memory or the gift's title. One static 1200 by 630 image drawn from the app's own art
+   (no third-party marks), one for the home page, and `og:` and `twitter:` tags in `index.html` with
+   absolute production URLs. No function reads the link: a chat's crawler gets the same static page as
+   everyone, so a token never reaches a function's URL or a log, and `noindex` stays. One card for every
+   gift rather than one per paper, since choosing the paper would mean reading the link's token at the
+   edge. Medium tier.
+   Done when: on the Deploy Preview, the tags are in the HTML of `/` and of `/g/<any token>` as served,
+   before any JavaScript runs; the images are 1200 by 630 and under 300 KB; and the card is checked at
+   375px and 1280px. A real chat's preview needs `unwrap-pim` public, so it is checked in Phase 6, task 2.
+4. **Thank-you notes.** The recipient writes a short note back from the reveal page, and the giver reads
+   it on their own gift's page ("Your gift is wrapped", which only the giver's edit cookie opens). How
+   the note travels is Pim's decision (Open decisions). Either way: at most 500 characters, through the
+   same word list as the interview, with the link's token in the request body as for the takedown, one
+   note a gift (a second replaces the first), rate limited, a line saying only the giver reads it, no
+   note on a sample gift (no one would read it), and a takedown deletes it with the photos and answers.
+   The gift's own page is the template's and stays as it is. High tier (link tokens, the privacy notice
+   and the takedown): `/security-review`, and [data-dictionary.md](data-dictionary.md),
+   [architecture.md](architecture.md) and [look-and-feel.md](look-and-feel.md) updated in the same PR.
+   Done when: tests against in-memory stores show a note saved with a link's token appears on that
+   gift's page for its giver and nowhere else, and is refused with a wrong token, on a sample, on a
+   taken-down gift, over 500 characters and with a blocked word; a takedown deletes it; and
+   `scripts/check-app.mjs` gains the note form, its sent and refused states and the giver's note, at
+   375px and 1280px, reduced motion off and on. A note on a real wrapped gift is owed to Phase 6, task 1.
+
 **Feature freeze: end of Sun Dec 6.** After this, only bug fixes and submission material.
 
-### Phase 5: Launch and submission (Mon Dec 7, buffer to Tue Dec 8, 3:59 PM)
+### Phase 6: Launch and submission (Mon Dec 7, buffer to Tue Dec 8, 3:59 PM)
 
 1. **Fresh-visitor test.** In a logged-out browser on a phone and a laptop, from the home page through one
-   real gift (with Pim's go-ahead for the run), as a judge would.
+   real gift (with Pim's go-ahead for the run), as a judge would. The same gift settles what Phase 5
+   owes: Tala's bubble live over the stream from start to ready, and a thank-you note sent from its link
+   and read on the giver's page.
    Done when: every step works with no help, and each problem found is fixed or written down.
 2. **Make it public.** Production of both projects and the template's previews are public; team login is
    off for them (Pim). The template project is public since Dec 4.
-   Done when: both production URLs and a gift preview open logged out.
+   Done when: both production URLs and a gift preview open logged out, and a gift link pasted into a
+   chat previews with the share card (Phase 5, task 3).
 3. **Production deploy.** With Pim's go-ahead, the final production deploy of both projects.
    Done when: both are live, and the walkthrough below works on them.
 4. **Submit.** The form at netlify.com/unwrapped/submit, filled from the checklist below.
@@ -336,13 +426,10 @@ to Personal (Decisions already made). The tasks below say what is left.
 
 ## Stretch goals
 
-Only after the core loop works end to end, in this order:
-
-1. **Netlify Server for the elf.** Hold the polling loop on Netlify Server and stream the run's progress to
-   the making page over server-sent events, so the entry uses both Week 1 primitives. Early Access, free
-   during it, one instance on Free and Personal, and it sleeps after a few idle minutes.
-2. **Thank-you notes.** The recipient sends a note back through Netlify Forms.
-3. **A share card.** An Open Graph image per gift, so the private link previews well in a chat.
+The stretch goals are Phase 5 (Pim, Dec 5): the live elf over Netlify Server, a share card, and
+thank-you notes, in that order of work, cut in the reverse order if time runs short. Anything new that
+comes up after the feature freeze waits until after Dec 18, since no production deploy may follow the
+judged one.
 
 ## Risks
 
@@ -362,7 +449,11 @@ Only after the core loop works end to end, in this order:
 | Personal data in the interview and photos | A plain notice before saving; photos stay in Unwrap's Blobs, not in the deploy; takedown deletes them; nothing is shared or sold |
 | Preview URLs are reachable by anyone who has them | Hard-to-guess run URLs, `noindex`, the URL shown only inside the reveal page, and the gift's content hidden after a takedown (spike 7) |
 | Netlify deletes deploys after 30 days on Free (90 on paid plans), so a gift's preview disappears | The retention promise in the privacy notice is no longer than the template's deletion setting; the gift's page says when it expires |
-| One builder, five days | Feature freeze on Dec 6; submit on Dec 7; stretch goals stay off the critical path |
+| Netlify Server is Early Access: it may refuse this plan, change its API or start slowly | Spike 8 first, on a free Deploy Preview; the making page keeps polling as its fallback on any stream error, so the stream is never needed for a gift to work |
+| Node 24, which Netlify Server needs, breaks the build or a function | Spike 8 runs `npm run check` and `scripts/check-app.mjs` on Node 24 and opens every page on the Deploy Preview; on a failure the bump is reverted and the live elf cut |
+| One instance on Free and Personal holds at most 32 open streams | A full server answers 429 and the page polls instead; a stream ends at a final state or after 15 minutes, so slots free up |
+| A thank-you note carries hurtful text, or more personal data | The word list, 500 characters, one note a gift, rate limits, read only by the giver, and deleted by the takedown |
+| One builder, five days | Feature freeze at the end of Sun Dec 6, stretch goals included (Phase 5, cut in a set order); submit on Dec 7; the stretch goals stay off the critical path and merge before the move to Personal |
 
 ## Judge's walkthrough
 
@@ -374,7 +465,7 @@ This is the path the home page leads a judge through.
 | 0:00–0:15 | The barrio at night: "Give a gift built just for them.", the countdown to Noche Buena, two sample gifts on the tiangge's stalls and "Make a gift" | The idea in one line, and a world worth staying in |
 | 0:15–0:40 | They unwrap a sample: pull the ribbon, tear the paper, then lola rescuing bibingka from the oven, with her photo on the title screen and the letter unfolding on a win | It delights before it asks for anything |
 | 0:40–1:10 | "Make a gift": Tala's chat, a few short questions and a photo, filling the memory box | Anyone can do it, with no prompting skill |
-| 1:10–2:00 | The workshop: Tala's bubble shows the agent's real current task, the stations light as it works, and the catch-the-parols game fills the wait. A run takes minutes (spike 1 gives the number), so the page says how long and lets them keep exploring the samples. The ⓘ drawer names the primitive behind each screen | An Agent Runner is the core feature, live |
+| 1:10–2:00 | The workshop: Tala's bubble shows the agent's real current task, the stations light as it works, and the catch-the-parols game fills the wait. A run takes minutes (spike 1 gives the number), so the page says how long and lets them keep exploring the samples. With Netlify Server (Phase 5), the bubble changes as the run does, over a stream. The ⓘ drawer names the primitive behind each screen | An Agent Runner is the core feature, live, with Week 1's second primitive behind the elf |
 | When it's done | Their gift's preview on the tweak bench, a tweak in plain words, the wrapping, and the private link that opens on the wrapped box | Review before sending, and the recipient's view |
 
 ## Submission checklist
@@ -395,7 +486,7 @@ This is the path the home page leads a judge through.
 
 ## Spike log
 
-The answers to Phase 1, task 4, with what was run.
+The answers to Phase 1, task 4, and Phase 5, task 1 (spike 8), with what was run.
 
 | Spike | Date | What was run | Answer |
 | --- | --- | --- | --- |
@@ -405,11 +496,12 @@ The answers to Phase 1, task 4, with what was run.
 | 4. From a function | | Pending: needs the function and the token (Phase 2, task 3) | |
 | 5. Photos | | Pending: needs Unwrap's photo route (Phase 2) | |
 | 6. Previews | Dec 4 | `curl -sI` on both runs' preview URLs and session deploy permalinks | **URL forms:** `agent-<run id>--unwrap-gifts-pim.netlify.app` (the run's latest preview) and `<session deploy id>--unwrap-gifts-pim.netlify.app` (`latest_session_deploy_id` in `agents:show`). The CLI shows neither URL; the API's `latest_session_deploy_url` will. Both answered `401` while team login was on. **Public since Dec 4:** both forms answer `200` logged out with the template's `X-Robots-Tag`, `Referrer-Policy`, `Permissions-Policy` and `nosniff`, but Netlify replaces the CSP with `frame-ancestors https://*.netlify.com` and adds its annotation script (`/.netlify/scripts/ar`), so `unwrap-pim` can't frame a preview; the reveal opens it as its own page (Decisions already made, Reveal) |
-| 7. Takedown | | Pending: needs the token and a real gift run (Jan 2). The takedown is built (Phase 3, task 3) and tested against the API's fake: it archives the runs and deletes each session deploy with `deleteSiteDeploy`; the spike checks that the preview URL then stops serving | |
+| 7. Takedown | | Pending: needs the token and a real gift run (after the move to Personal). The takedown is built (Phase 3, task 3) and tested against the API's fake: it archives the runs and deletes each session deploy with `deleteSiteDeploy`; the spike checks that the preview URL then stops serving | |
+| 8. Netlify Server | | Pending (Phase 5, task 1): does a server deploy on this team's Free plan with its credits used up, does the site build and pass on Node 24, does the server read Blobs and the environment, does an SSE answer reach the browser unbuffered under the CSP and team login, how long is a preview's cold start, and do the rewrites and functions keep their paths | |
 
 ## Sources
 
-Checked on Dec 3, 2026.
+Checked on Dec 3, 2026, and for Phase 5 on Dec 5, 2026.
 
 - The hackathon facts, Official rules and Resources files in the project.
 - Netlify's OpenAPI spec, `swagger.yml` in `netlify/open-api`: the agent run, session, answers and diff
@@ -423,3 +515,8 @@ Checked on Dec 3, 2026.
 - Netlify skills through `get-netlify-coding-context`: `netlify-blobs`, `netlify-image-cdn` (user
   uploads), `netlify-functions`, `netlify-caching`, `netlify-deploy` (agent run preview URLs, automatic
   deploy deletion, `noindex` on previews).
+- For Phase 5 (Dec 5): the `netlify-server` and `netlify-forms` skills through `get-netlify-coding-context`;
+  Netlify docs: Server (Early Access: credit-based plans, one instance on Free and Personal, scale to
+  zero), Server get started (Node.js 24 for the build, CLI 27.17 or later, a server per Deploy Preview),
+  Server real-time (Server-Sent Events take one of an instance's requests), Trigger functions on events
+  (`formSubmitted`), and Forms usage and billing (free and unlimited on credit-based plans).
