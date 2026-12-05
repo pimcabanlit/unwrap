@@ -5,6 +5,7 @@ import { GIFT_PROMPT } from "../../prompts/gift-prompt.generated.mts";
 import { runnerFromSettings } from "./agent-runners.mts";
 import type { Deps } from "./drafts.mts";
 import type { StartDeps } from "./start.mts";
+import type { StatusDeps } from "./status.mts";
 import { listStore, openStore, photoStore } from "./stores.mts";
 
 function intSetting(name: string, fallback: number): number {
@@ -46,5 +47,11 @@ export function startDepsFor(context: Context): StartDeps {
     giftsPerVisitor: intSetting("CAP_GIFTS_PER_VISITOR_PER_DAY", 1),
     runsPerDay: runs > 0 ? runs : null,
     queueLength: intSetting("CAP_QUEUE_LENGTH", 10),
+    retriesPerGift: intSetting("CAP_RETRIES_PER_GIFT", 2),
   };
+}
+
+/** The status function's: the start's, plus the run's time limit. */
+export function statusDepsFor(context: Context): StatusDeps {
+  return { ...startDepsFor(context), runTimeLimitMinutes: intSetting("RUN_TIME_LIMIT_MINUTES", 15) };
 }

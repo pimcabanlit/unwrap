@@ -187,6 +187,19 @@ model are chosen: Claude `claude-haiku-5-5` (Pim, Dec 4).
    A run in `await_input` is skipped with "decide yourself" so it doesn't hold the team's slot.
    Done when: a run is followed from `new` to `done` with the preview shown, and a stopped or failed run
    shows a plain message and a way to try again.
+   **Built against a fake (Dec 5); the Done when test waits for Pim's go-ahead and the first run.**
+   `GET /api/gifts/{id}/status` (`netlify/lib/status.mts`) reads the run at most every 3 seconds per gift,
+   moves a queued gift to the bench when it is first in line, skips a question with the fixed instruction
+   at most twice per session (a third stops the run), stops a run past `RUN_TIME_LIMIT_MINUTES`, and moves
+   `done` to `checking` and a failed run to `failed`. "Try again" starts a new run on one of the gift's two
+   retries, never the visitor's gift. The making page (`src/pages/Workshop.tsx`) asks every 5 seconds,
+   then 15, not while hidden; Tala's bubble is the current task as text; the stations light from
+   `src/lib/stations.ts` (the run's state, a fixed keyword list, the gift's state) and never go out; the
+   parols game is under them. Tested against the fake (the module's stop, sessions and skip calls, every
+   status outcome, the stations' rules), and checked in Chromium at 375px and 1280px, with and without
+   reduced motion, against mocked status answers. One change to the Done when: the preview's link shows
+   once the gift is `ready`, because the template opens only a gift that passed the build check (Phase 3,
+   task 2), so a finished run waits in `checking` until then.
 
 ### Phase 3: Preview, tweaks and the reveal (Sat Dec 5)
 

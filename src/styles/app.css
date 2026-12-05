@@ -270,6 +270,31 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .station { border-radius: 18px; background: #241A5C; padding: 12px 6px; display: grid; gap: 8px; justify-items: center; text-align: center; font-size: 12.5px; font-weight: 800; color: var(--dim); position: relative; }
 .station .ic { width: 52px; height: 52px; opacity: .45; }
 .station .ic svg { width: 100%; height: 100%; }
+/* A station lights only from a real signal (src/lib/stations.ts); done ones get a tick, not just a colour. */
+.station.cur { background: var(--gold); color: var(--night); transform: translateY(-8px); box-shadow: 0 0 30px rgba(255,200,61,.5); }
+.station.cur .ic { opacity: 1; animation: wob .5s ease-in-out infinite alternate; }
+@keyframes wob { to { transform: rotate(8deg) scale(1.08); } }
+.station.done { background: #2C6B5C; color: #DFFCF6; }
+.station.done .ic { opacity: 1; }
+.station.done::after { content: "✓"; position: absolute; top: -8px; right: -6px; width: 24px; height: 24px; border-radius: 50%; background: var(--teal); color: var(--night); display: grid; place-items: center; font-weight: 900; font-size: 13px; }
+.station { transition: background .3s, transform .3s; }
+.task-bubble .bubble-trouble { font-size: 13px; font-weight: 700; color: #8A1F4A; }
+.stamp { justify-self: center; display: grid; gap: 14px; justify-items: center; text-align: center; }
+.stamp .ink { font: 400 clamp(34px, 6vw, 56px)/1 var(--display); color: var(--magenta); border: 6px solid var(--magenta); border-radius: 18px; padding: 8px 22px; transform: rotate(-7deg); animation: thump .5s cubic-bezier(.2,1.8,.5,1); }
+@keyframes thump { from { transform: rotate(-7deg) scale(2.4); opacity: 0; } }
+.stamp ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; font-weight: 800; color: var(--teal); }
+.waitgame { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 18px; align-items: center; background: #1C1450; border-radius: 26px; padding: 16px; border: 2px solid #2D2275; }
+@media (max-width: 760px) { .waitgame { grid-template-columns: minmax(0, 1fr); } }
+.waitgame canvas { width: 100%; height: 200px; display: block; border-radius: 18px; background: linear-gradient(#21185E, #130D33); touch-action: manipulation; cursor: pointer; }
+.waitgame b { font: 400 22px var(--display); color: var(--gold); }
+.waitgame p { margin: 4px 0 0; color: var(--dim); font-size: 14.5px; }
+.waitgame .score { font: 700 16px var(--mono); color: var(--gold); margin-top: 10px; }
+.altstate { width: 100%; max-width: 640px; margin: 0 auto; text-align: center; display: grid; gap: 16px; justify-items: center; background: #1C1450; border-radius: 26px; padding: 30px 22px; border: 2px solid #2D2275; }
+.altstate .num { font: 400 110px/1 var(--display); color: var(--gold); text-shadow: 0 6px 0 #B98612; }
+.altstate .lead { font-size: 16px; }
+.altstate .alt-face { width: 140px; }
+.altstate .zzz { font: 400 64px var(--display); color: var(--gold); }
+.alt-error { margin: 0; color: #FFB3CF; font-weight: 700; text-align: center; }
 
 /* ---------- Reveal: the box ---------- */
 .uw-scene { background: radial-gradient(circle at 50% 45%, #5A1A1E, #3A1013 65%, #1E0709); overflow: hidden; }

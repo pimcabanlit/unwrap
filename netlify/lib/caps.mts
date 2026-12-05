@@ -28,6 +28,7 @@ export async function releaseClaims(store: ClaimStore, keys: Array<string | null
 
 export const visitorGiftPrefix = (visitorKey: string, now: Date): string => `visitor/${visitorKey}/${utcDate(now)}/gift`;
 export const dayRunPrefix = (now: Date): string => `day/${utcDate(now)}/run`;
+export const retryPrefix = (giftId: string): string => `gift/${giftId}/retry`;
 
 /** How long starts pause after a credit refusal (architecture.md: 10 minutes). */
 export const RESTING_MINUTES = 10;
@@ -51,12 +52,16 @@ export async function startResting(caps: ClaimStore, now: Date, reason: string):
 /** A queued gift whose page hasn't asked for 30 minutes leaves the line. */
 export const QUEUE_STALE_MINUTES = 30;
 
-export type QueueEntry = { giftId: string; queuedAt: string; lastSeenAt: string };
+/** `claims`: the visitor's gift (or retry) claims the gift holds while it waits, given back if it never starts. */
+export type QueueEntry = { giftId: string; queuedAt: string; lastSeenAt: string; claims: string[] };
 
 const queueKey = (entry: QueueEntry): string => `${entry.queuedAt}-${entry.giftId}`;
 
-/** The live entries, oldest first. Stale ones are deleted on the way. */
-export async function queueEntries(queue: ListStore, now: Date): Promise<Array<QueueEntry & { key: string }>> {
+/**
+ * The live entries, oldest first. Stale ones are deleted on the way, and with `caps` their claims are
+ * given back, since those gifts never started.
+ */
+export async function queueEntries(queue: ListStore, now: Date, caps?: ClaimStore): Promise<Array<QueueEntry & { key: string }>> {
   const keys = (await queue.keys("")).sort();
   const out: Array<QueueEntry & { key: string }> = [];
   for (const key of keys) {
@@ -64,6 +69,7 @@ export async function queueEntries(queue: ListStore, now: Date): Promise<Array<Q
     if (!entry || typeof entry.lastSeenAt !== "string") continue;
     if (now.getTime() - Date.parse(entry.lastSeenAt) > QUEUE_STALE_MINUTES * 60_000) {
       await queue.delete(key);
+      if (caps && Array.isArray(entry.claims)) await releaseClaims(caps, entry.claims.filter((c) => typeof c === "string"));
       continue;
     }
     out.push({ ...entry, key });
@@ -75,17 +81,28 @@ export async function queueEntries(queue: ListStore, now: Date): Promise<Array<Q
  * Put a gift in line, unless `limit` gifts are already waiting. Its place (1 is next), or null when the
  * line is full. A gift already in line keeps its place.
  */
-export async function joinQueue(queue: ListStore, giftId: string, now: Date, limit: number): Promise<number | null> {
-  const entries = await queueEntries(queue, now);
+export async function joinQueue(queue: ListStore, giftId: string, now: Date, limit: number, claims: string[] = [], caps?: ClaimStore): Promise<number | null> {
+  const entries = await queueEntries(queue, now, caps);
   const index = entries.findIndex((e) => e.giftId === giftId);
   if (index >= 0) return index + 1;
   if (entries.length >= limit) return null;
   const at = now.toISOString();
-  const entry: QueueEntry = { giftId, queuedAt: at, lastSeenAt: at };
+  const entry: QueueEntry = { giftId, queuedAt: at, lastSeenAt: at, claims };
   await queue.setJSON(queueKey(entry), entry, { onlyIfNew: true });
   const after = await queueEntries(queue, now);
   const place = after.findIndex((e) => e.giftId === giftId);
   return place >= 0 ? place + 1 : null;
+}
+
+/** The gift's entry and its place (1 is next), after marking that its page asked just now. */
+export async function seenInQueue(queue: ListStore, giftId: string, now: Date, caps?: ClaimStore): Promise<{ entry: QueueEntry & { key: string }; place: number } | null> {
+  const entries = await queueEntries(queue, now, caps);
+  const index = entries.findIndex((e) => e.giftId === giftId);
+  if (index < 0) return null;
+  const entry = { ...entries[index]!, lastSeenAt: now.toISOString() };
+  const { key, ...stored } = entry;
+  await queue.setJSON(key, stored);
+  return { entry, place: index + 1 };
 }
 
 export async function leaveQueue(queue: ListStore, giftId: string, now: Date): Promise<void> {

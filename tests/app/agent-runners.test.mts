@@ -22,7 +22,8 @@ test("startRun sends createSiteAgentRunner: the template's deploy, the agent, th
   const result = await make(fake).startRun(GIFT, PROMPT);
   assert.deepEqual(result, {
     ok: true,
-    value: { id: RUN_ID, state: "new", currentTask: null, previewState: null, latestSessionDeployId: null, latestSessionDeployUrl: null, hasResultDiff: false },
+    value: { id: RUN_ID, state: "new", currentTask: null, previewState: null, latestSessionDeployId: null, latestSessionDeployUrl: null, hasResultDiff: false,
+      createdAt: "2026-12-05T09:30:01.000Z", activeSessionCreatedAt: null },
   });
   assert.equal(fake.requests.length, 1);
   const [sent] = fake.requests;
@@ -39,6 +40,7 @@ test("getRun reads getAgentRunner and keeps only the fields Unwrap uses", async 
     body: fakeRun({
       state: "running", current_task: "Writing the game", preview_state: "building",
       latest_session_deploy_id: "d1", latest_session_deploy_url: "https://d1--unwrap-gifts-pim.netlify.app", has_result_diff: true,
+      active_session_created_at: "2026-12-05T09:30:04.000Z",
     }),
   });
   const result = await make(fake).getRun(GIFT, RUN_ID);
@@ -49,6 +51,7 @@ test("getRun reads getAgentRunner and keeps only the fields Unwrap uses", async 
   assert.deepEqual(result.value, {
     id: RUN_ID, state: "running", currentTask: "Writing the game", previewState: "building",
     latestSessionDeployId: "d1", latestSessionDeployUrl: "https://d1--unwrap-gifts-pim.netlify.app", hasResultDiff: true,
+    createdAt: "2026-12-05T09:30:01.000Z", activeSessionCreatedAt: "2026-12-05T09:30:04.000Z",
   });
   assert.equal(JSON.stringify(result.value).includes("someone@example.com"), false, "the run's user is never kept");
 });
@@ -179,4 +182,39 @@ test("only the module calls api.netlify.com or reads the token (REVIEW.md, rules
   }
   const src = await sourceFiles("src");
   for (const file of src) assert.equal((await readFile(file, "utf8")).includes("agent-runners"), false, `${file} imports the module into the page`);
+});
+
+test("stopRun, listSessions and skipQuestion send what the spec asks, and skipping is never retried", async () => {
+  const SESSION = "6b13a0c1d2e3f4a5b6c7d8f0";
+  const fake = new FakeAgentRunners().then(
+    { status: 202, body: undefined },
+    { status: 200, body: [
+      { id: SESSION, state: "running", created_at: "2026-12-05T09:30:01Z", usage: { total_credits_cost: 1.5 }, deploy_url: null,
+        interactions: { "q:1": { status: "pending", question: "Which colour?" }, "q:0": { status: "answered" }, "<bad>": { status: "pending" } } },
+      { id: "not a session id", state: "running" },
+    ] },
+    apiError(500, "internal"),
+  );
+  const runner = make(fake);
+  assert.deepEqual(await runner.stopRun(GIFT, RUN_ID), { ok: true, value: null });
+  assert.equal(fake.requests[0]!.method, "POST");
+  assert.equal(fake.requests[0]!.url, `https://api.netlify.com/api/v1/agent_runners/${RUN_ID}/stop`);
+
+  const listed = await runner.listSessions(GIFT, RUN_ID);
+  assert.equal(fake.requests[1]!.url, `https://api.netlify.com/api/v1/agent_runners/${RUN_ID}/sessions?order_by=asc&per_page=20`);
+  assert.deepEqual(listed, { ok: true, value: [{
+    id: SESSION, state: "running", createdAt: "2026-12-05T09:30:01.000Z", creditsUsed: 1.5, deployId: null, deployUrl: null, pending: ["q:1"],
+  }] });
+  assert.equal(JSON.stringify(listed).includes("Which colour"), false, "the agent's question is never kept");
+
+  const skipped = await runner.skipQuestion(GIFT, RUN_ID, SESSION, "q:1");
+  assert.equal(skipped.ok, false);
+  assert.equal(fake.requests.length, 3, "a skip is sent once, whatever comes back");
+  assert.equal(fake.requests[2]!.url, `https://api.netlify.com/api/v1/agent_runners/${RUN_ID}/sessions/${SESSION}/answers`);
+  assert.deepEqual(fake.requests[2]!.body, { refId: "q:1", skipped: true, instruction: "Decide yourself and note your choice." });
+
+  // Ids that don't look like the API's never reach a URL.
+  assert.equal((await runner.skipQuestion(GIFT, RUN_ID, "../x", "q:1")).ok, false);
+  assert.equal((await runner.stopRun(GIFT, "a/b")).ok, false);
+  assert.equal(fake.requests.length, 3);
 });

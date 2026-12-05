@@ -12,7 +12,9 @@ and what the gift asks Unwrap. `template/assets/content-rules.js` holds these ru
 rest. **v0.3 (Dec 5), Phase 2, task 2:** the interview's routes, the draft cap, photos as JPEG only with
 their metadata removed, the cookies and the retention date. **v0.4 (Dec 5), Phase 2, task 3:** the start's
 claim keys (one start at a time, which claims a queued gift keeps), `CAP_RUNS_PER_DAY` with no default,
-and the start's state changes. Version it here when it changes: the template's `content.json` carries
+and the start's state changes. **v0.5 (Dec 5), Phase 2, task 4:** the status route, a gift's retries
+(`CAP_RETRIES_PER_GIFT` and their claim key), the claims a queue entry holds, `lastRead`'s start time and
+preview, and the states a run's end moves a gift to. Version it here when it changes: the template's `content.json` carries
 `"version"`, and the build check rejects a version it doesn't know.
 
 There is no database. Netlify Blobs holds objects; Netlify's guidance is not to build counters or
@@ -48,13 +50,14 @@ Caps and the queue).
 | `photos` | `{giftId}/{n}` (`n` is 1 to 3, with no gaps) | The JPEG bytes, metadata removed; metadata `{ contentType, width, height, uploadedAt }` | `POST /api/photos/{giftId}/{n}` while a draft | `DELETE` of that photo (the later ones move up), the giver deleting the draft, takedown, or the retention date |
 | `links` | `{sha256(token)}` as hex | `{ giftId, createdAt }` | `POST /api/gifts/{id}/link` | On takedown |
 | `caps` | `visitor/{ipKey}/{date}/draft-{n}` | `{ giftId, at }` | `POST /api/gifts`; `n` is 1 to `CAP_DRAFTS_PER_VISITOR_PER_DAY` | Never (a day's keys simply stop mattering) |
-| `caps` | `visitor/{visitorKey}/{date}/gift-{n}` | `{ giftId, at }` | Start, under both visitor keys | When that start is refused before a run exists (not when Netlify didn't answer: the run may exist). A queued gift keeps it |
+| `caps` | `visitor/{visitorKey}/{date}/gift-{n}` | `{ giftId, at }` | A first start, under both visitor keys | When that start is refused for the caps, the line or credits before a run exists (not when Netlify didn't answer: the run may exist; not on a configuration error: the gift keeps it for a retry). A queued gift keeps it, and it goes back if the gift is dropped from the line |
+| `caps` | `gift/{giftId}/retry-{n}` | `{ giftId, at }` | "Try again" on a `failed` or `needs_help` gift; `n` is 1 to `CAP_RETRIES_PER_GIFT`. A retry never uses the visitor's gift | Like the visitor's gift claim |
 | `caps` | `day/{date}/run-{n}` | `{ giftId, at }` | Start, retry, fix-and-retry | When that start is refused before a run exists, or the gift is queued (claimed again when it starts) |
 | `caps` | `gift/{giftId}/start/{updatedAt}` | `{ at }` | Start: one start at a time per gift | When that start ends, or by the next start once it is a minute old (a function stopped mid-start) |
 | `caps` | `gift/{giftId}/tweak-{n}` | `{ at }` | Tweak | When that tweak fails before a session exists |
 | `caps` | `gift/{giftId}/session/{sessionId}/fix` | `{ at }` | Build check | Never |
 | `caps` | `resting` | `{ until, reason }` (a credit refusal; starts pause for 10 minutes, until `until`) | The start function, on the module's credit refusal | Read as expired after `until` |
-| `queue` | `{queuedAt}-{giftId}` | `{ giftId, queuedAt, lastSeenAt }` | Start (on `429 concurrency_limit_reached`) | On start, or 30 minutes after `lastSeenAt` |
+| `queue` | `{queuedAt}-{giftId}` | `{ giftId, queuedAt, lastSeenAt, claims }`: `claims` are the gift's own claim keys (the visitor's gift or a retry), given back if it never starts. `lastSeenAt` moves each time its page asks for its status | Start (on `429 concurrency_limit_reached`, or while anyone is in line) | On start, or 30 minutes after `lastSeenAt` (its claims go back) |
 
 A visitor has two keys, and a start must claim a gift slot under both: `ip-` followed by
 `HMAC-SHA256(UNWRAP_HASH_KEY, ip)` in hex, cut to 32 characters, and `c-` followed by a random ID in a
@@ -76,10 +79,10 @@ Store `gifts`, key `{giftId}`, JSON.
 | `visitorKeys` | array of 2 strings | The `ip-` and `c-` keys above, for the caps |
 | `runId` | string or null | From `createSiteAgentRunner`'s response |
 | `sessions` | array | `{ id, kind, startedAt, state, creditsUsed, deployId, deployUrl }`, `kind` is `build`, `tweak` or `fix`. `deployId` and `deployUrl` come only from the API's responses |
-| `lastRead` | object or null | `{ at, runState, previewState, currentTask }`: the last run read, reused for 3 seconds. `currentTask` cut to 140 characters |
+| `lastRead` | object or null | `{ at, runState, previewState, currentTask, startedAt, previewUrl }`: the last run read, reused for 3 seconds. `currentTask` cut to 140 characters, control characters removed. `startedAt` is when the active session started (the time limit counts from it). `previewUrl` is the latest session's deploy URL, kept only when it is https on the template's own origin (`https://unwrap-gifts-pim.netlify.app` or a `*--` preview of it) |
 | `buildCheck` | object or null | `{ at, sessionId, passed, failures: [ruleId] }` |
 | `palette` | enum or null | The `palette` slot of the gift's `content.json`, copied by the build check when it passes, so the reveal page can wear the gift's colours before the gift loads |
-| `questionsSkipped` | integer | Per active session; a third question stops the session |
+| `questionsSkipped` | integer | Questions skipped in the latest session, at most 2; a third question stops the run and the gift goes to `failed` (`questions`). A new session starts again from 0 |
 | `creditsUsed` | number | Sum of `usage.total_credits_cost` over the sessions |
 | `linkCreatedAt` | time or null | The link's hash is in `links`, never here |
 | `wrap` | object or null | `{ paper, ribbon }`, set by `POST /api/gifts/{id}/link`. `paper` is one of `banig`, `parol`, `capiz`; `ribbon` one of `leaf`, `gold`, `red` ([look-and-feel.md](look-and-feel.md)). The reveal draws the box from it. No names: the tag reads them from `answers`, so they go with the answers on takedown |
@@ -91,9 +94,9 @@ Store `gifts`, key `{giftId}`, JSON.
 | State | Meaning | Next |
 | --- | --- | --- |
 | `draft` | Answers and photos saved, no run | `queued`, `building`, `resting`, `failed` (a start Netlify refused or didn't answer), `taken_down` (the giver deleted the draft) |
-| `queued` | Waiting for a run slot | `building`, `draft` (dropped from the line) |
+| `queued` | Waiting for a run slot | `building`, `draft` (dropped from the line, or today's run cap was reached when its turn came), `resting`, `failed` |
 | `resting` | A run was refused for credits, or starts are paused (the `resting` claim) | `building`, `queued`, `failed` (a start once the pause is over), `taken_down` |
-| `building` | A build session is running | `checking`, `failed` |
+| `building` | A build session is running | `checking` (the run is `done`), `failed` (the run ended `error`, `interrupted`, `cancelled` or `archived`, a third question, the time limit, or a configuration error reading it) |
 | `checking` | The build check is running | `ready`, `fixing`, or `needs_help` after a fix |
 | `fixing` | The one fix request is running | `checking`, then `ready` or `needs_help` |
 | `ready` | Passed the build check; can be tweaked and sent | `building` (a tweak), `taken_down` |
@@ -157,7 +160,8 @@ and a redeploy.
 | `CAP_TWEAKS_PER_GIFT` | No | Default 2 |
 | `CAP_RUNS_PER_DAY` | No | From the cost plan in [architecture.md](architecture.md). **No default:** until it is set, no run starts (`503 not_ready`) |
 | `CAP_QUEUE_LENGTH` | No | Default 10 |
-| `RUN_TIME_LIMIT_MINUTES` | No | Default 15 |
+| `CAP_RETRIES_PER_GIFT` | No | Default 2: new runs ("Try again") for a gift whose run failed or needed help |
+| `RUN_TIME_LIMIT_MINUTES` | No | Default 15: a run whose active session has gone longer is stopped (`stopAgentRunner`) and the gift goes to `failed` |
 | `SAMPLE_GIFT_TOKENS` | No | The sample gifts' link tokens, comma-separated, for the home page. They are public by design |
 
 ## The template's editable files

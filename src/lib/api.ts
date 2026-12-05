@@ -54,6 +54,24 @@ export const deleteDraft = (giftId: string) => call<{ deleted: true }>(`/api/gif
 export const startGift = (giftId: string) =>
   call<{ state: "building" | "queued"; place?: number }>(`/api/gifts/${giftId}/start`, { method: "POST" });
 
+/** GET /api/gifts/{id}/status (netlify/lib/status.mts): the gift's state and its run's real state. */
+export type GiftStatus = {
+  state: string;
+  /** The agent's current task, as text (at most 140 characters). */
+  line: string | null;
+  runState: string | null;
+  previewState: string | null;
+  /** When the active session started. */
+  startedAt: string | null;
+  /** The gift's preview, once the run's preview is ready (on the template's own origin only). */
+  preview: string | null;
+  /** 1 is next, while queued. */
+  place: number | null;
+  /** A plain message for a state that needs one. */
+  message: string | null;
+};
+export const giftStatus = (giftId: string) => call<GiftStatus>(`/api/gifts/${giftId}/status`);
+
 /** A blob as base64 text, without the data URL's prefix. */
 function base64(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {

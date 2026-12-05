@@ -82,10 +82,18 @@ flowchart LR
    characters, shown as text) and the preview state. A queued gift's poll tries to start it when it is
    first in line. The page lights the workshop's stations from these values only (the run's state, a
    fixed keyword list matched against `current_task`, the build check's result), never on a timer
-   ([look-and-feel.md](look-and-feel.md), Making).
+   ([look-and-feel.md](look-and-feel.md), Making). `netlify/lib/status.mts` (Phase 2, task 4) moves the gift
+   on from what the run says: `done` to `checking`; `error`, `interrupted`, `cancelled` or `archived` to
+   `failed` with "Try again"; a run whose active session has gone past `RUN_TIME_LIMIT_MINUTES` is stopped
+   (`stopAgentRunner`) and fails. A `503` or a network error while reading keeps the last read, and the page
+   asks again. The page stops asking once the gift is `ready`, `failed`, `needs_help`, `resting` or back to
+   `draft`, and doesn't ask while its tab is hidden. The preview's link shows once the gift is `ready`:
+   the template opens only a gift that passed the build check (`GET /api/gifts/{id}/live`), so until the
+   build check exists (Phase 3, task 2) a finished run waits in `checking`.
 5. **Questions.** A session in `await_input` is answered by the module with the fixed skip ("Decide
-   yourself and note your choice"), never with the giver's text, at most twice per session. A third
-   question stops the session and the gift shows "the elf needs a hand" with a retry.
+   yourself and note your choice"), never with the giver's text, at most twice per session (the count is
+   `questionsSkipped` on the gift record, from 0 in each new session). A third question stops the run, and
+   the gift goes to `failed` with "The elf needs a hand: it kept stopping to ask questions" and a retry.
 6. **Build check.** When the run is `done`, the status function runs the build check (below). Pass: the
    gift goes to `ready`, with its `palette` copied onto the gift record for the reveal page. Fail: one
    fix request as a follow-up session, then `ready` or `needs_help`.
@@ -145,6 +153,8 @@ the template's two routes.
 | `POST /api/gifts` | Saves the answers as a new draft; sets the edit and visitor cookies | `UNWRAP_HASH_KEY` (else `503`), a draft slot for the IP key |
 | `GET`, `PUT`, `DELETE /api/gifts/{id}/draft` | The giver's answers and photo sizes; change the answers; delete the draft (answers and photos deleted, the record marked `taken_down`) | The edit cookie |
 | `POST`, `GET`, `DELETE /api/photos/{id}/{n}` | Add or replace a photo (base64 JPEG); the giver's own copy (`no-store`); remove one | The edit cookie; `POST` and `DELETE` only while a draft |
+| `POST /api/gifts/{id}/start` | "Build it, Tala!" for a `draft` or `resting` gift, and "Try again" for a `failed` or `needs_help` one (one of the gift's retries, never the visitor's gift): step 3 above | The edit cookie, the answers passing again, the caps, the settings (else `503 not_ready`) |
+| `GET /api/gifts/{id}/status` | The gift's state, the agent's current task, the run's and preview's state, when the session started, the preview once ready, the place in line, a plain message: step 4 above | The edit cookie |
 | `GET /api/gifts/{id}/live`, `GET /api/gifts/{id}/photos/{n}` | The template's two routes ([data-dictionary.md](data-dictionary.md), What the gift asks Unwrap) | Nothing; `404` unless the gift is live |
 
 Every writing route refuses a request whose `Origin` is another site, and each function has a per-IP
@@ -162,14 +172,14 @@ Every call to the Agent Runners API, and the one call to the Netlify API that ta
 through one module in `unwrap-pim`'s functions. Nothing else reads the token or calls `api.netlify.com`,
 and the browser never does. The operations come from Netlify's OpenAPI spec (`swagger.yml` in
 `netlify/open-api`), checked on Dec 3; check each one again before writing the call. The module is
-`netlify/lib/agent-runners.mts`. Built so far (Phase 2, task 3, spec v2.65.0 checked again Dec 5): start
-a gift and read a run. `tests/app/support/fake-agent-runners.mts` is a fake of the API that the tests run
+`netlify/lib/agent-runners.mts`. Built so far (spec v2.65.0, checked again Dec 5): start a gift and read a
+run (Phase 2, task 3); stop a run, list a run's sessions and skip a question (Phase 2, task 4). `tests/app/support/fake-agent-runners.mts` is a fake of the API that the tests run
 it against, so no test needs a token, a run or a credit.
 
 | Use | Operation | Notes |
 | --- | --- | --- |
 | Start a gift | `POST /sites/{site_id}/agent_runners` (`createSiteAgentRunner`) | Body: `prompt`, `deploy_id` of the template's production deploy (or `branch`), `agent`, `model`, `effort: low`. Errors: `400 prompt_required`/`invalid_request`, `403 plan_not_eligible`/`ai_credit_limit_disabled`, `404 deploy_not_found`/`deploy_zip_unavailable`, `422 deploy_zip_unavailable`, `429 concurrency_limit_reached`/`ai_credit_limit_exceeded`/`ai_credit_limit_reached` |
-| Read a run | `GET /agent_runners/{agent_runner_id}` (`getAgentRunner`) | `state`, `current_task`, `preview_state`, `latest_session_deploy_id`, `latest_session_deploy_url`, `has_result_diff` |
+| Read a run | `GET /agent_runners/{agent_runner_id}` (`getAgentRunner`) | `state`, `current_task`, `preview_state`, `latest_session_deploy_id`, `latest_session_deploy_url`, `has_result_diff`, `created_at`, `active_session_created_at` |
 | Read a session | `GET /agent_runners/{id}/sessions/{session_id}` | `state`, `interactions` (pending questions), `usage.total_credits_cost`, `deploy_id`, `deploy_url`, `result` |
 | List a run's sessions | `GET /agent_runners/{id}/sessions` | To find the active session and add up credits |
 | Tweak or fix | `POST /agent_runners/{id}/sessions` (`createAgentRunnerSession`) | Body: `prompt` (and `agent`, `model`). Errors as for start, plus `409 active_session_exists` and `409 follow_up_unavailable` |
@@ -190,8 +200,8 @@ commit operations (also internal, and gifts never merge).
 | `await_input` | unchanged | Nothing new; the module skips the question (at most twice per session) |
 | `done` | `checking`, then `ready` or `fixing` | "Checking the gift", then the preview |
 | `error`, `interrupted` | `failed` | "The elf tripped." A retry that doesn't use the giver's gift cap but does use the daily cap |
-| `cancelled` | `failed` | As `error`; the module also cancels a run that passes 15 minutes |
-| `archived` | `taken_down` | The takedown page |
+| `cancelled` | `failed` | As `error`; the status function also stops a run that passes `RUN_TIME_LIMIT_MINUTES` (15) |
+| `archived` | `taken_down` | The takedown page. A run archived any other way fails the gift, as `error` |
 
 **Errors.** No error is dropped (REVIEW.md, rule 9). Each one maps to a gift state, a plain message and
 a log line with the operation, the status, the `error_code` and the gift's ID, never the token, a
@@ -221,6 +231,7 @@ settings (environment variables), never constants in code.
 | --- | --- | --- |
 | Gifts per visitor per day | `visitor/{visitorKey}/{date}/gift-{n}` | 1 |
 | Tweaks per gift | `gift/{giftId}/tweak-{n}` | 2 |
+| Retries per gift ("Try again" after a failed run) | `gift/{giftId}/retry-{n}` | 2 |
 | Fix requests per session | `gift/{giftId}/session/{sessionId}/fix` | 1, fixed (not a setting) |
 | Runs per day, all visitors | `day/{date}/run-{n}` | Set from the cost plan below |
 | Queue length | `queue/{queuedAt}-{giftId}` entries | 10; beyond it the page offers the samples and "try again later" |

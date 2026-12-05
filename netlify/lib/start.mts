@@ -1,23 +1,27 @@
 // POST /api/gifts/{id}/start (docs/architecture.md, How one gift flows, step 3): the giver's "Build it,
-// Tala!". It checks the edit cookie and the answers again (the word list), claims the visitor's gift and
-// a slot in today's run cap, fills prompts/gift.md, and asks the Agent Runners module to start a run on
-// the template's Drop deploy. Every outcome is a gift state with a plain message:
+// Tala!", and "Try again" after a run failed. It checks the edit cookie and the answers again (the word
+// list), claims the visitor's gift (a retry claims one of the gift's retries instead) and a slot in
+// today's run cap, fills prompts/gift.md, and asks the Agent Runners module to start a run on the
+// template's Drop deploy. Every outcome is a gift state with a plain message:
 //
 //   run started            building, 202
-//   no free run slot       queued with a place in line, 202 (or the line is full: still a draft, 503)
+//   no free run slot       queued with a place in line, 202 (or the line is full: unchanged, 503)
 //   out of credits         resting, 503, and starts pause for 10 minutes
 //   a setting is wrong     failed, 502, logged loudly
 //   Netlify didn't answer  failed, 502; the claims stay, since the run may have started
 //
-// A refusal before a run exists gives its claims back, so it doesn't use up the visitor's cap.
+// A refusal before a run exists gives the day's slot back. The visitor's gift is given back too unless
+// the gift keeps it: it waits in line, or it failed and may be tried again.
+//
+// The status route (status.mts) starts a queued gift through `launch` when its turn comes.
 
 import { KIND_MESSAGE, unkindField } from "../../shared/content-check.ts";
-import { checkAnswers } from "../../shared/interview.ts";
+import { checkAnswers, type Answers } from "../../shared/interview.ts";
 import { fillGiftPrompt } from "../../prompts/fill-gift-prompt.mjs";
-import type { AgentRunners, Failure } from "./agent-runners.mts";
+import type { AgentRunners } from "./agent-runners.mts";
 import {
-  claimSlot, dayRunPrefix, isResting, joinQueue, queueEntries, releaseClaims, startResting, visitorGiftPrefix,
-  type ClaimStore, type ListStore,
+  claimSlot, dayRunPrefix, isResting, joinQueue, leaveQueue, queueEntries, releaseClaims, retryPrefix, startResting,
+  visitorGiftPrefix, type ClaimStore, type ListStore,
 } from "./caps.mts";
 import { ownGift, photoCount, type Deps } from "./drafts.mts";
 import { writeGift, type GiftRecord, type GiftState } from "./gift-record.mts";
@@ -36,6 +40,8 @@ export type StartDeps = Pick<Deps, "gifts" | "answers" | "photos" | "now"> & {
   runsPerDay: number | null;
   /** CAP_QUEUE_LENGTH (default 10). */
   queueLength: number;
+  /** CAP_RETRIES_PER_GIFT (default 2): new runs for a gift whose run failed. */
+  retriesPerGift: number;
 };
 
 export const MESSAGES = {
@@ -45,111 +51,109 @@ export const MESSAGES = {
   dayCap: "The workshop has made all its gifts for today. Your draft is saved, so come back tomorrow.",
   lineFull: "The line for the workshop is full right now. Your draft is saved, so try again in a little while.",
   failed: "The elf tripped on the way to the bench. Try again in a bit.",
+  retryCap: "Tala has tried this gift as many times as she can today. Come back tomorrow and make it again.",
   started: "Tala has already started on this gift.",
   starting: "Tala is already starting this gift.",
 } as const;
 
-/** The gift states a start may begin from. */
-const STARTABLE: readonly GiftState[] = ["draft", "resting"];
+/** A first start begins from these states; a retry from the others. */
+const FIRST: readonly GiftState[] = ["draft", "resting"];
+const RETRY: readonly GiftState[] = ["failed", "needs_help"];
 
-async function save(deps: StartDeps, gift: GiftRecord, changes: Partial<GiftRecord>): Promise<GiftRecord> {
+export async function save(deps: Pick<StartDeps, "gifts" | "now">, gift: GiftRecord, changes: Partial<GiftRecord>): Promise<GiftRecord> {
   const next: GiftRecord = { ...gift, ...changes, updatedAt: deps.now.toISOString() };
   await writeGift(deps.gifts, next);
   return next;
 }
 
-const errorFor = (deps: StartDeps, code: string, message: string) => ({ at: deps.now.toISOString(), code, message });
+export const errorFor = (now: Date, code: string, message: string) => ({ at: now.toISOString(), code, message });
 
-export async function startGift(req: Request, deps: StartDeps, giftId: string): Promise<Response> {
-  if (crossSite(req)) return crossSiteProblem();
-  const claims: Array<string | null> = [];
-  let lockKey: string | null = null;
-  try {
-    const own = await ownGift(req, deps, giftId);
-    if ("response" in own) return own.response;
-    let gift = own.gift;
-    if (!STARTABLE.includes(gift.state)) return problem(409, "already_started", MESSAGES.started, { state: gift.state });
-    if (!deps.runner || deps.runsPerDay === null) {
-      console.error(`start: not configured (token, template site, template deploy or CAP_RUNS_PER_DAY missing) (gift ${giftId})`);
-      return problem(503, "not_ready", MESSAGES.notReady);
-    }
-
-    // The answers as stored, checked again: the rules, then the word list. Never sent to the agent unchecked.
-    const checked = checkAnswers(await deps.answers.get(giftId, { type: "json" }));
-    if ("problems" in checked) {
-      const first = checked.problems[0]!;
-      return problem(422, "bad_answer", first.reason, { field: first.field });
-    }
-    const unkind = unkindField(checked.answers);
-    if (unkind) return problem(422, "unkind", KIND_MESSAGE, { field: unkind });
-
-    if (await isResting(deps.caps, deps.now)) {
-      if (gift.state !== "resting") await save(deps, gift, { state: "resting" });
-      return problem(503, "resting", MESSAGES.resting);
-    }
-
-    // One start at a time per gift: two clicks (or two tabs) can't both start a run. The claim is keyed
-    // on the record's last change and given back when this start ends.
-    const key = `gift/${giftId}/start/${gift.updatedAt}`;
-    if (!(await takeStartLock(deps, key))) return problem(409, "starting", MESSAGES.starting);
-    lockKey = key;
-
-    // The visitor's gift, under both keys, so clearing cookies or changing networks alone doesn't reset it.
-    const at = { giftId, at: deps.now.toISOString() };
-    for (const key of gift.visitorKeys) {
-      const claimed = await claimSlot(deps.caps, visitorGiftPrefix(key, deps.now), deps.giftsPerVisitor, at);
-      if (!claimed) {
-        await releaseClaims(deps.caps, claims);
-        return problem(429, "gift_cap", MESSAGES.giftCap);
-      }
-      claims.push(claimed);
-    }
-
-    // Gifts already waiting go first: a new start joins the end of the line instead of jumping it.
-    if ((await queueEntries(deps.queue, deps.now)).length > 0) return await queueGift(deps, gift, claims);
-
-    const dayClaim = await claimSlot(deps.caps, dayRunPrefix(deps.now), deps.runsPerDay, at);
-    if (!dayClaim) {
-      await releaseClaims(deps.caps, claims);
-      return problem(429, "day_cap", MESSAGES.dayCap);
-    }
-    claims.push(dayClaim);
-
-    const prompt = fillGiftPrompt(deps.prompt, { giftId, photoCount: await photoCount(deps, giftId), answers: checked.answers });
-    const result = await deps.runner.startRun(giftId, prompt);
-    if (result.ok) {
-      gift = await save(deps, gift, { state: "building", runId: result.value.id, error: null, lastRead: null });
-      console.log(`start: run started (gift ${giftId})`);
-      return json(202, { state: gift.state });
-    }
-    return await refused(deps, gift, result.failure, claims, dayClaim);
-  } catch (err) {
-    console.error(`start: ${err instanceof Error ? err.message : "failed"} (gift ${giftId})`);
-    return problem(500, "server", "Something went wrong in the workshop. Try again.");
-  } finally {
-    // The start is over, whatever happened: a later click may start again if the gift's state allows it.
-    if (lockKey) await deps.caps.delete(lockKey).catch(() => console.error(`start: lock not released (gift ${giftId})`));
+/** The answers as stored, checked again: the rules, then the word list. Never sent to the agent unchecked. */
+export async function checkedAnswers(deps: Pick<StartDeps, "answers">, giftId: string): Promise<{ answers: Answers } | { response: Response }> {
+  const checked = checkAnswers(await deps.answers.get(giftId, { type: "json" }));
+  if ("problems" in checked) {
+    const first = checked.problems[0]!;
+    return { response: problem(422, "bad_answer", first.reason, { field: first.field }) };
   }
+  const unkind = unkindField(checked.answers);
+  if (unkind) return { response: problem(422, "unkind", KIND_MESSAGE, { field: unkind }) };
+  return checked;
 }
 
 /** A start lasts seconds; a lock older than this was left by a function Netlify stopped mid-start. */
 export const START_LOCK_STALE_MS = 60_000;
 
-async function takeStartLock(deps: StartDeps, key: string): Promise<boolean> {
+/** One start at a time per gift, keyed on the record's last change. The key, or null when another start holds it. */
+export async function takeStartLock(deps: Pick<StartDeps, "caps" | "now">, gift: GiftRecord): Promise<string | null> {
+  const key = `gift/${gift.id}/start/${gift.updatedAt}`;
   const value = { at: deps.now.toISOString() };
-  if ((await deps.caps.setJSON(key, value, { onlyIfNew: true })).modified) return true;
+  if ((await deps.caps.setJSON(key, value, { onlyIfNew: true })).modified) return key;
   const held = (await deps.caps.get(key, { type: "json" })) as { at?: unknown } | null;
   const at = typeof held?.at === "string" ? Date.parse(held.at) : Number.NaN;
-  if (Number.isFinite(at) && deps.now.getTime() - at < START_LOCK_STALE_MS) return false;
+  if (Number.isFinite(at) && deps.now.getTime() - at < START_LOCK_STALE_MS) return null;
   await deps.caps.delete(key);
-  return (await deps.caps.setJSON(key, value, { onlyIfNew: true })).modified;
+  return (await deps.caps.setJSON(key, value, { onlyIfNew: true })).modified ? key : null;
 }
 
-/** Into the line, keeping the visitor's gift claims (the day's run slot is claimed when it starts). */
-async function queueGift(deps: StartDeps, gift: GiftRecord, visitorClaims: Array<string | null>): Promise<Response> {
-  const place = await joinQueue(deps.queue, gift.id, deps.now, deps.queueLength);
+export async function releaseLock(deps: Pick<StartDeps, "caps">, key: string | null, giftId: string): Promise<void> {
+  if (key) await deps.caps.delete(key).catch(() => console.error(`start: lock not released (gift ${giftId})`));
+}
+
+export async function startGift(req: Request, deps: StartDeps, giftId: string): Promise<Response> {
+  if (crossSite(req)) return crossSiteProblem();
+  let lockKey: string | null = null;
+  try {
+    const own = await ownGift(req, deps, giftId);
+    if ("response" in own) return own.response;
+    const gift = own.gift;
+    const retry = RETRY.includes(gift.state);
+    if (!retry && !FIRST.includes(gift.state)) return problem(409, "already_started", MESSAGES.started, { state: gift.state });
+    if (!deps.runner || deps.runsPerDay === null) {
+      console.error(`start: not configured (token, template site, template deploy or CAP_RUNS_PER_DAY missing) (gift ${giftId})`);
+      return problem(503, "not_ready", MESSAGES.notReady);
+    }
+    const checked = await checkedAnswers(deps, giftId);
+    if ("response" in checked) return checked.response;
+
+    if (await isResting(deps.caps, deps.now)) {
+      if (!retry && gift.state !== "resting") await save(deps, gift, { state: "resting" });
+      return problem(503, "resting", MESSAGES.resting);
+    }
+
+    lockKey = await takeStartLock(deps, gift);
+    if (!lockKey) return problem(409, "starting", MESSAGES.starting);
+
+    // The gift's own claims: the visitor's gift under both keys (so clearing cookies or changing networks
+    // alone doesn't reset it), or for a retry one of the gift's retries, which never use the visitor's.
+    const held: string[] = [];
+    const at = { giftId, at: deps.now.toISOString() };
+    const prefixes = retry ? [retryPrefix(giftId)] : gift.visitorKeys.map((k) => visitorGiftPrefix(k, deps.now));
+    for (const prefix of prefixes) {
+      const claimed = await claimSlot(deps.caps, prefix, retry ? deps.retriesPerGift : deps.giftsPerVisitor, at);
+      if (!claimed) {
+        await releaseClaims(deps.caps, held);
+        return retry ? problem(429, "retry_cap", MESSAGES.retryCap) : problem(429, "gift_cap", MESSAGES.giftCap);
+      }
+      held.push(claimed);
+    }
+
+    // Gifts already waiting go first: a new start joins the end of the line instead of jumping it.
+    if ((await queueEntries(deps.queue, deps.now, deps.caps)).length > 0) return await queueGift(deps, gift, held);
+    return await launch(deps, gift, checked.answers, held);
+  } catch (err) {
+    console.error(`start: ${err instanceof Error ? err.message : "failed"} (gift ${giftId})`);
+    return problem(500, "server", "Something went wrong in the workshop. Try again.");
+  } finally {
+    // The start is over, whatever happened: a later click may start again if the gift's state allows it.
+    await releaseLock(deps, lockKey, giftId);
+  }
+}
+
+/** Into the line, holding the gift's own claims (the day's run slot is claimed when it starts). */
+async function queueGift(deps: StartDeps, gift: GiftRecord, held: string[]): Promise<Response> {
+  const place = await joinQueue(deps.queue, gift.id, deps.now, deps.queueLength, held, deps.caps);
   if (place === null) {
-    await releaseClaims(deps.caps, visitorClaims);
+    await releaseClaims(deps.caps, held);
     return problem(503, "line_full", MESSAGES.lineFull);
   }
   await save(deps, gift, { state: "queued", error: null });
@@ -157,25 +161,57 @@ async function queueGift(deps: StartDeps, gift: GiftRecord, visitorClaims: Array
   return json(202, { state: "queued", place });
 }
 
-async function refused(deps: StartDeps, gift: GiftRecord, failure: Failure, claims: Array<string | null>, dayClaim: string): Promise<Response> {
+/**
+ * Claim today's run slot and start the run. `held` are the gift's own claims (the visitor's gift or a
+ * retry), kept or given back by the outcome. The caller holds the gift's start lock.
+ */
+export async function launch(deps: StartDeps, gift: GiftRecord, answers: Answers, held: string[]): Promise<Response> {
+  const runner = deps.runner;
+  if (!runner || deps.runsPerDay === null) return problem(503, "not_ready", MESSAGES.notReady);
+  const dayClaim = await claimSlot(deps.caps, dayRunPrefix(deps.now), deps.runsPerDay, { giftId: gift.id, at: deps.now.toISOString() });
+  if (!dayClaim) {
+    await releaseClaims(deps.caps, held);
+    await leaveQueue(deps.queue, gift.id, deps.now);
+    if (gift.state === "queued") await save(deps, gift, { state: "draft", error: errorFor(deps.now, "day_cap", MESSAGES.dayCap) });
+    return problem(429, "day_cap", MESSAGES.dayCap);
+  }
+
+  const prompt = fillGiftPrompt(deps.prompt, { giftId: gift.id, photoCount: await photoCount(deps, gift.id), answers });
+  const result = await runner.startRun(gift.id, prompt);
+  if (result.ok) {
+    await leaveQueue(deps.queue, gift.id, deps.now);
+    await save(deps, gift, {
+      state: "building", runId: result.value.id, sessions: [], lastRead: null, buildCheck: null, questionsSkipped: 0, error: null,
+    });
+    console.log(`start: run started (gift ${gift.id})`);
+    return json(202, { state: "building" });
+  }
+
+  const failure = result.failure;
   switch (failure.kind) {
-    case "queue":
+    case "queue": {
       await releaseClaims(deps.caps, [dayClaim]);
-      return queueGift(deps, gift, claims.filter((c) => c !== dayClaim));
+      if (gift.state === "queued") return json(202, { state: "queued", place: 1 }); // still first in line
+      return queueGift(deps, gift, held);
+    }
     case "resting":
-      await releaseClaims(deps.caps, claims);
+      await releaseClaims(deps.caps, [dayClaim, ...held]);
+      await leaveQueue(deps.queue, gift.id, deps.now);
       await startResting(deps.caps, deps.now, failure.code);
-      await save(deps, gift, { state: "resting", error: errorFor(deps, failure.code, MESSAGES.resting) });
+      await save(deps, gift, { state: "resting", error: errorFor(deps.now, failure.code, MESSAGES.resting) });
       return problem(503, "resting", MESSAGES.resting);
     case "unavailable":
       // The create may have reached Netlify and started a run, so its claims stay used.
-      await save(deps, gift, { state: "failed", error: errorFor(deps, failure.code, MESSAGES.failed) });
+      await leaveQueue(deps.queue, gift.id, deps.now);
+      await save(deps, gift, { state: "failed", runId: null, error: errorFor(deps.now, failure.code, MESSAGES.failed) });
       return problem(502, "workshop", MESSAGES.failed);
     default:
-      // config, unauthorized (and busy or no_follow_up, which a create never answers): Pim fixes a setting.
+      // config, unauthorized (and busy or no_follow_up, which a create never answers): Pim fixes a
+      // setting. No run exists, so the day's slot goes back; the gift keeps its own claim for a retry.
       console.error(`start: configuration error ${failure.status} ${failure.code} (gift ${gift.id})`);
-      await releaseClaims(deps.caps, claims);
-      await save(deps, gift, { state: "failed", error: errorFor(deps, failure.code, MESSAGES.failed) });
+      await releaseClaims(deps.caps, [dayClaim]);
+      await leaveQueue(deps.queue, gift.id, deps.now);
+      await save(deps, gift, { state: "failed", runId: null, error: errorFor(deps.now, failure.code, MESSAGES.failed) });
       return problem(502, "workshop", MESSAGES.failed);
   }
 }
