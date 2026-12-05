@@ -67,11 +67,15 @@ flowchart LR
    there (`PUT`) or the whole draft deleted (`DELETE`).
 2. **Content check.** Before a run, the answers go through a short content check (a word list first; an
    AI Gateway check only if the word list proves too blunt). A refused answer is shown back with a reason.
-3. **Start.** `POST /api/gifts/{id}/start` checks the edit cookie, claims the visitor's gift and a slot
-   in today's run cap (create-only keys, see Caps and the queue), fills `prompts/gift.md`, and asks the
-   Agent Runners module to start a run on the template's production deploy. On `200` the gift stores the
-   run ID and goes to `building`. On `429 concurrency_limit_reached` it goes to `queued` with a place in
-   line. On a credit refusal it goes to `resting` and the page offers the sample gifts.
+3. **Start.** `POST /api/gifts/{id}/start` (`netlify/lib/start.mts`) checks the edit cookie, that the
+   gift is a `draft` (or `resting`), and the stored answers again (their rules, then the word list: `422`
+   with the field). It holds a one-start-at-a-time claim for the gift, claims the visitor's gift and a
+   slot in today's run cap (create-only keys, see Caps and the queue), fills `prompts/gift.md`, and asks
+   the Agent Runners module to start a run on the template's Drop deploy. On `200` the gift stores the run
+   ID and goes to `building` (`202`). On `429 concurrency_limit_reached` it goes to `queued` with a place
+   in line (`202`). On a credit refusal it goes to `resting` and the page offers the sample gifts. Until
+   the token, the template's site and deploy and `CAP_RUNS_PER_DAY` are all set, it answers `503
+   not_ready` ("Tala's bench opens very soon") and claims nothing.
 4. **Watch.** The making page polls `GET /api/gifts/{id}/status` every 5 seconds, then every 15 seconds
    after two minutes. The function reads the run at most once every 3 seconds per gift (it keeps the last
    read on the gift record), and returns the state, the elf's line (`current_task`, cut to 140
@@ -157,7 +161,10 @@ functions run and its Blobs stores answer; it reads one key that never exists an
 Every call to the Agent Runners API, and the one call to the Netlify API that takedown needs, goes
 through one module in `unwrap-pim`'s functions. Nothing else reads the token or calls `api.netlify.com`,
 and the browser never does. The operations come from Netlify's OpenAPI spec (`swagger.yml` in
-`netlify/open-api`), checked on Dec 3; check each one again before writing the call.
+`netlify/open-api`), checked on Dec 3; check each one again before writing the call. The module is
+`netlify/lib/agent-runners.mts`. Built so far (Phase 2, task 3, spec v2.65.0 checked again Dec 5): start
+a gift and read a run. `tests/app/support/fake-agent-runners.mts` is a fake of the API that the tests run
+it against, so no test needs a token, a run or a credit.
 
 | Use | Operation | Notes |
 | --- | --- | --- |
@@ -197,7 +204,7 @@ request header, the answers or the link token.
 | `403 plan_not_eligible`, `404 deploy_not_found`, `deploy_zip_unavailable` | Configuration error: `failed`, logged loudly; Pim fixes the template or plan |
 | `409 active_session_exists` | Wait for the running session, poll again |
 | `409 follow_up_unavailable` | No more tweaks on this gift; say so |
-| `5xx` or a network error | Retry at most twice, after 1 and then 4 seconds, then `failed` with a retry button |
+| `5xx` or a network error | A read: retry at most twice, after 1 and then 4 seconds, within 8.5 seconds in all, then `failed` with a retry button. **A start or a follow-up is never retried** (Dec 5): the request may have reached Netlify and started a run, and a second try could start another and spend twice. The gift goes to `failed` and its claims stay used |
 | `401` | The token is wrong or expired: `failed`, logged as a configuration error, never retried |
 
 The Netlify API allows 500 requests a minute for most operations (Netlify docs, Get started with the
@@ -222,9 +229,15 @@ A start claims the first free `n` in order; when every `n` up to the cap is take
 A visitor's gift cap is claimed under two keys, an HMAC of their IP with a secret key and a random
 cookie ID ([data-dictionary.md](data-dictionary.md)), so clearing cookies or changing networks alone
 doesn't reset it, and the IP itself is never stored. A claim made for a run that then fails to start is
-deleted, so a refused start doesn't use up the cap.
+deleted, so a refused start doesn't use up the cap. A start that Netlify didn't answer (a `5xx`, a
+network error or a timeout) keeps its claims, since the run may exist.
 
-**The queue.** A queued gift has a `queue/` entry. When its page polls, the status function lists the
+Each start also holds `gift/{giftId}/start/{updatedAt}` while it runs, so two clicks or two tabs can't
+both start a run for one gift; it is deleted when the start ends.
+
+**The queue.** A queued gift has a `queue/` entry. It keeps the visitor's gift claims (the gift is
+theirs) and gives back the day's run slot, which it claims again when it really starts. While anyone is
+in line, a new start joins the end of the line without asking Netlify, so no one jumps it. When its page polls, the status function lists the
 queue, and if this gift is first (oldest), it tries to start it. `429 concurrency_limit_reached` leaves
 it in line. Two pages trying at once is harmless: the API refuses the second. A queued gift whose page
 has been closed for 30 minutes is dropped from the line and shows "start again" when reopened. There is

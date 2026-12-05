@@ -10,7 +10,9 @@ palettes, the game's API (`api.pixelRatio`, `api.fonts`, the input event's shape
 and what the gift asks Unwrap. `template/assets/content-rules.js` holds these rules as code, and
 `tests/content-rules.test.mjs` holds that code to this page. Phase 2, tasks 1 to 3 confirm or change the
 rest. **v0.3 (Dec 5), Phase 2, task 2:** the interview's routes, the draft cap, photos as JPEG only with
-their metadata removed, the cookies and the retention date. Version it here when it changes: the template's `content.json` carries
+their metadata removed, the cookies and the retention date. **v0.4 (Dec 5), Phase 2, task 3:** the start's
+claim keys (one start at a time, which claims a queued gift keeps), `CAP_RUNS_PER_DAY` with no default,
+and the start's state changes. Version it here when it changes: the template's `content.json` carries
 `"version"`, and the build check rejects a version it doesn't know.
 
 There is no database. Netlify Blobs holds objects; Netlify's guidance is not to build counters or
@@ -46,11 +48,12 @@ Caps and the queue).
 | `photos` | `{giftId}/{n}` (`n` is 1 to 3, with no gaps) | The JPEG bytes, metadata removed; metadata `{ contentType, width, height, uploadedAt }` | `POST /api/photos/{giftId}/{n}` while a draft | `DELETE` of that photo (the later ones move up), the giver deleting the draft, takedown, or the retention date |
 | `links` | `{sha256(token)}` as hex | `{ giftId, createdAt }` | `POST /api/gifts/{id}/link` | On takedown |
 | `caps` | `visitor/{ipKey}/{date}/draft-{n}` | `{ giftId, at }` | `POST /api/gifts`; `n` is 1 to `CAP_DRAFTS_PER_VISITOR_PER_DAY` | Never (a day's keys simply stop mattering) |
-| `caps` | `visitor/{visitorKey}/{date}/gift-{n}` | `{ giftId, at }` | Start | When that start fails before a run exists |
-| `caps` | `day/{date}/run-{n}` | `{ giftId, at }` | Start, retry, fix-and-retry | When that start fails before a run exists |
+| `caps` | `visitor/{visitorKey}/{date}/gift-{n}` | `{ giftId, at }` | Start, under both visitor keys | When that start is refused before a run exists (not when Netlify didn't answer: the run may exist). A queued gift keeps it |
+| `caps` | `day/{date}/run-{n}` | `{ giftId, at }` | Start, retry, fix-and-retry | When that start is refused before a run exists, or the gift is queued (claimed again when it starts) |
+| `caps` | `gift/{giftId}/start/{updatedAt}` | `{ at }` | Start: one start at a time per gift | When that start ends, or by the next start once it is a minute old (a function stopped mid-start) |
 | `caps` | `gift/{giftId}/tweak-{n}` | `{ at }` | Tweak | When that tweak fails before a session exists |
 | `caps` | `gift/{giftId}/session/{sessionId}/fix` | `{ at }` | Build check | Never |
-| `caps` | `resting` | `{ until, reason }` (a credit refusal; starts pause until `until`) | The module | Read as expired after `until` |
+| `caps` | `resting` | `{ until, reason }` (a credit refusal; starts pause for 10 minutes, until `until`) | The start function, on the module's credit refusal | Read as expired after `until` |
 | `queue` | `{queuedAt}-{giftId}` | `{ giftId, queuedAt, lastSeenAt }` | Start (on `429 concurrency_limit_reached`) | On start, or 30 minutes after `lastSeenAt` |
 
 A visitor has two keys, and a start must claim a gift slot under both: `ip-` followed by
@@ -87,9 +90,9 @@ Store `gifts`, key `{giftId}`, JSON.
 
 | State | Meaning | Next |
 | --- | --- | --- |
-| `draft` | Answers and photos saved, no run | `queued`, `building`, `resting`, `taken_down` (the giver deleted the draft) |
+| `draft` | Answers and photos saved, no run | `queued`, `building`, `resting`, `failed` (a start Netlify refused or didn't answer), `taken_down` (the giver deleted the draft) |
 | `queued` | Waiting for a run slot | `building`, `draft` (dropped from the line) |
-| `resting` | A run was refused for credits | `draft` (try again later) |
+| `resting` | A run was refused for credits, or starts are paused (the `resting` claim) | `building`, `queued`, `failed` (a start once the pause is over), `taken_down` |
 | `building` | A build session is running | `checking`, `failed` |
 | `checking` | The build check is running | `ready`, `fixing`, or `needs_help` after a fix |
 | `fixing` | The one fix request is running | `checking`, then `ready` or `needs_help` |
@@ -133,7 +136,8 @@ removing one moves the later ones up, so the template's `photos: n` always means
 (`shared/content-check.ts`: slurs, strong profanity in English and Filipino, and telling someone to hurt
 themselves, matched as whole words after folding case, accents and look-alike digits); a match is shown
 back with "Let's keep this one kind" and the field to change. The page runs it as each answer comes in
-and on the review step; the start function runs it again (Phase 2, task 3). Answers are never sent to
+and on the review step; the start function runs it again on the stored answers and refuses with `422`
+and the field (Phase 2, task 3). Answers are never sent to
 the agent unchecked.
 
 ## Settings
@@ -151,7 +155,7 @@ and a redeploy.
 | `CAP_DRAFTS_PER_VISITOR_PER_DAY` | No | Default 10: drafts one IP key may start in a UTC day, so no one fills Blobs with drafts |
 | `CAP_GIFTS_PER_VISITOR_PER_DAY` | No | Default 1 |
 | `CAP_TWEAKS_PER_GIFT` | No | Default 2 |
-| `CAP_RUNS_PER_DAY` | No | From the cost plan in [architecture.md](architecture.md) |
+| `CAP_RUNS_PER_DAY` | No | From the cost plan in [architecture.md](architecture.md). **No default:** until it is set, no run starts (`503 not_ready`) |
 | `CAP_QUEUE_LENGTH` | No | Default 10 |
 | `RUN_TIME_LIMIT_MINUTES` | No | Default 15 |
 | `SAMPLE_GIFT_TOKENS` | No | The sample gifts' link tokens, comma-separated, for the home page. They are public by design |

@@ -78,10 +78,11 @@ Run from the repo's root, with Node 22.13 or later. Keep this list current.
 npm ci                                       # install exact versions from package-lock.json
 UNWRAP_HASH_KEY=$(openssl rand -hex 32) npm run dev   # the app at http://localhost:5173/ with Functions and Blobs emulated (local Blobs, never production's); drafts need the key
 npm run check                                # types (tsc), every test, then the production build, as the Deploy Preview builds it
-npm test                                     # node --test: the template's content rules, palettes and gift prompt, and the app's routes, countdown, stores, gift record, interview rules, word list and draft and photo routes, held to docs/data-dictionary.md
-node scripts/serve-template.mjs              # the template at http://127.0.0.1:8788/, Unwrap's two routes faked (--sample lola-bibingka, --photos 0-3, --state live|gone|trouble)
+npm test                                     # node --test: the template's content rules, palettes, CSP tag and gift prompt, and the app's routes, countdown, stores, gift record, interview rules, word list, draft and photo routes, the Agent Runners module and the start route (against a fake of the API, no credits), held to docs/data-dictionary.md
+node scripts/serve-template.mjs              # the template at http://127.0.0.1:8788/, Unwrap's two routes faked (--sample lola-bibingka, --photos 0-3, --state live|gone|trouble, --preview: a run preview's CSP header)
 node scripts/check-template.mjs --shots <dir>   # every browser check of the template in Chromium (Playwright), with screenshots
 node scripts/fill-gift-prompt.mjs prompts/examples/lola-bibingka.json   # prompts/gift.md filled with one gift's answers
+npm run embed:prompt                         # after changing prompts/gift.md: rewrites prompts/gift-prompt.generated.mts, which the start function sends (a test fails while they differ)
 node template/tools/check-gift.mjs --gift-id <id> --photos <n>          # the agent's own check of template/gift/ (the agent runs it as tools/check-gift.mjs)
 ```
 

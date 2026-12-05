@@ -56,7 +56,7 @@ function serverError(where: string, err: unknown, giftId?: string): Response {
 
 const notDraft = (): Response => problem(409, "not_draft", "Tala has already started on this gift, so it can't change here.");
 
-async function photoCount(deps: Deps, giftId: string): Promise<number> {
+export async function photoCount(deps: Pick<Deps, "photos">, giftId: string): Promise<number> {
   const keys = await deps.photos.keys(`${giftId}/`);
   let n = 0;
   while (n < PHOTO_LIMITS.count && keys.includes(photoKey(giftId, n + 1))) n++;
@@ -74,7 +74,7 @@ async function photoList(deps: Deps, giftId: string): Promise<Array<{ n: number;
 }
 
 /** The gift, when this browser holds its edit cookie and it hasn't been taken down. */
-async function ownGift(req: Request, deps: Deps, giftId: string): Promise<{ gift: GiftRecord } | { response: Response }> {
+export async function ownGift(req: Request, deps: Pick<Deps, "gifts">, giftId: string): Promise<{ gift: GiftRecord } | { response: Response }> {
   if (!isGiftId(giftId)) return { response: notFound() };
   const gift = await readGift(deps.gifts, giftId);
   if (!gift || gift.state === "taken_down") return { response: notFound() };

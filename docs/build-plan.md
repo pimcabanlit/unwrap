@@ -169,6 +169,17 @@ model are chosen: Claude `claude-haiku-5-5` (Pim, Dec 4).
    starts from a template that carries it; this task's first run is that change's measured run.
    Done when: with Pim's go-ahead, one click starts a run, the gift record holds its ID and state, and the
    run's preview enforces the meta policy (a fetch to another origin is blocked there).
+   **Built against a fake (Dec 5); the Done when test waits for Pim's go-ahead.** Pim asked to hold off
+   on credits, so no run has started. Built: the Agent Runners module (`netlify/lib/agent-runners.mts`:
+   start and read a run, every error code mapped, reads retried at most twice, a start never retried),
+   the caps and the queue as claim keys (`netlify/lib/caps.mts`), the credit pause, and
+   `POST /api/gifts/{id}/start` (`netlify/lib/start.mts`), which checks the answers again with the word
+   list and fills the prompt; "Build it, Tala!" on the review step calls it and goes to the workshop. All
+   of it is tested against a fake of the API (`tests/app/support/fake-agent-runners.mts`). The template's
+   two pages carry the CSP as a `<meta>` tag, and `scripts/check-template.mjs` serves them with a
+   preview's CSP header to show the tag alone blocks another origin and inline script. Still to do, each
+   with Pim's go-ahead: the token and the settings on `unwrap-pim`, the Drop redeploy of `template/`, and
+   the measured first run (Claude `claude-haiku-5-5`, low effort, about 4 credits).
 4. **The elf at work.** The making page is the workshop. It polls the run through a function every few
    seconds and shows the agent's `current_task` in Tala's bubble, the state, and when `preview_state` is
    `ready`, the preview. The stations light only from real signals (look-and-feel.md, Making), and the

@@ -2,6 +2,9 @@
 <html lang="en" data-state="loading">
 <head>
 <meta charset="utf-8">
+<!-- The same policy as _headers, minus frame-ancestors (a meta policy can't set it): a run's preview
+     gets Netlify's own CSP header in place of the template's, so this tag is what holds there. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://unwrap-pim.netlify.app; font-src 'self'; connect-src 'self' https://unwrap-pim.netlify.app; base-uri 'none'; form-action 'none'; object-src 'none'; worker-src 'none'; manifest-src 'none'; media-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">

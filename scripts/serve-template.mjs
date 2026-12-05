@@ -4,14 +4,16 @@
 //
 //   node scripts/serve-template.mjs                         the template as deployed (its starter gift)
 //   node scripts/serve-template.mjs --sample lola-bibingka   a sample gift from template-samples/
-//   options: --port 8788  --photos <0-3>  --state live|gone|trouble
+//   options: --port 8788  --photos <0-3>  --state live|gone|trouble  --preview
 //
 // What it fakes (docs/data-dictionary.md, "What the gift asks Unwrap"):
 //   GET /api/gifts/{giftId}/live        200 { live: true, photos } for the served gift, else 404
 //   GET /api/gifts/{giftId}/photos/{n}  the sample's photo-{n}.svg|jpg|png, or a drawn stand-in
 // --state gone answers 404 (a taken-down gift); --state trouble answers 503.
 // The template's _headers are sent on every file, with Unwrap's origin replaced
-// by this server's, so the content security policy is tested as deployed.
+// by this server's, so the content security policy is tested as deployed. --preview
+// sends the CSP header a run's preview gets instead (Netlify's own, netlify-setup.md
+// lesson 16), so only the pages' <meta> policy fences the gift, as on a real gift.
 
 import { createServer } from "node:http";
 import { readFile, readdir, stat } from "node:fs/promises";
@@ -21,9 +23,11 @@ import { dirname, extname, join, resolve, sep } from "node:path";
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const templateRoot = join(repo, "template");
 const UNWRAP_ORIGIN = "https://unwrap-pim.netlify.app";
+/** The CSP header Netlify sends on a run's preview in place of the template's (seen Dec 4). */
+export const PREVIEW_CSP = "frame-ancestors https://*.netlify.com";
 
 export function parseArgs(argv) {
-  const opts = { port: 8788, sample: null, photos: null, state: "live", host: "127.0.0.1" };
+  const opts = { port: 8788, sample: null, photos: null, state: "live", host: "127.0.0.1", preview: false };
   for (let i = 0; i < argv.length; i++) {
     const [key, value] = [argv[i], argv[i + 1]];
     if (key === "--port") (opts.port = Number(value)), i++;
@@ -31,6 +35,7 @@ export function parseArgs(argv) {
     else if (key === "--photos") (opts.photos = Number(value)), i++;
     else if (key === "--state") (opts.state = value), i++;
     else if (key === "--host") (opts.host = value), i++;
+    else if (key === "--preview") opts.preview = true;
     else throw new Error(`Unknown option ${key}`);
   }
   if (!["live", "gone", "trouble"].includes(opts.state)) throw new Error("--state is live, gone or trouble");
@@ -144,6 +149,7 @@ export async function startServer(opts) {
         if (!matches(rule.path, path)) continue;
         for (const [name, value] of rule.headers) headers[name] = value.split(UNWRAP_ORIGIN).join(origin);
       }
+      if (opts.preview) headers["Content-Security-Policy"] = PREVIEW_CSP;
       return send(status, TYPES[extname(file)] ?? "application/octet-stream", body, headers);
     } catch (err) {
       console.error(err);

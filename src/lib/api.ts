@@ -50,6 +50,9 @@ export const readDraft = (giftId: string) => call<Draft>(`/api/gifts/${giftId}/d
 export const updateDraft = (giftId: string, answers: Answers) =>
   call<{ answers: Answers }>(`/api/gifts/${giftId}/draft`, jsonInit("PUT", answers));
 export const deleteDraft = (giftId: string) => call<{ deleted: true }>(`/api/gifts/${giftId}/draft`, { method: "DELETE" });
+/** "Build it, Tala!": the gift goes to the bench (`building`) or waits in line (`queued`, with its place). */
+export const startGift = (giftId: string) =>
+  call<{ state: "building" | "queued"; place?: number }>(`/api/gifts/${giftId}/start`, { method: "POST" });
 
 /** A blob as base64 text, without the data URL's prefix. */
 function base64(blob: Blob): Promise<string> {
