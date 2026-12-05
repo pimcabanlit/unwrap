@@ -298,7 +298,12 @@ to Personal (Decisions already made). The tasks below say what is left.
 3. **Sample gifts.** Two finished gifts, made by real runs: lola and the burnt rice cake, and one for a
    barkada. They are the two stalls in the home page's tiangge; one tap unwraps one, with no run.
    Done when: logged out, each sample unwraps from the home page in under 5 seconds.
-   **Built (Dec 5); the two runs wait for the move to Personal.** `GET /api/samples`
+   **Made Dec 5.** Both samples were made through the app on production in Pim's Chrome: lola at 2:37 PM
+   Manila (the measured run noted below, then two tweaks) and the barkada at about 2:50 PM (parol paper, gold
+   ribbon), each wrapped, and their two tokens set in `SAMPLE_GIFT_TOKENS` at 3:05 PM; the tiangge shows
+   them from the next production deploy. Done when is checked after that deploy. The launch limits, set
+   the same afternoon (Pim's choice): 5 runs a day and 2 gifts a visitor ([architecture.md](architecture.md),
+   Cost plan). `GET /api/samples`
    (`netlify/lib/links.mts`, `listSamples`) lists each live gift in `SAMPLE_GIFT_TOKENS` with its link and
    box; the tiangge's stalls (`src/components/SampleStalls.tsx`) open its reveal with one tap and start no
    run, and a stall with no live sample says "Opening soon". A sample's link can't take it down (Decisions
@@ -314,8 +319,10 @@ to Personal (Decisions already made). The tasks below say what is left.
    drew green cakes that burnt in 3 seconds: the prompt said "use only `api.palette` colours", so the
    cake took the palette's accent. Pim wrapped it before a change could fix it, and its link was lost, so
    the prompt now gives the joke's things their real colours as fixed values and sets a grandparent's
-   pace (6 seconds or more to save a thing, at most two at once), and the lola sample is made again on
-   Dec 6 as that change's measured run.
+   pace (6 seconds or more to save a thing, at most two at once), and the lola sample was made again
+   on Dec 5 at 2:37 PM as that change's measured run: claude, claude-haiku-5-5, 99 seconds to ready, the
+   build check passed first time, golden cakes. Pim then asked for two tweaks (a faster pace, and the
+   keyboard ring only after an arrow key and only on a cake), and wrapped it.
 4. **States and polish.** Empty, loading and error states on every page, each in the barrio's style
    (queued, resting and needs-help each with its own Tala); mobile first; keyboard reachable; readable
    contrast; sound off until tapped; every animation has a reduced-motion version.
@@ -456,8 +463,9 @@ is Early Access and has never run on this team. The rules for this phase:
    in order from the first answer to ready, the speed, the belt lit by the live rules and the chat built
    from `src/lib/talk.ts`, and `scripts/check-app.mjs` opens the chat, the workshop and the end at 375px
    and 1280px, reduced motion off and on.
-   **Built (Dec 5).** `src/lib/replay.ts` (the recording of the run, Dec 5, 12:37 PM Manila: claude,
-   claude-haiku-5-5, 65 seconds, the build check passed first time), `src/pages/Replay.tsx` at
+   **Built (Dec 5).** `src/lib/replay.ts` (the recording of the run that made the lola sample, Dec 5,
+   2:37 PM Manila: claude, claude-haiku-5-5, 99 seconds, the build check passed first time; the end says
+   Mara asked for two changes before wrapping, as Pim did; the first run, 12:37 PM, stays in the tests), `src/pages/Replay.tsx` at
    `/workshop/replay`, a link under the home page's buttons and in the workshop band, and the cases
    `replay-chat`, `replay-workshop` and `replay-end`.
 

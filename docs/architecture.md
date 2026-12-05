@@ -487,6 +487,12 @@ come from spike 1; until then the formula is what matters.
 Spike 1's results go in the Spike log and in [netlify-setup.md](netlify-setup.md), Observed cost. Set the
 daily cap from them before launch.
 
+**Set for launch (Pim, Dec 5).** The lola sample's run measured 3 credits to build and 1 for each tweak,
+so a gift with both tweaks is about 5 credits. `CAP_RUNS_PER_DAY` is 5 and `CAP_GIFTS_PER_VISITOR_PER_DAY`
+is 2, so a judge who wraps by mistake can make a second gift the same day. At most about 25 credits a
+day: about 275 over the judging days to Dec 18, inside the 500-credit AI Credit Usage Limit, which stops
+runs (never the sites) if it is reached.
+
 ## Netlify Server for the elf
 
 Built in Phase 5, task 2 ([build-plan.md](build-plan.md)), after spike 8 showed a Deploy Preview's server
