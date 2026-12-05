@@ -8,6 +8,7 @@ import { PhotoError, resizePhoto } from "../lib/resize.ts";
 import { play } from "../lib/sound.ts";
 import { LINES, MEMORY_COUNT, OTHER_RELATIONSHIP, PHOTO_QUESTION, QUESTIONS, shownAnswer, TOKEN_SLOTS, type Question } from "../lib/talk.ts";
 import { GIFT_ID } from "../lib/routes.ts";
+import { useNav } from "../router.tsx";
 
 type Msg = { id: number; from: "tala" | "me"; text: string; skip?: boolean; photo?: string };
 type Stage =
@@ -99,6 +100,7 @@ const RELATIONSHIP_VALUES: readonly string[] = RELATIONSHIPS;
 /** Tell Tala: the privacy notice, then the questions one at a time, the photos, and the review step. */
 export function Interview() {
   const still = useReducedMotion();
+  const { navigate } = useNav();
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [typing, setTyping] = useState(false);
   const [stage, setStage] = useState<Stage>({ kind: "loading" });
@@ -110,6 +112,7 @@ export function Interview() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [buildError, setBuildError] = useState<string | null>(null);
   const chatRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const alive = useRef(true);
@@ -166,9 +169,9 @@ export function Interview() {
     api.readDraft(remembered).then(
       async (draft) => {
         if (cancelled) return;
-        if (draft.state !== "draft") {
-          api.rememberDraft(null);
-          setStage({ kind: "notice" });
+        if (draft.state !== "draft" && draft.state !== "resting") {
+          // Tala has started on it: the workshop follows it from here.
+          navigate(`/workshop/${draft.giftId}`);
           return;
         }
         setGiftId(draft.giftId);
@@ -189,6 +192,23 @@ export function Interview() {
       cancelled = true;
     };
   }, []);
+
+  /** "Build it, Tala!": start the run, then follow it in the workshop. A refusal is shown in Tala's words. */
+  async function build() {
+    if (!giftId || busy) return;
+    setBusy(true);
+    setBuildError(null);
+    try {
+      await api.startGift(giftId);
+      navigate(`/workshop/${giftId}`);
+    } catch (err) {
+      if (!alive.current) return;
+      setBuildError(err instanceof api.ApiError ? err.message : "That didn't work. Try again.");
+      if (err instanceof api.ApiError && err.status === 409 && err.code === "already_started") navigate(`/workshop/${giftId}`);
+    } finally {
+      if (alive.current) setBusy(false);
+    }
+  }
 
   async function start() {
     setBusy(true);
@@ -439,8 +459,11 @@ export function Interview() {
               </>
             ) : stage.kind === "review" ? (
               <div className="build-row">
-                <button type="button" className="big-btn pink" disabled aria-describedby="bench-note">Build it, Tala!</button>
-                <div className="meta-row" id="bench-note"><span>Tala's bench opens very soon. Your draft is saved.</span><span /></div>
+                {buildError && <p className="oops" role="alert" id="build-note">{buildError}</p>}
+                <button type="button" className="big-btn pink" onClick={build} disabled={busy} aria-describedby={buildError ? "build-note" : undefined}>
+                  Build it, Tala!
+                </button>
+                <div className="meta-row"><span>A gift usually takes a few minutes, and you can watch Tala work.</span><span /></div>
               </div>
             ) : (
               <div className="meta-row"><span>{stage.kind === "notice" ? "Nothing is saved until you answer" : "Tala is listening"}</span><span /></div>

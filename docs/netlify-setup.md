@@ -175,6 +175,7 @@ they change about the setup goes here.
 | 19 | `npm run dev` served a blank page: the local CSP blocked Vite's inline dev scripts, and the local rewrites served the built `dist/index.html` | The Netlify Vite plugin applies `netlify.toml`'s headers, redirects and static files in dev | `vite.config.ts` turns those three off locally; functions and Blobs stay emulated. Headers and rewrites are checked on the Deploy Preview |
 | 20 | A grey empty box at the bottom of every page on PR #11's Deploy Preview | Netlify adds the Drawer to previews: a same-origin script (`/.netlify/scripts/cdp`) that opens a frame from `app.netlify.com/cdp/`, which the app's CSP blocked (`frame-src` fell back to `default-src 'self'`) | `frame-src https://app.netlify.com` in `netlify.toml`'s CSP. The scripts Netlify injects (`cdp`, `hud`) are same-origin, so `script-src 'self'` allows them |
 | 21 | Locally (`npm run dev`), a photo upload arrived as a few garbled bytes, and a response that set two cookies arrived with only the last one (Dec 5) | Netlify's Vite plugin (3.1.0) treats a binary request body as base64 text and decodes it, and keeps one `Set-Cookie` per response | Photos are sent as base64 text, which costs the same third in transit as a binary body. `POST /api/gifts` sets the edit cookie last, so locally it is the one kept; both reach the browser on a Deploy Preview |
+| 22 | After `UNWRAP_HASH_KEY` was saved, production still answered `POST /api/gifts` with `503 not_ready` while PR 12's new Deploy Preview saved drafts (Dec 5) | A function sees an environment variable only from deploys built after it is set, and production had been built a few minutes before the key was saved | Set a variable before the deploy that needs it, or let the next merge build production again. Triggering a production deploy by hand needs Pim's go-ahead (auto mode refused it from a project thread). Checked on PR 13's Deploy Preview instead |
 
 ## Observed cost
 
@@ -196,7 +197,16 @@ In the order they block work:
 3. **Create the template project** and deploy it (Pim's go-ahead; steps in "The gift template project"
    above). Done Dec 4, public, with no Drawer setting and 90-day deletion; then set `TEMPLATE_SITE_ID`
    and `TEMPLATE_DEPLOY_ID`.
-4. **The token (Pim),** as a secret variable on `unwrap-pim`. The HMAC key is set (Dec 5).
+4. **The token and the start's settings (Pim),** each with Pim's go-ahead. The HMAC key is set (Dec 5).
+   Until all of these are set, "Build it, Tala!" answers "Tala's bench opens very soon" and nothing is
+   claimed or spent ([data-dictionary.md](data-dictionary.md), Settings):
+   - `UNWRAP_NETLIFY_TOKEN`, secret, Production only (Deploy Previews only while Pim tests a run on a PR).
+   - `TEMPLATE_SITE_ID` (`cae4187c-0d2f-4389-b6f8-1bdac78dfc29`) and `TEMPLATE_DEPLOY_ID`: the Drop deploy
+     of `template/` with the CSP `<meta>` tag (Phase 2, task 3), not `6b124a7b0af53c6fed3728d4`, which
+     predates it.
+   - `CAP_RUNS_PER_DAY`, from the cost plan. It has no default, so no run starts without it.
+   - Optional: `GIFT_AGENT`, `GIFT_MODEL`, `GIFT_EFFORT` (default `claude`, `claude-haiku-5-5`, `low`),
+     `CAP_GIFTS_PER_VISITOR_PER_DAY` (1), `CAP_QUEUE_LENGTH` (10).
 5. **Claude Code Review:** add the repo in claude.ai so pull requests get the reviewer that reads
    `REVIEW.md`. Branch protection on `main` needs GitHub Pro for a private repo, so for now merging after
    review is a habit, not a rule GitHub enforces.

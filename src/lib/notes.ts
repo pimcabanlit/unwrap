@@ -36,7 +36,7 @@ export const NOTES: Record<ScreenName, Note> = {
       "A short word list checks each answer as it comes in, and again before the workshop starts.",
     ],
     primitives: [["Functions", "save answers"], ["Blobs", "answers and photos"], ["Image CDN", "resized photos"]],
-    status: "Working: the interview saves a draft and its photos. \"Build it, Tala!\" opens in the next step.",
+    status: "Working: the interview saves a draft and its photos, and \"Build it, Tala!\" asks the workshop to start. The workshop opens once Unwrap's Netlify token is set.",
   },
   workshop: {
     title: "The workshop: the agent's real current task",

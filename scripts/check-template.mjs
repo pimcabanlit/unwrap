@@ -384,6 +384,45 @@ try {
     void log;
     record("the fence: the content security policy blocks a call to another origin", problems);
   }
+
+  // 11. The fence on a run's preview: Netlify replaces the CSP header with its own, so the pages'
+  // <meta> policy alone must still block another origin, while the gift itself shows as usual.
+  {
+    const problems = [];
+    const { page, log, close } = await open({ sample: "lola-bibingka", preview: true }, PHONE);
+    try {
+      await waitState(page, "gift");
+      const blocked = await page.evaluate(async () => {
+        try {
+          await fetch("https://example.com/");
+          return false;
+        } catch {
+          return true;
+        }
+      });
+      if (!blocked) problems.push("a fetch to another origin was allowed with only the meta policy");
+      const csp = await page.evaluate(() => globalThis.__csp || []);
+      if (!csp.some((v) => v.startsWith("connect-src"))) problems.push("no connect-src violation was reported");
+      const others = csp.filter((v) => !v.startsWith("connect-src"));
+      if (others.length) problems.push(`the gift itself broke the meta policy: ${others.join(" | ")}`);
+      const inline = await page.evaluate(() => {
+        const s = document.createElement("script");
+        s.textContent = "globalThis.__inlineRan = true";
+        document.head.append(s);
+        return globalThis.__inlineRan === true;
+      });
+      if (inline) problems.push("an inline script ran with only the meta policy");
+    } catch (err) {
+      problems.push(err.message);
+    } finally {
+      await close();
+    }
+    // The two violations are the ones this check caused; anything else the gift did is a problem.
+    noErrors({ ...log, csp: log.csp.filter((v) => v !== "connect-src https://example.com/" && v !== "script-src-elem inline") }, problems, {
+      allowErrors: [/Content Security Policy|Refused to/, /Failed to fetch/],
+    });
+    record("the fence on a preview: the meta policy alone blocks another origin and inline script", problems);
+  }
 } finally {
   await browser?.close();
 }

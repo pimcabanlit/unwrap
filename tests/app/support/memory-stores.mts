@@ -82,3 +82,10 @@ export function fakeJpeg(width: number, height: number, extra: { exif?: boolean;
   ];
   return new Uint8Array(bytes);
 }
+
+/** The queue store: a JSON store that can list its keys. */
+export class MemoryListStore extends MemoryJsonStore {
+  async keys(prefix: string): Promise<string[]> {
+    return [...this.data.keys()].filter((k) => k.startsWith(prefix));
+  }
+}

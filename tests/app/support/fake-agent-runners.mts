@@ -1,0 +1,79 @@
+// A stand-in for Netlify's Agent Runners API (the operations the module calls, as the OpenAPI spec
+// describes them), so the module and the start function are tested without a token, a run or a credit.
+// It answers the module's fetch calls from a script of responses and records every request it got.
+
+import type { RunnerEnv } from "../../../netlify/lib/agent-runners.mts";
+
+export type FakeRequest = { method: string; url: string; headers: Record<string, string>; body: unknown };
+/** One scripted answer: a status and JSON body, or a thrown network error. */
+export type FakeAnswer = { status: number; body?: unknown } | { network: "fail" | "timeout" };
+
+export const RUN_ID = "6b13a0c1d2e3f4a5b6c7d8e9";
+
+/** A run as createSiteAgentRunner and getAgentRunner return it, with the fields the spec lists. */
+export function fakeRun(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    id: RUN_ID,
+    site_id: "template-site-id",
+    state: "new",
+    created_at: "2026-12-05T09:30:01.000Z",
+    updated_at: "2026-12-05T09:30:01.000Z",
+    title: "Build one gift",
+    branch: "main",
+    current_task: null,
+    base_deploy_id: "template-deploy-id",
+    has_result_diff: false,
+    latest_session_deploy_id: null,
+    latest_session_deploy_url: null,
+    preview_state: null,
+    user: { id: "u1", full_name: "Pim", email: "someone@example.com" },
+    ...overrides,
+  };
+}
+
+export const apiError = (status: number, code: string): FakeAnswer => ({ status, body: { code: status, message: code, error_code: code } });
+
+export class FakeAgentRunners {
+  requests: FakeRequest[] = [];
+  sleeps: number[] = [];
+  logs: string[] = [];
+  answers: FakeAnswer[] = [];
+  /** Answer used when the script is empty. */
+  fallback: FakeAnswer = { status: 200, body: fakeRun() };
+  time = 0;
+  /** Milliseconds each request takes on the fake clock. */
+  latency = 100;
+
+  /** Script the next answers, in order. */
+  then(...answers: FakeAnswer[]): this {
+    this.answers.push(...answers);
+    return this;
+  }
+
+  env(): RunnerEnv {
+    return {
+      fetch: async (input, init) => {
+        const headers: Record<string, string> = {};
+        new Headers(init?.headers).forEach((v, k) => (headers[k] = v));
+        const raw = init?.body;
+        this.requests.push({ method: init?.method ?? "GET", url: String(input), headers, body: typeof raw === "string" ? JSON.parse(raw) : raw ?? null });
+        this.time += this.latency;
+        const answer = this.answers.shift() ?? this.fallback;
+        if ("network" in answer) {
+          const err = new Error(answer.network === "timeout" ? "The operation timed out." : "fetch failed");
+          if (answer.network === "timeout") err.name = "TimeoutError";
+          throw err;
+        }
+        return new Response(answer.body === undefined ? null : JSON.stringify(answer.body), {
+          status: answer.status, headers: { "content-type": "application/json" },
+        });
+      },
+      sleep: async (ms) => {
+        this.sleeps.push(ms);
+        this.time += ms;
+      },
+      log: (line) => this.logs.push(line),
+      clock: () => this.time,
+    };
+  }
+}
