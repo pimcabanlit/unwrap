@@ -38,7 +38,7 @@ na bato, a jeepney, banig, rice cakes, Noche Buena.
 1. **Something always moves, nothing waits on it.** Every screen has life (a parol sways, bulbs blink,
    Tala bobs), but no animation blocks a click, and every long one can be skipped.
 2. **Every signal is real.** Anything that looks like progress or state comes from real data, never a
-   timer: Tala's bubble is the run's `current_task`, word for word; a station lights only from a real
+   timer: Tala's bubble is picked by code from the run's `current_task`, with its exact words one tap away; a station lights only from a real
    signal (see Making below); the workshop sign's "benches free" and "in line" come from the queue; the
    "Checked!" stamp lists the build check's real results. If there is no signal, nothing moves forward.
 3. **Every wait is play.** The making page has a game while the run works, and the gift is a game.
@@ -98,7 +98,7 @@ template (`template/assets/fonts/`, each with its OFL licence), so it loads noth
 | --- | --- | --- |
 | Display | Bagel Fat One | Headlines, the logo, scene titles, the "Checked!" stamp |
 | Body | Nunito (600, 800, 900) | Everything people read |
-| Mono | Space Mono | Small labels in capitals, the countdown, Tala's current-task line (it is the agent's own words) |
+| Mono | Space Mono | Small labels in capitals, the countdown, the agent's own words behind "Peek at Tala's techy notes" |
 | Hand | Caveat | Gift tags, signatures, "Opening soon" stickers |
 
 All four are under the SIL Open Font License. The app **self-hosts** them; it doesn't load them from
@@ -157,7 +157,8 @@ On every screen of `unwrap-pim`, fixed at the top:
 
 ## Screen by screen
 
-**Home.** The headline "Give a gift built for someone you love" (no full stop; Pim, Dec 5) with "Make a gift" and "Unwrap a sample", and
+**Home.** The headline "Give a gift built for someone you love" (no full stop; Pim, Dec 5) with "Make a gift" (no arrow, so it doesn't seem to point at its neighbour) and "See a gift made", which
+opens the replay, then a text link "Or unwrap a finished sample" to the tiangge (Pim, Dec 5), and
 a little below them one parol hanging from a string of bulb lights strung across the street, like the
 bulbs that divide the page, swaying from its ring
 (Pim, Dec 5: no kicker or lead line above or below the headline, no small parols at the sides, and the wire as a
@@ -188,8 +189,13 @@ caps, the bench not open yet) is shown in Tala's words with "Unwrap a sample gif
 Once this browser's gift is wrapped or taken down, "Make a gift" starts a new interview, and the notice
 links the wrapped one ("Your last gift is wrapped. See it, and any note back"; Pim, Dec 5).
 
-**Making.** Tala hammers at the bench. Her bubble shows the run's `current_task` (cut to 140 characters,
-as text), how long it has run, and how long a gift usually takes. The bubble changes as the run does,
+**Making.** Tala hammers at the bench. Her bubble, labelled "Tala's current task", says what she is doing
+in plain, playful words ("Writing the words: the title, the photo captions and your message.", "Building
+the game, one piece at a time."), never a file name or a command (Pim, Dec 5: a giver won't know what
+`gift/game.js` is). Code picks the line from the run's real `current_task` by a fixed list of rules
+(`src/lib/tala-says.ts`), never a timer and never a model, and the exact words (cut to 140 characters, as
+text) stay one tap away under "Peek at Tala's techy notes". During the last check the label is "The last
+check". The bubble also shows how long the run has gone and how long a gift usually takes. The bubble changes as the run does,
 over Netlify Server's stream, and looks the same when the page falls back to polling. Below her, eight stations: Brief,
 Palette, Words, Message, Oven, the game's sprite, Controls, Check. A station lights when its signal
 arrives:
@@ -217,8 +223,8 @@ band. Three acts, named at the top: Tala's chat with the sample's fictional answ
 from `src/lib/talk.ts`, the drawn photo as a polaroid), the workshop, and "Checked and ready" with "Pull the
 ribbon" on the real sample. The workshop act is the real run's status answers, recorded on production on
 Dec 5 (asked every 3 seconds), in order and at their real spacing played 3 times faster; the bubble, the
-stations (by the live rules) and a log of each recorded line with its real time all come from the
-recording, so the "never a timer" rule holds: the timer only plays back what happened, and the page says
+stations (by the live rules) and a log of each recorded step with its real time (Tala's plain line, the
+recorded words under it) all come from the recording, so the "never a timer" rule holds: the timer only plays back what happened, and the page says
 so ("A replay of a real run · 3× faster"). "Skip to the workshop", "Skip to the end" and "Watch again" are
 text buttons. With reduced motion everything shows at once. Built Dec 5 (`src/pages/Replay.tsx`,
 `src/lib/replay.ts`).

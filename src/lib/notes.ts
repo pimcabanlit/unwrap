@@ -40,9 +40,9 @@ export const NOTES: Record<ScreenName, Note> = {
     status: "Working: the interview saves a draft and its photos, and \"Build it, Tala!\" asks the workshop to start. The workshop opens once Unwrap's Netlify token is set.",
   },
   workshop: {
-    title: "The workshop: the agent's real current task",
+    title: "The workshop: Tala's current task, from the real run",
     what:
-      "Tala's bubble shows the Agent Runner's own current task, streamed to the page as it changes. A station lights only when its real signal arrives, never on a timer.",
+      "Tala's bubble says in plain words what the Agent Runner is doing right now, picked by code from its own current task as it streams in, with its exact words one tap away. A station lights only when its real signal arrives, never on a timer.",
     behind: [
       "Server code fills the gift prompt with the answers as quoted data and starts an Agent Runner run on the gift template site through the Agent Runners API.",
       "The agent may edit only two files: gift/content.json and gift/game.js.",

@@ -40,8 +40,8 @@ the giver watches.
    a Netlify Agent Runner run on a separate gift template site through the Agent Runners API. The agent
    fills a few slots and writes one small game. Photos never go to the agent: the gift loads them from
    Unwrap by the gift's ID.
-3. **Watch.** While the run works, the workshop shows the agent's real current task in Tala's speech
-   bubble, and the giver plays a small game while they wait.
+3. **Watch.** While the run works, Tala's speech bubble says in plain words what the agent is really
+   doing right now (its exact words one tap away), and the giver plays a small game while they wait.
 4. **Tweak.** The giver opens the result and asks for changes in plain words ("make it snow", "call her
    Lola Ising"). Each one is a follow-up session on the same run.
 5. **Send.** The giver picks the wrapping paper and ribbon and copies a private link. The recipient

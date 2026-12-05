@@ -6,6 +6,7 @@ import {
   asStatus, beltAfter, chatGap, clock, RECORDED_RUN, REPLAY_ANSWERS, REPLAY_PHOTO, REPLAY_SPEED, replayChat, RUN_SECONDS, stepTimes,
 } from "../lib/replay.ts";
 import { holdMusic, play } from "../lib/sound.ts";
+import { talaSays } from "../lib/tala-says.ts";
 import { Link } from "../router.tsx";
 import { Bench, Scene, StationBelt } from "./Workshop.tsx";
 
@@ -83,8 +84,8 @@ export function Replay() {
         <span className="kicker">A replay of a real run · {REPLAY_SPEED}× faster</span>
         <h1 className="h-m">Watch a gift being made</h1>
         <p className="lead">
-          The gift for {REPLAY_ANSWERS.recipientName}, a lola we made up, from the first question to the ribbon. Tala's
-          workshop lines are what the agent was really doing on Dec 5, in order. Nothing starts and nothing is spent.
+          The gift for {REPLAY_ANSWERS.recipientName}, a lola we made up, from the first question to the ribbon. Every
+          step in the workshop is one Tala really took on Dec 5, in order. Nothing starts and nothing is spent.
         </p>
         <ol className="replay-acts">
           {ACTS.map(([name, label], i) => (
@@ -134,22 +135,26 @@ function Workbench({ still, shown, done, times }: { still: boolean; shown: numbe
   const status = last ? asStatus(last) : null;
   const checking = status?.state === "checking";
   const ready = status?.state === "ready";
-  const lab = checking || ready ? "The workshop's check" : "The agent's current task";
-  const now = ready ? "Checked and ready." : checking ? status.message ?? "" : status?.line || "Tala is setting up the bench.";
+  const lab = checking || ready ? "The last check" : "Tala's task";
+  const raw = !checking && !ready ? status?.line || null : null;
+  const now = ready ? "Checked and ready." : checking ? status.message ?? "" : raw ? talaSays(raw) : "Tala is setting up the bench.";
   const aside = done
     ? `The real run took ${RUN_SECONDS} seconds`
     : `${clock(last?.ms ?? 0)} into the real run · playing ${REPLAY_SPEED}× faster`;
   return (
     <>
-      <Bench still={still || done} working={!done && status?.state === "building"} lab={lab} now={now} trouble={null} aside={aside} titled={false} />
+      <Bench still={still || done} working={!done && status?.state === "building"} lab={lab} now={now} raw={raw} trouble={null} aside={aside} titled={false} />
       <StationBelt belt={done ? beltAfter(RECORDED_RUN.steps.length) : beltAfter(shown)} still={still} working={!done && status?.state === "building"} />
       <section className="run-log" aria-label="The run's recorded steps">
-        <span className="kicker">What the run reported, recorded Dec 5</span>
+        <span className="kicker">Every step of the real run, recorded Dec 5</span>
         <ol>
           {steps.map((s, i) => (
             <li key={s.ms} className={i === steps.length - 1 && !done ? "cur" : undefined}>
               <time>{clock(s.ms)}</time>
-              <span>{s.line || (s.state === "ready" ? "Checked and ready" : s.message)}</span>
+              <span>
+                {s.line ? talaSays(s.line) : s.state === "ready" ? "Checked and ready" : s.message}
+                {s.line && <small>{s.line}</small>}
+              </span>
             </li>
           ))}
         </ol>

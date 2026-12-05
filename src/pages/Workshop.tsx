@@ -8,6 +8,7 @@ import { useNow, useReducedMotion } from "../components/hooks.ts";
 import { ApiError, giftStatus, readNote, startGift, type GiftStatus, type Note } from "../lib/api.ts";
 import { play } from "../lib/sound.ts";
 import { lightStations, STATION_ORDER, type Belt, type StationId } from "../lib/stations.ts";
+import { talaSays } from "../lib/tala-says.ts";
 import { Link, useNav } from "../router.tsx";
 
 /**
@@ -330,16 +331,19 @@ function OnBench({ status, belt, still, trouble }: { status: GiftStatus; belt: B
   const now = useNow(10_000);
   const checking = status.state === "checking";
   const working = ON_BENCH.has(status.state) && !checking;
+  // Tala's line is picked from the agent's own current task (src/lib/tala-says.ts), whose words stay one tap away.
+  const raw = checking ? null : status.line;
   const line = checking
     ? status.message ?? "Done! Unwrap is checking the gift before you see it."
-    : status.line ?? (status.runState === null || status.runState === "new" ? "Tala is setting up the bench." : "Tala is between tasks.");
+    : raw ? talaSays(raw) : status.runState === null || status.runState === "new" ? "Tala is setting up the bench." : "Tala is between tasks.";
   return (
     <Scene>
       <Bench
         still={still}
         working={working}
-        lab={checking ? "The workshop's check" : "The agent's current task"}
+        lab={checking ? "The last check" : "Tala's current task"}
         now={line}
+        raw={raw}
         started={status.startedAt}
         nowMs={now}
         trouble={trouble}
@@ -359,9 +363,11 @@ function ranFor(startedAt: string | null | undefined, nowMs: number): string | n
 }
 
 /** Tala at the bench with her bubble. The replay passes `aside` in place of the usual time note, and its own heading. */
-export function Bench({ still, working, lab, now, started, nowMs = Date.now(), trouble, aside, titled = true, play = false }: {
+export function Bench({ still, working, lab, now, raw, started, nowMs = Date.now(), trouble, aside, titled = true, play = false }: {
   still: boolean; working: boolean; lab: string; now: string; started?: string | null; nowMs?: number; trouble: string | null;
   aside?: string; titled?: boolean;
+  /** The agent's own words for its current task, behind "Peek at Tala's techy notes". */
+  raw?: string | null;
   /** Offer the waiting game under the belt. */
   play?: boolean;
 }) {
@@ -378,6 +384,12 @@ export function Bench({ still, working, lab, now, started, nowMs = Date.now(), t
           <span>{aside ?? "A gift usually takes a few minutes"}</span>
         </div>
         {trouble && <span className="bubble-trouble" role="status">{trouble} Tala keeps trying.</span>}
+        {raw && (
+          <details className="raw-task">
+            <summary>Peek at Tala's techy notes</summary>
+            <code>{raw}</code>
+          </details>
+        )}
         {play && (
           <button type="button" className="play-wait" onClick={() => {
             const game = document.getElementById("waitgame");
@@ -456,7 +468,7 @@ function EmptyBench() {
   const still = useReducedMotion();
   return (
     <Scene>
-      <Bench still={still} working={false} lab="The agent's current task" now="No gift on the bench yet." trouble={null} />
+      <Bench still={still} working={false} lab="Tala's current task" now="No gift on the bench yet." trouble={null} />
       <StationBelt belt={{ lit: [], current: null }} />
       <div className="btn-row">
         <Link href="/make" className="big-btn pink">Make a gift</Link>

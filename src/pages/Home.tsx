@@ -6,12 +6,6 @@ import { SampleStalls } from "../components/SampleStalls.tsx";
 import { workshopSign, type WorkshopSign } from "../lib/api.ts";
 import { Link } from "../router.tsx";
 
-const arrow = (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true">
-    <path d="M5 12h14M13 6l6 6-6 6" />
-  </svg>
-);
-
 /** The plaza at night, the tiangge, the workshop window, the jeepney route and the promise. */
 export function Home() {
   const still = useReducedMotion();
@@ -26,10 +20,10 @@ export function Home() {
         <div className="plaza-copy">
           <h1 className="h-xl" id="home-title">Give a gift built <span className="wig">for someone you love</span></h1>
           <div className="btn-row">
-            <Link href="/make" className="big-btn pink">Make a gift {arrow}</Link>
-            <Link href="/#tiangge" className="big-btn">Unwrap a sample</Link>
+            <Link href="/make" className="big-btn pink">Make a gift</Link>
+            <Link href="/workshop/replay" className="big-btn">See a gift made</Link>
           </div>
-          <Link href="/workshop/replay" className="watch-link">Watch a gift being made, in a minute</Link>
+          <Link href="/#tiangge" className="watch-link">Or unwrap a finished sample</Link>
           <div className="parol-hang">
             <WireLights side="left" />
             <WireLights side="right" />
@@ -61,7 +55,7 @@ export function Home() {
           <div className="band-head">
             <span className="kicker">The workshop</span>
             <h2 className="h-l" id="workshop-title">A real AI agent builds every gift. You watch.</h2>
-            <p className="lead">Tala's speech bubble shows what the agent is doing right now, step by step. When the benches are full, your gift waits in line instead of failing.</p>
+            <p className="lead">Tala's speech bubble shows her current task, step by step, as the AI really works on it. When the benches are full, your gift waits in line instead of failing.</p>
             <BenchSign />
             <Link href="/workshop/replay" className="big-btn teal">Watch a gift being made</Link>
           </div>

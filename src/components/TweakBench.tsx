@@ -64,9 +64,9 @@ export function TweakBench({ giftId, status, onTweaked, onRefresh, onWrap }: {
           <div className="stamp tw-stamp">
             <div className="ink">Checked!</div>
             <ul>
-              <li>✓ Only the two gift files changed</li>
-              <li>✓ The preview opens</li>
-              <li>✓ Every part filled in</li>
+              <li>✓ Nothing outside the gift was touched</li>
+              <li>✓ It opens and plays</li>
+              <li>✓ Every part is filled in</li>
             </ul>
           </div>
         </div>

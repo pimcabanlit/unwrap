@@ -518,7 +518,6 @@ a.stall:hover, a.stall:focus-visible { transform: translateY(-3px); }
 
 /* ---------- Replay: "Watch a gift being made" (src/pages/Replay.tsx) ---------- */
 .watch-link { display: inline-block; margin-top: 14px; color: var(--ink); font-weight: 800; text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 4px; min-height: 44px; padding-block: 10px; }
-.watch-link::before { content: "▶ "; color: var(--gold); }
 .workshop-band .big-btn.teal { justify-self: start; margin-top: 6px; }
 .replay-head { display: grid; gap: 10px; text-align: center; justify-items: center; max-width: 760px; margin: 0 auto; }
 .replay-head .lead { margin: 0; color: var(--dim); }
@@ -569,3 +568,12 @@ a.stall:hover, a.stall:focus-visible { transform: translateY(-3px); }
 @keyframes nudge { 0%, 70%, 100% { transform: none; } 80% { transform: translateY(3px); } 90% { transform: translateY(-1px); } }
 .waitgame { border-color: var(--gold); box-shadow: 0 0 0 4px rgba(255, 200, 61, .12), 0 0 40px rgba(255, 200, 61, .18); scroll-margin: 90px; }
 .waitgame .kicker { display: block; margin-bottom: 2px; color: var(--magenta); }
+
+/* ---------- Tala's bubble in plain words (src/lib/tala-says.ts), the agent's own words one tap away ---------- */
+.task-bubble .now { font: 400 clamp(20px, 2.6vw, 28px)/1.2 var(--display); color: var(--plum); }
+.raw-task { font-size: 13px; color: #5A4F7E; }
+.raw-task summary { cursor: pointer; font-weight: 800; min-height: 32px; display: inline-flex; align-items: center; }
+.raw-task code { display: block; margin-top: 4px; font: 700 13px/1.4 var(--mono); overflow-wrap: anywhere; color: var(--night); }
+.run-log li span { display: grid; gap: 2px; font: 700 15px/1.4 var(--body); color: var(--ink); }
+.run-log li span small { font: 400 12.5px/1.4 var(--mono); color: var(--dim); }
+.run-log li.cur span { color: var(--gold); }
