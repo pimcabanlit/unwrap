@@ -38,6 +38,8 @@ export class FakeAgentRunners {
   sleeps: number[] = [];
   logs: string[] = [];
   answers: FakeAnswer[] = [];
+  /** Answers by request before the script: return undefined to fall through to it. */
+  route: ((req: FakeRequest) => FakeAnswer | undefined) | null = null;
   /** Answer used when the script is empty. */
   fallback: FakeAnswer = { status: 200, body: fakeRun() };
   time = 0;
@@ -58,7 +60,7 @@ export class FakeAgentRunners {
         const raw = init?.body;
         this.requests.push({ method: init?.method ?? "GET", url: String(input), headers, body: typeof raw === "string" ? JSON.parse(raw) : raw ?? null });
         this.time += this.latency;
-        const answer = this.answers.shift() ?? this.fallback;
+        const answer = this.route?.(this.requests.at(-1)!) ?? this.answers.shift() ?? this.fallback;
         if ("network" in answer) {
           const err = new Error(answer.network === "timeout" ? "The operation timed out." : "fetch failed");
           if (answer.network === "timeout") err.name = "TimeoutError";
@@ -76,4 +78,20 @@ export class FakeAgentRunners {
       clock: () => this.time,
     };
   }
+}
+
+/** A session as listAgentRunnerSessions returns it. */
+export function fakeSession(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    id: "6b13a0c1d2e3f4a5b6c7d8f0",
+    agent_runner_id: RUN_ID,
+    state: "running",
+    created_at: "2026-12-05T09:30:01.000Z",
+    prompt: "# Build one gift",
+    deploy_id: null,
+    deploy_url: null,
+    usage: { total_credits_cost: 0 },
+    interactions: {},
+    ...overrides,
+  };
 }

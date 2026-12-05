@@ -1,7 +1,8 @@
 // The Agent Runners module (docs/architecture.md, The Agent Runners module). It is the only code in
 // Unwrap that reads the Netlify token or calls api.netlify.com, and only functions import it, so the
 // browser never sees either. Each operation is checked against Netlify's OpenAPI spec (swagger.yml in
-// netlify/open-api, v2.65.0, checked Dec 5): createSiteAgentRunner and getAgentRunner so far.
+// netlify/open-api, v2.65.0, checked Dec 5): createSiteAgentRunner, getAgentRunner, stopAgentRunner,
+// listAgentRunnerSessions and answerAgentRunnerSession.
 //
 // Every refusal becomes a Failure with a kind the gift functions map to a gift state and a plain
 // message (REVIEW.md, rule 9: no error is dropped). Log lines carry the operation, the status, the
@@ -53,7 +54,25 @@ export type Run = {
   latestSessionDeployId: string | null;
   latestSessionDeployUrl: string | null;
   hasResultDiff: boolean;
+  /** When the run, and its active session, began (the run's time limit counts from the session). */
+  createdAt: string | null;
+  activeSessionCreatedAt: string | null;
 };
+
+/** The parts of a session Unwrap uses (definitions/agentRunnerSession). */
+export type Session = {
+  id: string;
+  state: string;
+  createdAt: string | null;
+  creditsUsed: number;
+  deployId: string | null;
+  deployUrl: string | null;
+  /** Reference IDs of the interactions waiting on an answer (a pending one pauses the session). */
+  pending: string[];
+};
+
+/** What a skipped question tells the agent (docs/architecture.md, How one gift flows, step 5). */
+export const SKIP_INSTRUCTION = "Decide yourself and note your choice.";
 
 export type RunnerEnv = {
   fetch: typeof fetch;
@@ -108,6 +127,35 @@ export function readRun(body: unknown): Run | null {
     latestSessionDeployId: text(b.latest_session_deploy_id, 100),
     latestSessionDeployUrl: text(b.latest_session_deploy_url, 300),
     hasResultDiff: b.has_result_diff === true,
+    createdAt: time(b.created_at),
+    activeSessionCreatedAt: time(b.active_session_created_at),
+  };
+}
+
+const time = (v: unknown): string | null => (typeof v === "string" && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : null);
+const REF_ID = /^[A-Za-z0-9_.:-]{1,100}$/;
+
+/** A session from the API's JSON, or null when it doesn't look like one. */
+export function readSession(body: unknown): Session | null {
+  if (typeof body !== "object" || body === null) return null;
+  const b = body as Record<string, unknown>;
+  if (typeof b.id !== "string" || !RUN_ID.test(b.id) || typeof b.state !== "string") return null;
+  const usage = b.usage as { total_credits_cost?: unknown } | null | undefined;
+  const credits = typeof usage?.total_credits_cost === "number" && Number.isFinite(usage.total_credits_cost) && usage.total_credits_cost >= 0 ? usage.total_credits_cost : 0;
+  const pending: string[] = [];
+  if (typeof b.interactions === "object" && b.interactions !== null) {
+    for (const [ref, value] of Object.entries(b.interactions as Record<string, unknown>)) {
+      if (REF_ID.test(ref) && (value as { status?: unknown } | null)?.status === "pending") pending.push(ref);
+    }
+  }
+  return {
+    id: b.id,
+    state: b.state.slice(0, 40),
+    createdAt: time(b.created_at),
+    creditsUsed: credits,
+    deployId: text(b.deploy_id, 100),
+    deployUrl: text(b.deploy_url, 300),
+    pending,
   };
 }
 
@@ -137,6 +185,40 @@ export class AgentRunners {
   async getRun(giftId: string, runId: string): Promise<Result<Run>> {
     if (!RUN_ID.test(runId)) return { ok: false, failure: { kind: "config", status: 0, code: "bad_run_id" } };
     return this.#runCall({ op: "getAgentRunner", method: "GET", path: `/agent_runners/${runId}`, giftId, retry: true });
+  }
+
+  /**
+   * stopAgentRunner: stop a run that passed its time limit. 202 with no body; the sessions are
+   * `cancelled` before it returns. Retried like a read: stopping twice does no harm.
+   */
+  async stopRun(giftId: string, runId: string): Promise<Result<null>> {
+    if (!RUN_ID.test(runId)) return { ok: false, failure: { kind: "config", status: 0, code: "bad_run_id" } };
+    const result = await this.#call({ op: "stopAgentRunner", method: "POST", path: `/agent_runners/${runId}/stop`, giftId, retry: true });
+    return result.ok ? { ok: true, value: null } : result;
+  }
+
+  /** listAgentRunnerSessions: a run's sessions, oldest first. Retried at most twice. */
+  async listSessions(giftId: string, runId: string): Promise<Result<Session[]>> {
+    if (!RUN_ID.test(runId)) return { ok: false, failure: { kind: "config", status: 0, code: "bad_run_id" } };
+    const result = await this.#call({ op: "listAgentRunnerSessions", method: "GET", path: `/agent_runners/${runId}/sessions?order_by=asc&per_page=20`, giftId, retry: true });
+    if (!result.ok) return result;
+    if (!Array.isArray(result.value)) return { ok: false, failure: { kind: "unavailable", status: 200, code: "bad_response" } };
+    return { ok: true, value: result.value.map(readSession).filter((s): s is Session => s !== null) };
+  }
+
+  /**
+   * answerAgentRunnerSession: skip a pending question with the fixed instruction, never the giver's
+   * words. Not retried: a skip that reached Netlify answers 422 interaction_not_pending the second time.
+   */
+  async skipQuestion(giftId: string, runId: string, sessionId: string, refId: string): Promise<Result<null>> {
+    if (!RUN_ID.test(runId) || !RUN_ID.test(sessionId) || !REF_ID.test(refId)) {
+      return { ok: false, failure: { kind: "config", status: 0, code: "bad_id" } };
+    }
+    const result = await this.#call({
+      op: "answerAgentRunnerSession", method: "POST", path: `/agent_runners/${runId}/sessions/${sessionId}/answers`,
+      body: { refId, skipped: true, instruction: SKIP_INSTRUCTION }, giftId, retry: false,
+    });
+    return result.ok ? { ok: true, value: null } : result;
   }
 
   async #runCall(call: Call): Promise<Result<Run>> {

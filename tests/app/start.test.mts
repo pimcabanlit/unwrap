@@ -36,6 +36,7 @@ function world(options: { runsPerDay?: number | null; giftsPerVisitor?: number; 
     giftsPerVisitor: options.giftsPerVisitor ?? 1,
     runsPerDay: options.runsPerDay === undefined ? 5 : options.runsPerDay,
     queueLength: options.queueLength ?? 10,
+    retriesPerGift: 2,
   };
   return Object.assign(base, { fake, start });
 }
@@ -186,7 +187,7 @@ test("out of credits: the gift rests, every start pauses for 10 minutes without 
   }
 });
 
-test("a configuration error fails the gift, logs it loudly and gives the claims back", async () => {
+test("a configuration error fails the gift and gives the day's slot back; the gift keeps the visitor's for a retry", async () => {
   for (const [status, code] of [[403, "plan_not_eligible"], [404, "deploy_not_found"], [422, "deploy_zip_unavailable"], [401, "none"], [400, "invalid_request"]] as const) {
     const w = world();
     w.fake.then(apiError(status, code));
@@ -195,7 +196,8 @@ test("a configuration error fails the gift, logs it loudly and gives the claims 
     const gift = await readGift(w.gifts, d.giftId);
     assert.equal(gift?.state, "failed");
     assert.deepEqual(gift?.error, { at: "2026-12-05T09:30:00.000Z", code, message: MESSAGES.failed });
-    assert.deepEqual(claimKeys(w), [], `${status} ${code}: claims given back`);
+    assert.deepEqual(claimKeys(w).filter((k) => k.startsWith("day/")), [], `${status} ${code}: the day's slot given back`);
+    assert.equal(claimKeys(w).filter((k) => k.startsWith("visitor/")).length, 2);
   }
 });
 

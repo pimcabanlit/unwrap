@@ -4,6 +4,7 @@
 
 import { buildSkyline } from "../lib/skyline.ts";
 import { useMemo } from "react";
+import type { StationId } from "../lib/stations.ts";
 
 export function LogoMark() {
   return (
@@ -239,7 +240,7 @@ export function MemoryBox() {
   );
 }
 
-export type StationId = "brief" | "palette" | "words" | "message" | "oven" | "sprite" | "controls" | "check";
+export type { StationId };
 
 /** The workshop's eight stations, in order (docs/look-and-feel.md, Making). */
 export const STATIONS: Array<{ id: StationId; label: string }> = [

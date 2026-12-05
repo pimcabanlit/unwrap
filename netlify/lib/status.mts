@@ -1,0 +1,235 @@
+// GET /api/gifts/{id}/status (docs/architecture.md, How one gift flows, steps 4 and 5): what the making
+// page shows, from the run's real state only. The page asks every 5 seconds (15 after two minutes); this
+// reads the run at most once every 3 seconds per gift and keeps the last read on the gift record.
+//
+// - A queued gift's ask keeps its place in line, and when it is first, tries to start it.
+// - A run in `await_input` has its question skipped with the fixed instruction, never the giver's words,
+//   at most twice per session; a third question stops the run.
+// - A run past RUN_TIME_LIMIT_MINUTES is stopped.
+// - `done` moves the gift to `checking` (the build check, Phase 3, task 2, takes it on from there);
+//   `error`, `interrupted` and `cancelled` to `failed`, with "Try again".
+//
+// The answer carries the agent's current task as text (cut to 140 characters) and the preview's URL only
+// when it is one of the template's own preview origins.
+
+import type { Session } from "./agent-runners.mts";
+import { isResting, seenInQueue } from "./caps.mts";
+import { ownGift, TEMPLATE_ORIGIN } from "./drafts.mts";
+import type { GiftRecord, GiftSession, GiftState } from "./gift-record.mts";
+import { json, problem } from "./http.mts";
+import { checkedAnswers, errorFor, launch, releaseLock, save, takeStartLock, type StartDeps } from "./start.mts";
+
+export type StatusDeps = StartDeps & {
+  /** RUN_TIME_LIMIT_MINUTES (default 15): a run still going after this is stopped. */
+  runTimeLimitMinutes: number;
+};
+
+export type LastRead = {
+  at: string;
+  runState: string;
+  previewState: string | null;
+  currentTask: string | null;
+  /** When the active session started, for "how long it has run". */
+  startedAt: string | null;
+  /** The latest preview, only when it is on the template's own origin. */
+  previewUrl: string | null;
+};
+
+export type Status = {
+  state: GiftState;
+  /** The agent's current task, as text. */
+  line: string | null;
+  runState: string | null;
+  previewState: string | null;
+  startedAt: string | null;
+  /** Set once the preview is ready. */
+  preview: string | null;
+  /** 1 is next, while queued. */
+  place: number | null;
+  /** A plain message for a state that needs one (failed, resting, checking). */
+  message: string | null;
+};
+
+export const READ_EVERY_MS = 3000;
+export const LINE_MAX = 140;
+/** Questions skipped per session before the next one stops the run. */
+export const MAX_SKIPS = 2;
+const LIVE_RUN = new Set(["new", "running", "await_input"]);
+const FAILED_RUN = new Set(["error", "interrupted", "cancelled", "archived"]);
+
+export const STATUS_MESSAGES = {
+  tripped: "The elf tripped while building. Try again: it doesn't use up your gift for today.",
+  tooLong: "This one took the elf too long, so Tala stopped it. Try again: it doesn't use up your gift for today.",
+  questions: "The elf needs a hand: it kept stopping to ask questions. Try again: it doesn't use up your gift for today.",
+  checking: "Done! Unwrap is checking the gift before you see it.",
+  config: "The workshop isn't set up right. Tala's team has been told. Try again later.",
+} as const;
+
+/** The text of the agent's current task, as the page may show it. */
+export function cutLine(text: string | null): string | null {
+  if (!text) return null;
+  const flat = text.replace(/[\u0000-\u001f\u007f-\u009f]+/g, " ").replace(/\s+/g, " ").trim();
+  const chars = [...flat];
+  return chars.length > LINE_MAX ? `${chars.slice(0, LINE_MAX - 1).join("")}…` : flat || null;
+}
+
+/** A preview URL from the API, kept only when it is https on the template's own origin. */
+export function safePreview(url: string | null): string | null {
+  if (!url) return null;
+  try {
+    const u = new URL(url);
+    return TEMPLATE_ORIGIN.test(u.origin) && u.username === "" && u.password === "" ? `${u.origin}/` : null;
+  } catch {
+    return null;
+  }
+}
+
+function report(gift: GiftRecord, place: number | null = null): Status {
+  const last = gift.lastRead as LastRead | null;
+  const message =
+    gift.state === "checking" ? STATUS_MESSAGES.checking
+    : ["failed", "resting", "needs_help", "draft"].includes(gift.state) ? gift.error?.message ?? null
+    : null;
+  return {
+    state: gift.state,
+    line: gift.state === "building" || gift.state === "fixing" ? last?.currentTask ?? null : null,
+    runState: last?.runState ?? null,
+    previewState: last?.previewState ?? null,
+    startedAt: last?.startedAt ?? null,
+    preview: last?.previewState === "ready" ? last.previewUrl ?? null : null,
+    place,
+    message,
+  };
+}
+
+/** The gift's sessions as the API lists them, keeping the kinds already known; the first is the build. */
+function syncSessions(gift: GiftRecord, sessions: Session[]): { sessions: GiftSession[]; creditsUsed: number } {
+  const known = new Map(gift.sessions.map((s) => [s.id, s]));
+  const out: GiftSession[] = sessions.map((s, i) => ({
+    id: s.id,
+    kind: known.get(s.id)?.kind ?? (i === 0 ? "build" : "tweak"),
+    startedAt: s.createdAt ?? known.get(s.id)?.startedAt ?? new Date(0).toISOString(),
+    state: s.state,
+    creditsUsed: s.creditsUsed,
+    deployId: s.deployId,
+    deployUrl: safePreview(s.deployUrl) ? s.deployUrl : null,
+  }));
+  return { sessions: out, creditsUsed: out.reduce((n, s) => n + s.creditsUsed, 0) };
+}
+
+export async function giftStatus(req: Request, deps: StatusDeps, giftId: string): Promise<Response> {
+  try {
+    const own = await ownGift(req, deps, giftId);
+    if ("response" in own) return own.response;
+    let gift = own.gift;
+
+    if (gift.state === "queued") {
+      const seen = await seenInQueue(deps.queue, giftId, deps.now, deps.caps);
+      if (!seen) {
+        // Dropped from the line after its page was closed for 30 minutes; its claims went back.
+        gift = await save(deps, gift, { state: "draft", error: errorFor(deps.now, "dropped", "Your place in line ran out. Start again when you're ready.") });
+        return json(200, report(gift));
+      }
+      if (seen.place > 1 || (await isResting(deps.caps, deps.now))) return json(200, report(gift, seen.place));
+      const lock = await takeStartLock(deps, gift);
+      if (!lock) return json(200, report(gift, seen.place));
+      try {
+        const checked = await checkedAnswers(deps, giftId);
+        if ("response" in checked) {
+          console.error(`status: a queued gift's answers no longer pass (gift ${giftId})`);
+          return json(200, report(gift, seen.place));
+        }
+        await launch(deps, gift, checked.answers, seen.entry.claims);
+      } finally {
+        await releaseLock(deps, lock, giftId);
+      }
+      const after = (await ownGift(req, deps, giftId));
+      if ("response" in after) return after.response;
+      gift = after.gift;
+      return json(200, report(gift, gift.state === "queued" ? 1 : null));
+    }
+
+    const reading = gift.state === "building" || gift.state === "fixing" || (gift.state === "checking" && (gift.lastRead as LastRead | null)?.previewState !== "ready");
+    if (!reading || !gift.runId || !deps.runner) return json(200, report(gift));
+    const last = gift.lastRead as LastRead | null;
+    if (last && deps.now.getTime() - Date.parse(last.at) < READ_EVERY_MS) return json(200, report(gift));
+
+    gift = await follow(deps, gift, gift.runId);
+    return json(200, report(gift));
+  } catch (err) {
+    console.error(`status: ${err instanceof Error ? err.message : "failed"} (gift ${giftId})`);
+    return problem(500, "server", "Something went wrong in the workshop. Try again.");
+  }
+}
+
+/** Read the run once and move the gift on from what it says. */
+async function follow(deps: StatusDeps, gift: GiftRecord, runId: string): Promise<GiftRecord> {
+  const runner = deps.runner!;
+  const read = await runner.getRun(gift.id, runId);
+  if (!read.ok) {
+    if (read.failure.kind === "unavailable") return gift; // show the last read; the page asks again
+    console.error(`status: configuration error ${read.failure.status} ${read.failure.code} (gift ${gift.id})`);
+    return save(deps, gift, { state: "failed", error: errorFor(deps.now, read.failure.code, STATUS_MESSAGES.config) });
+  }
+  const run = read.value;
+  const lastRead: LastRead = {
+    at: deps.now.toISOString(),
+    runState: run.state,
+    previewState: run.previewState,
+    currentTask: cutLine(run.currentTask),
+    startedAt: run.activeSessionCreatedAt ?? run.createdAt,
+    previewUrl: safePreview(run.latestSessionDeployUrl),
+  };
+
+  if (gift.state === "checking") return save(deps, gift, { lastRead });
+
+  if (LIVE_RUN.has(run.state)) {
+    const started = lastRead.startedAt ? Date.parse(lastRead.startedAt) : Number.NaN;
+    if (Number.isFinite(started) && deps.now.getTime() - started > deps.runTimeLimitMinutes * 60_000) {
+      const stopped = await runner.stopRun(gift.id, runId);
+      if (!stopped.ok) return save(deps, gift, { lastRead }); // try again on the next ask
+      return save(deps, gift, { state: "failed", lastRead, error: errorFor(deps.now, "too_long", STATUS_MESSAGES.tooLong) });
+    }
+    if (run.state === "await_input") return skipQuestions(deps, gift, runId, lastRead);
+    return save(deps, gift, { lastRead });
+  }
+
+  const listed = await runner.listSessions(gift.id, runId);
+  const synced = listed.ok ? syncSessions(gift, listed.value) : { sessions: gift.sessions, creditsUsed: gift.creditsUsed };
+  if (run.state === "done") {
+    return save(deps, gift, { state: "checking", lastRead, ...synced, error: null });
+  }
+  if (FAILED_RUN.has(run.state)) {
+    return save(deps, gift, { state: "failed", lastRead, ...synced, error: errorFor(deps.now, `run_${run.state}`, STATUS_MESSAGES.tripped) });
+  }
+  console.error(`status: unknown run state ${run.state} (gift ${gift.id})`);
+  return save(deps, gift, { lastRead });
+}
+
+/** Skip the session's pending question with the fixed instruction; a third question stops the run. */
+async function skipQuestions(deps: StatusDeps, gift: GiftRecord, runId: string, lastRead: LastRead): Promise<GiftRecord> {
+  const runner = deps.runner!;
+  const listed = await runner.listSessions(gift.id, runId);
+  if (!listed.ok) return save(deps, gift, { lastRead });
+  const synced = syncSessions(gift, listed.value);
+  const waiting = [...listed.value].reverse().find((s) => s.pending.length > 0);
+  if (!waiting) return save(deps, gift, { lastRead, ...synced });
+  // The count is per session: a new session starts again from none.
+  const previous = gift.sessions.at(-1)?.id;
+  let skipped = previous === waiting.id || previous === undefined ? gift.questionsSkipped : 0;
+  for (const ref of waiting.pending) {
+    if (skipped >= MAX_SKIPS) {
+      const stopped = await runner.stopRun(gift.id, runId);
+      if (!stopped.ok) return save(deps, gift, { lastRead, ...synced, questionsSkipped: skipped });
+      return save(deps, gift, { state: "failed", lastRead, ...synced, questionsSkipped: skipped, error: errorFor(deps.now, "questions", STATUS_MESSAGES.questions) });
+    }
+    const result = await runner.skipQuestion(gift.id, runId, waiting.id, ref);
+    if (result.ok || result.failure.code === "interaction_not_pending" || result.failure.code === "interaction_not_found") {
+      if (result.ok) skipped++;
+      continue;
+    }
+    console.error(`status: skipping a question failed ${result.failure.status} ${result.failure.code} (gift ${gift.id})`);
+    break; // try again on the next ask
+  }
+  return save(deps, gift, { lastRead, ...synced, questionsSkipped: skipped });
+}
