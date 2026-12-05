@@ -72,7 +72,7 @@ The team is on the **Free** plan (1 active agent run, 300 credits a month), and 
 
 ## Commands
 
-Run from the repo's root, with Node 22.13 or later. Keep this list current.
+Run from the repo's root, with Node 24 or later (`.nvmrc`; Netlify Server needs it to build, spike 8). Keep this list current.
 
 ```
 npm ci                                       # install exact versions from package-lock.json
@@ -168,4 +168,4 @@ Rules:
 - Known quirks (December 2026): the docs page's skill table still says `netlify-db` and `netlify-cli-and-deploy`; the real skill names are `netlify-database` and `netlify-deploy`. The `netlify-agent-runner` skill lists `claude`, `codex`, `gemini` as agents, but CLI 27.22 accepts `claude`, `codex`, `antigravity`; trust `--help`. The old MCP URL `netlify-mcp.netlify.app` still works but new setups use `https://mcp.netlify.com/mcp`.
 - Inside a Netlify Agent Runner, Netlify applies its skills automatically and the agent works on a new branch with its own Deploy Preview and database branch. The plugin and MCP setup here only matter for local Claude Code.
 - Commit as Pim (`Pim <81425200+pimcabanlit@users.noreply.github.com>`), keeping the Claude co-author trailer; Pim chose this on December 3. On this plan Netlify blocks builds of private repos from commit authors who aren't verified team members ("Build blocked: Unrecognized Git contributor"), and the Free plan allows only one contributor. Pim's GitHub account `pimcabanlit` is linked under Team settings > Members > Git contributors (done December 3), so commits authored as Pim build; a commit authored as Claude gets no Deploy Preview.
-- Netlify needs Node 22.13 or later for the CLI; Netlify recommends Node 24 for agent setup. Keep `.netlify/` and `.env*` out of git.
+- Netlify needs Node 22.13 or later for the CLI and Node 24 for Netlify Server and agent setup; this repo builds on 24. Keep `.netlify/` and `.env*` out of git.
