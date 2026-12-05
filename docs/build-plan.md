@@ -310,7 +310,12 @@ to Personal (Decisions already made). The tasks below say what is left.
    Dec 5 for "rice cake" in place of "bibingka" everywhere, so judges read it at once; everything but
    `prompts/gift.md` changed then. The prompt's one example said bibingka until Dec 5, after the move,
    when it changed to rice cake just before the sample runs (High tier: the lola sample's run, the first
-   on production with it, is its measured run).
+   on production with it, is its measured run). The second lola run (Dec 5, 2:17 PM, on the two-panel template)
+   drew green cakes that burnt in 3 seconds: the prompt said "use only `api.palette` colours", so the
+   cake took the palette's accent. Pim wrapped it before a change could fix it, and its link was lost, so
+   the prompt now gives the joke's things their real colours as fixed values and sets a grandparent's
+   pace (6 seconds or more to save a thing, at most two at once), and the lola sample is made again on
+   Dec 6 as that change's measured run.
 4. **States and polish.** Empty, loading and error states on every page, each in the barrio's style
    (queued, resting and needs-help each with its own Tala); mobile first; keyboard reachable; readable
    contrast; sound off until tapped; every animation has a reduced-motion version.
@@ -454,9 +459,7 @@ is Early Access and has never run on this team. The rules for this phase:
    **Built (Dec 5).** `src/lib/replay.ts` (the recording of the run, Dec 5, 12:37 PM Manila: claude,
    claude-haiku-5-5, 65 seconds, the build check passed first time), `src/pages/Replay.tsx` at
    `/workshop/replay`, a link under the home page's buttons and in the workshop band, and the cases
-   `replay-chat`, `replay-workshop` and `replay-end`. **Re-recorded (Dec 5, 2:17 PM Manila)** from the
-   lola sample remade on the two-panel template (claude, claude-haiku-5-5, 86 seconds, the build check
-   passed first time), so the replay ends on the gift the tiangge opens; `replay-trace` added.
+   `replay-chat`, `replay-workshop` and `replay-end`.
 
 **Feature freeze: end of Sun Dec 6.** After this, only bug fixes and submission material.
 

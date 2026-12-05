@@ -24,7 +24,7 @@ test("the recording runs in order from the first answer to ready, as the status 
   }
   // The agent touched only the two editable files.
   for (const s of steps) for (const file of s.line?.match(/gift\/[\w.]+/g) ?? []) assert.ok(["gift/content.json", "gift/game.js"].includes(file), file);
-  assert.equal(RUN_SECONDS, 86);
+  assert.equal(RUN_SECONDS, 65);
   assert.ok(!Number.isNaN(Date.parse(RECORDED_RUN.at)));
 });
 
@@ -48,7 +48,7 @@ test("each step reads as a status answer, and the belt lights by the live rules"
   assert.deepEqual(beltAfter(0), { lit: [], current: null });
   assert.deepEqual(beltAfter(1).lit, ["brief"]);
   // "Edit file `gift/content.json`" is the words station, "Edit file `gift/game.js`" the oven.
-  const edits = steps.findIndex((s) => s.line === "Edit file `gift/content.json`");
+  const edits = steps.findIndex((s) => s.line?.includes("content.json"));
   assert.equal(beltAfter(edits + 1).current, "words");
   assert.equal(beltAfter(edits + 2).current, "oven");
   const end = beltAfter(steps.length);
