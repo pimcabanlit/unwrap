@@ -32,7 +32,7 @@ export function matchRoute(pathname: string): Route {
 
 export function titleFor(route: Route): string {
   switch (route.name) {
-    case "home": return "Unwrap: give a gift built just for them";
+    case "home": return "Unwrap: give a gift built for someone you love";
     case "make": return "Tell Tala · Unwrap";
     case "workshop": return "The workshop · Unwrap";
     case "reveal": return "A gift for you";

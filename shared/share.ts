@@ -12,11 +12,11 @@ export const SHARE_END = "<!-- share:end -->";
 type Card = { title: string; description: string; image: string; alt: string; url?: string };
 
 export const HOME_CARD: Card = {
-  title: "Unwrap: give a gift built just for them",
+  title: "Unwrap: give a gift built for someone you love",
   description:
-    "Give a gift built just for them: tell Tala a few memories and watch a workshop of elves build a one-of-a-kind tiny game about one person.",
+    "Give a gift built for someone you love: tell Tala a few memories and watch a workshop of elves build a one-of-a-kind tiny game about one person.",
   image: "/share/home.jpg",
-  alt: "Unwrap: a gift box under parols on a starry night, with the words Give a gift built just for them",
+  alt: "Unwrap: a gift box under parols on a starry night, with the words Give a gift built for someone you love",
   url: `${SITE}/`,
 };
 

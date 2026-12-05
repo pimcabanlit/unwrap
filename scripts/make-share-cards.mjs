@@ -48,6 +48,8 @@ const page = (inner) => `<!doctype html><html lang="en"><head><meta charset="utf
   .card .brand svg { width: 52px; height: 52px; }
   .card h1 { margin: 28px 0 0; font: 400 84px/1 var(--display); color: var(--ink); }
   .card h1 span { color: var(--gold); }
+  .card.home .words { top: 120px; }
+  .card.home h1 { font-size: 70px; } /* three lines: "for someone you love" (Pim, Dec 5) */
   .card p { margin: 22px 0 0; font: 700 32px/1.3 var(--body); color: var(--ink); opacity: .92; }
   .card .gift { position: absolute; right: 120px; top: 170px; transform: scale(1.35); transform-origin: top right; }
   .card .parol { position: absolute; right: 70px; top: 40px; width: 110px; }
@@ -66,11 +68,11 @@ const CARDS = {
       <h1>A gift <span>for you</span></h1><p>Pull the ribbon to open it.</p></div>
     <div class="gift">${draw(art.GiftBox, { paper: "parol", ribbon: "gold" })}</div><div class="ground"></div></div>`,
   // The home page.
-  home: `<div class="card"><div class="stars"></div>${draw(art.Bulbs, { count: 24 })}
+  home: `<div class="card home"><div class="stars"></div>${draw(art.Bulbs, { count: 24 })}
     <div class="parol">${draw(art.Parol, { c1: "#FFC83D", c2: "#FF4D8D" })}</div>
     <div class="parol small">${draw(art.Parol, { c1: "#1FC8B0", c2: "#FFC83D" })}</div>
     <div class="words"><div class="brand">${draw(art.LogoMark)}Unwrap</div>
-      <h1>Give a gift built <span>just for them</span></h1><p>A tiny game about one person, made while you watch.</p></div>
+      <h1>Give a gift built <span>for someone<br>you love</span></h1><p>A tiny game about one person, made while you watch.</p></div>
     <div class="gift">${draw(art.GiftBox, { paper: "banig", ribbon: "leaf" })}</div><div class="ground"></div></div>`,
 };
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Bulbs, Jeep, Parol, Skyline, WorkshopWindow } from "../art/art.tsx";
 import { useReducedMotion } from "../components/hooks.ts";
-import { onSoundChange, soundOn, startMusic, stopMusic } from "../lib/sound.ts";
+import { holdMusic } from "../lib/sound.ts";
 import { SampleStalls } from "../components/SampleStalls.tsx";
 import { workshopSign, type WorkshopSign } from "../lib/api.ts";
 import { Link } from "../router.tsx";
@@ -15,12 +15,8 @@ const arrow = (
 /** The plaza at night, the tiangge, the workshop window, the jeepney route and the promise. */
 export function Home() {
   const still = useReducedMotion();
-  // The maracas loop plays on the plaza while sound is on, and stops when the visitor leaves or mutes it.
-  useEffect(() => {
-    if (soundOn()) startMusic();
-    const off = onSoundChange((now) => (now ? startMusic() : stopMusic()));
-    return () => { off(); stopMusic(); };
-  }, []);
+  // The Christmas loop plays on the plaza while sound is on, and stops when the visitor mutes it or leaves.
+  useEffect(() => holdMusic(), []);
   return (
     <div className="scene home">
       <section className="plaza gut" aria-labelledby="home-title">
@@ -28,7 +24,7 @@ export function Home() {
         <div className="sky far" />
         <NightSky />
         <div className="plaza-copy">
-          <h1 className="h-xl" id="home-title">Give a gift built <span className="wig">just for them</span></h1>
+          <h1 className="h-xl" id="home-title">Give a gift built <span className="wig">for someone you love</span></h1>
           <div className="btn-row">
             <Link href="/make" className="big-btn pink">Make a gift {arrow}</Link>
             <Link href="/#tiangge" className="big-btn">Unwrap a sample</Link>
