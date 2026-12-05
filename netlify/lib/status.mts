@@ -15,7 +15,7 @@
 import type { Session } from "./agent-runners.mts";
 import { isResting, seenInQueue } from "./caps.mts";
 import { ownGift, TEMPLATE_ORIGIN } from "./drafts.mts";
-import type { GiftRecord, GiftSession, GiftState } from "./gift-record.mts";
+import { readGift, type GiftRecord, type GiftSession, type GiftState } from "./gift-record.mts";
 import { json, problem } from "./http.mts";
 import { checkedAnswers, errorFor, launch, releaseLock, save, takeStartLock, type StartDeps } from "./start.mts";
 
@@ -126,7 +126,10 @@ export async function giftStatus(req: Request, deps: StatusDeps, giftId: string)
     if (gift.state === "queued") {
       const seen = await seenInQueue(deps.queue, giftId, deps.now, deps.caps);
       if (!seen) {
-        // Dropped from the line after its page was closed for 30 minutes; its claims went back.
+        // Gone from the line: started by another ask meanwhile (read the record again), or dropped after
+        // its page was closed for 30 minutes, with its claims given back.
+        const fresh = await readGift(deps.gifts, giftId);
+        if (fresh && fresh.state !== "queued") return json(200, report(fresh));
         gift = await save(deps, gift, { state: "draft", error: errorFor(deps.now, "dropped", "Your place in line ran out. Start again when you're ready.") });
         return json(200, report(gift));
       }
@@ -134,6 +137,11 @@ export async function giftStatus(req: Request, deps: StatusDeps, giftId: string)
       const lock = await takeStartLock(deps, gift);
       if (!lock) return json(200, report(gift, seen.place));
       try {
+        // Another ask may have started it between this one's read and its lock: start only a gift still queued.
+        const current = await readGift(deps.gifts, giftId);
+        if (!current || current.state !== "queued" || current.updatedAt !== gift.updatedAt) {
+          return json(200, report(current ?? gift, current?.state === "queued" ? seen.place : null));
+        }
         const checked = await checkedAnswers(deps, giftId);
         if ("response" in checked) {
           console.error(`status: a queued gift's answers no longer pass (gift ${giftId})`);
@@ -214,9 +222,9 @@ async function skipQuestions(deps: StatusDeps, gift: GiftRecord, runId: string, 
   const synced = syncSessions(gift, listed.value);
   const waiting = [...listed.value].reverse().find((s) => s.pending.length > 0);
   if (!waiting) return save(deps, gift, { lastRead, ...synced });
-  // The count is per session: a new session starts again from none.
-  const previous = gift.sessions.at(-1)?.id;
-  let skipped = previous === waiting.id || previous === undefined ? gift.questionsSkipped : 0;
+  // The count is per session: a session not listed before starts again from none.
+  const seenBefore = gift.sessions.length === 0 || gift.sessions.some((s) => s.id === waiting.id);
+  let skipped = seenBefore ? gift.questionsSkipped : 0;
   for (const ref of waiting.pending) {
     if (skipped >= MAX_SKIPS) {
       const stopped = await runner.stopRun(gift.id, runId);

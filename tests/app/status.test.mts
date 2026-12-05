@@ -237,6 +237,33 @@ test("the queue moves: the first in line starts when its page asks, the next kee
   assert.deepEqual([moved.body.state, moved.body.place], ["queued", 1], "B moved up, and tried for the slot");
 });
 
+test("an ask that read the queued gift before another ask started it neither starts a second run nor puts it back to draft", async () => {
+  const w = world();
+  w.fake.then(apiError(429, "concurrency_limit_reached"));
+  const a = await draft(w, "203.0.113.1");
+  assert.equal((await start(w, a)).body.place, 1);
+  at(w, "2026-12-05T09:30:10.000Z");
+  // The slow ask read the record while the gift was still queued...
+  const stale = await w.gifts.get(a.giftId, { type: "json" });
+  // ...then a quicker ask started the run.
+  assert.equal((await poll(w, a)).body.state, "building");
+  // The slow ask goes on from its stale read: its first read of the record returns the queued gift.
+  const get = w.gifts.get.bind(w.gifts);
+  let first = true;
+  w.gifts.get = async (key, options) => {
+    if (first && key === a.giftId) {
+      first = false;
+      return stale;
+    }
+    return get(key, options);
+  };
+  const slow = await poll(w, a);
+  assert.equal(slow.body.state, "building");
+  const creates = w.fake.requests.filter((r) => r.method === "POST" && r.url.endsWith("/agent_runners"));
+  assert.equal(creates.length, 2, "the first start (refused with 429) and the one run");
+  assert.equal((await readGift(w.gifts, a.giftId))?.state, "building");
+});
+
 test("a queued gift whose page was closed for 30 minutes leaves the line, gives its claims back, and can start again", async () => {
   const w = world();
   w.fake.then(apiError(429, "concurrency_limit_reached"));
