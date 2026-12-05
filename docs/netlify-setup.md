@@ -29,7 +29,8 @@ New to Netlify? Terms used throughout:
 | Git contributors | Pim's GitHub account `pimcabanlit` is linked under Team settings > Members > Git contributors (Dec 3), so commits authored as Pim build |
 | Environment variables | `UNWRAP_HASH_KEY` (Dec 5, Pim's go-ahead; added in Pim's Chrome): marked **Contains secret values**, a different random 32-byte hex value for Production, Deploy Previews and Branch deploys, generated in the Netlify page so it never passed through a chat or a log; none for local development. On the Free plan the scopes can't be chosen ("Upgrade to unlock"), so a secret gets Builds, Functions and Runtime. Without it `POST /api/gifts` answers `503`. The rest of [data-dictionary.md](data-dictionary.md), Settings, is set when Phase 2, task 3 needs it |
 | AI Credit Usage Limit | Not set yet (open decision) |
-| Forms | Not enabled |
+| Forms | Not enabled, and not planned: thank-you notes go through the app's own route into Blobs (Pim, Dec 5) |
+| Netlify Server | Early Access, free while it lasts. Works on this team (spike 8, Dec 5, on a Deploy Preview with the credits used up); the app builds on Node 24 for it. No server is deployed yet: Phase 5, task 2 adds the live elf's stream |
 | Claude Code toolkit | `.claude/settings.json` enables `netlify-skills@netlify-context-and-tools`; `.mcp.json` adds `https://mcp.netlify.com/mcp`. Cloud sessions use the claude.ai Netlify connector instead (README) |
 
 ## Network access (cloud sessions)
@@ -143,6 +144,7 @@ contains one. The list is in [data-dictionary.md](data-dictionary.md), Settings.
 | Dec 3 | Blobs consistency, limits and the shared site-wide stores; Image CDN; Functions limits; caching and purge | `get-netlify-coding-context` for `netlify-blobs`, `netlify-image-cdn` (with `references/user-uploads.md`), `netlify-functions`, `netlify-caching`, `netlify-deploy` |
 | Dec 3 | API rate limit (500 requests a minute); function `rateLimit` windows (at most 180 seconds); Secrets Controller | Netlify docs: Get started with the API, Rate limiting, Secrets Controller |
 | Dec 4 | `unwrap-gifts-pim` public: production, a run's preview (`agent-6b124ac8b929b18fe0424f8d--`) and its session deploy permalink answer `200` logged out | Project visibility set in the Netlify UI, then each URL opened in Chrome and its headers read |
+| Dec 5 | Netlify Server on `unwrap-pim`: a Deploy Preview's server on Node 24 streams server-sent events one by one under the CSP and team login, starts a new instance in about half a second, and reads the environment and Blobs as the functions do | Spike 8 on PR 20's Deploy Preview, in Pim's Chrome ([build-plan.md](build-plan.md), Spike log) |
 | Dec 4 | Production serves the template's `_headers` as written. A run's preview serves every header but the content security policy, which Netlify replaces (lesson 16) | Response headers read in Chrome on production, the `agent-<run id>--` preview and the session deploy permalink |
 
 ## Spikes

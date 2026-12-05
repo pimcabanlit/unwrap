@@ -481,5 +481,7 @@ route, `GET /api/gifts/{id}/stream`, holds the polling loop and streams the run'
 page over server-sent events, so the entry uses both Week 1 primitives. It runs the same status code as
 the polling function (so the build check, the fix request and the queue's start work the same), keeps
 the same 3-second read limit, and ends the stream when the run reaches a final state or after 15
-minutes. The server needs Node.js 24 for the build. Netlify Server is Early Access, has one instance on Free and Personal, and
+minutes. The server needs Node.js 24 for the build, which the app uses since spike 8 (Dec 5): a
+Deploy Preview's server streamed events one by one under the CSP and read the environment and Blobs as
+the functions do. Netlify Server is Early Access, has one instance on Free and Personal, and
 sleeps after a few idle minutes, so the polling function stays as the fallback.

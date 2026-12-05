@@ -361,6 +361,11 @@ is Early Access and has never run on this team. The rules for this phase:
    Done when: each question has an answer and a date in the Spike log, with what was run, and a go or
    no-go for task 2. On a no-go, task 2 is cut, polling stays, and the reason goes in the Spike log and
    [requirements-map.md](requirements-map.md).
+   **Done (Dec 5): go.** On PR 20's Deploy Preview the server ran on Node 24 with the credits used up,
+   answered a new instance's first request in about half a second, streamed events one by one under the
+   CSP and team login, and read the environment and Blobs as the functions do (Spike log, 8). The app
+   now builds on Node 24 (`.nvmrc`, `engines`, `@types/node`), with `@netlify/server` 0.1.6; the spike's
+   server was removed before the merge.
 2. **The live elf over Netlify Server.** A stream at `GET /api/gifts/{id}/stream`, the server's only
    path, that the making page opens with an `EventSource`. It checks the request as the status route
    does, then every 3 seconds runs the **same status code** the polling function runs
@@ -498,7 +503,7 @@ The answers to Phase 1, task 4, and Phase 5, task 1 (spike 8), with what was run
 | 5. Photos | | Pending: needs Unwrap's photo route (Phase 2) | |
 | 6. Previews | Dec 4 | `curl -sI` on both runs' preview URLs and session deploy permalinks | **URL forms:** `agent-<run id>--unwrap-gifts-pim.netlify.app` (the run's latest preview) and `<session deploy id>--unwrap-gifts-pim.netlify.app` (`latest_session_deploy_id` in `agents:show`). The CLI shows neither URL; the API's `latest_session_deploy_url` will. Both answered `401` while team login was on. **Public since Dec 4:** both forms answer `200` logged out with the template's `X-Robots-Tag`, `Referrer-Policy`, `Permissions-Policy` and `nosniff`, but Netlify replaces the CSP with `frame-ancestors https://*.netlify.com` and adds its annotation script (`/.netlify/scripts/ar`), so `unwrap-pim` can't frame a preview; the reveal opens it as its own page (Decisions already made, Reveal) |
 | 7. Takedown | | Pending: needs the token and a real gift run (after the move to Personal). The takedown is built (Phase 3, task 3) and tested against the API's fake: it archives the runs and deletes each session deploy with `deleteSiteDeploy`; the spike checks that the preview URL then stops serving | |
-| 8. Netlify Server | | Pending (Phase 5, task 1): does a server deploy on this team's Free plan with its credits used up, does the site build and pass on Node 24, does the server read Blobs and the environment, does an SSE answer reach the browser unbuffered under the CSP and team login, how long is a preview's cold start, and do the rewrites and functions keep their paths | |
+| 8. Netlify Server | Dec 5 | PR 20's Deploy Preview, built on Node 24 (`.nvmrc` 24; the server ran Node v24.22.3) with the team's credits used up. A throwaway `netlify/server/index.mts`, removed before the merge, answered `GET /api/spike/stream` with yes-or-no facts and five events a second apart, opened in Pim's Chrome with `fetch` and with an `EventSource` | **Go for task 2.** The server deployed and ran on the Free plan with no credits left. The first request met a new instance (57 ms old) and got its headers in 516 ms, well inside the 20-second limit. The events arrived a second apart, as written, so nothing buffers them, and an `EventSource` under the app's CSP (`connect-src 'self'`) and team login got every event and the end; a second stream reused the instance. The server read the environment through both `Netlify.env` and `process.env`, and opened the deploy context's Blobs store through `netlify/lib/stores.mts`, so it can share the functions' code. `/api/samples`, `/api/workshop`, a function's 404, `/make`, `/g/*` and `/workshop/*` answered as before, and nothing outside the server's `path` reached it. On Node 24.23.0, `npm run check` (132 tests and the build) and `scripts/check-app.mjs` (136 of 136) pass. Not measured: a start after the instance has slept, and 429 at 32 open streams; task 2 falls back to polling on both |
 
 ## Sources
 
