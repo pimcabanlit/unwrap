@@ -207,6 +207,17 @@ model are chosen: Claude `claude-haiku-5-5` (Pim, Dec 4).
 1. **Plain-words tweaks.** The giver writes a change ("make it snow", "use her nickname"); a function starts
    a follow-up session on the same run. A `409 active_session_exists` waits for the running session.
    Done when: a tweak changes the gift, the new preview loads, and the third tweak is refused by the cap.
+   **Built against a fake (Dec 5); the Done when test on a real run waits until Agent Runners are back
+   (Jan 2) and Pim's go-ahead.** `POST /api/gifts/{id}/tweak` (`netlify/lib/tweak.mts`) sends a change of
+   at most 200 characters, checked with the word list, as a follow-up session (`prompts/tweak.md`, the
+   change quoted as data), two per gift (`CAP_TWEAKS_PER_GIFT`). The status route waits for the tweak's
+   own session, then checks it like any session. The gift stays live on its last checked preview while a
+   tweak runs, and a tweak that fails leaves it as it was, taking no more tweaks. The workshop's ready
+   screen is the tweak bench (coins, ideas, the box, "Play the whole gift"); "Wrap it up" comes with task
+   3. Tested against the fake (the change quoted and escaped, the gift live only from its checked preview,
+   the stale `done`, the third tweak refused, each refusal, every answer the API can give, a tweak that
+   fails its check and its fix, errors, or never shows up) and checked in Chromium at 375px and 1280px
+   against mocked answers.
 2. **Build check.** After each session, a function reads the run's diff and its preview: only
    `gift/content.json` and `gift/game.js` changed, the preview answers, `content.json` parses and fills
    every required slot. On a failure it sends one automatic fix request, then stops.
@@ -234,6 +245,21 @@ model are chosen: Claude `claude-haiku-5-5` (Pim, Dec 4).
    Done when: on a phone, logged out, the link opens the box in the chosen wrap, the ribbon and the tear
    work by touch and by keyboard, and the gift opens; and after a takedown the link, the gift's preview
    URL and the photo URLs all show a plain "this gift was taken down".
+   **Built against a fake (Dec 5); the Done when test on a phone with a real gift waits until Agent
+   Runners are back (Jan 2) and Pim's go-ahead, and spike 7 with it.** "Wrap it up" on the tweak bench
+   opens the wrapping table (`src/components/WrapTable.tsx`: paper, ribbon, the tag from the answers);
+   `POST /api/gifts/{id}/link` (`netlify/lib/links.mts`) stores the wrap and makes the link once, keeping
+   only the token's SHA-256 in `links`; a wrapped gift takes no more tweaks. `/g/{token}`
+   (`src/pages/Reveal.tsx`) sends the token to `POST /api/reveal` in the body and draws the box in the
+   gift's palette: drag, tap or Enter unties the ribbon, three taps tear the paper, the lid pops and the
+   tab goes to the checked preview (one "Open" button and a fade with reduced motion). "Take this gift
+   down" (`POST /api/reveal/takedown`, with a confirm) hides the gift at once, deletes its photos, answers
+   and link, archives every run it had and deletes each session's deploy through the Agent Runners
+   module, and keeps what Netlify couldn't do on the record. Tested against in-memory stores and the
+   API's fake (the token's shape and that only its hash is stored, each refusal, the reveal's answer and
+   every miss answering alike, a takedown that Netlify can't finish, with no token, and one that stops
+   part way and is tapped again), and checked in Chromium at 375px and 1280px, with and without reduced
+   motion, against mocked answers.
 
 ### Phase 4: Guardrails and product readiness (Sun Dec 6)
 
@@ -341,7 +367,7 @@ The answers to Phase 1, task 4, with what was run.
 | 4. From a function | | Pending: needs the function and the token (Phase 2, task 3) | |
 | 5. Photos | | Pending: needs Unwrap's photo route (Phase 2) | |
 | 6. Previews | Dec 4 | `curl -sI` on both runs' preview URLs and session deploy permalinks | **URL forms:** `agent-<run id>--unwrap-gifts-pim.netlify.app` (the run's latest preview) and `<session deploy id>--unwrap-gifts-pim.netlify.app` (`latest_session_deploy_id` in `agents:show`). The CLI shows neither URL; the API's `latest_session_deploy_url` will. Both answered `401` while team login was on. **Public since Dec 4:** both forms answer `200` logged out with the template's `X-Robots-Tag`, `Referrer-Policy`, `Permissions-Policy` and `nosniff`, but Netlify replaces the CSP with `frame-ancestors https://*.netlify.com` and adds its annotation script (`/.netlify/scripts/ar`), so `unwrap-pim` can't frame a preview; the reveal opens it as its own page (Decisions already made, Reveal) |
-| 7. Takedown | | Pending: needs the function and the token (Phase 2, task 3) | |
+| 7. Takedown | | Pending: needs the token and a real gift run (Jan 2). The takedown is built (Phase 3, task 3) and tested against the API's fake: it archives the runs and deletes each session deploy with `deleteSiteDeploy`; the spike checks that the preview URL then stops serving | |
 
 ## Sources
 

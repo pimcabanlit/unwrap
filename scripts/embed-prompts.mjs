@@ -12,6 +12,7 @@ const repo = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const PROMPTS = [
   ["GIFT_PROMPT", "prompts/gift.md"],
   ["FIX_PROMPT", "prompts/fix.md"],
+  ["TWEAK_PROMPT", "prompts/tweak.md"],
 ];
 
 const out = [

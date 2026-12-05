@@ -260,9 +260,19 @@ export async function getDraftPhoto(req: Request, deps: Deps, giftId: string, nT
   }
 }
 
-/** Whether the template may open this gift: built, checked, not taken down, within retention. */
+/**
+ * Whether the template may open this gift: a preview of it passed the build check, and it isn't taken
+ * down or past retention. A gift being tweaked stays live: its last checked preview keeps working while
+ * the tweak runs, and if the tweak doesn't pass, the gift stays as it was.
+ */
 export function isLive(gift: GiftRecord | null, now: Date): gift is GiftRecord {
-  return gift !== null && gift.state === "ready" && gift.takenDownAt === null && now < RETENTION_END;
+  return gift !== null && gift.preview !== null && gift.state !== "taken_down" && gift.takenDownAt === null && now < RETENTION_END;
+}
+
+/** Whether the request comes from the gift's checked preview, so a tweak's unchecked preview never opens it. */
+function fromCheckedPreview(req: Request, gift: GiftRecord): boolean {
+  const origin = req.headers.get("origin");
+  return origin !== null && gift.preview !== null && `${origin}/` === gift.preview;
 }
 
 function corsHeaders(req: Request): Record<string, string> {
@@ -275,7 +285,7 @@ export async function giftLive(req: Request, deps: Deps, giftId: string): Promis
   const cors = corsHeaders(req);
   try {
     const gift = isGiftId(giftId) ? await readGift(deps.gifts, giftId) : null;
-    if (!isLive(gift, deps.now)) return json(404, { live: false }, cors);
+    if (!isLive(gift, deps.now) || !fromCheckedPreview(req, gift)) return json(404, { live: false }, cors);
     return json(200, { live: true, photos: await photoCount(deps, giftId) }, cors);
   } catch (err) {
     console.error(`live: ${err instanceof Error ? err.message : "failed"}`);

@@ -28,6 +28,8 @@ export type StatusDeps = StartDeps & {
   runTimeLimitMinutes: number;
   /** The text of prompts/fix.md. */
   fixPrompt: string;
+  /** CAP_TWEAKS_PER_GIFT (default 2). */
+  tweaksPerGift: number;
   /** fetch, for the build check's reads of the preview (a fake in the tests). */
   fetchPreview: typeof fetch;
 };
@@ -50,12 +52,16 @@ export type Status = {
   runState: string | null;
   previewState: string | null;
   startedAt: string | null;
-  /** Set once the preview is ready. */
+  /** The preview that passed the build check, once the gift is `ready`. */
   preview: string | null;
   /** 1 is next, while queued. */
   place: number | null;
-  /** A plain message for a state that needs one (failed, resting, checking). */
+  /** A plain message for a state that needs one (failed, resting, checking, a ready gift whose tweak went wrong). */
   message: string | null;
+  /** Plain-words changes the giver may still ask for (0 unless `ready` and not yet wrapped). */
+  tweaksLeft: number;
+  /** The gift is wrapped: its link was shown once, and it takes no more changes. */
+  wrapped: boolean;
 };
 
 export const READ_EVERY_MS = 3000;
@@ -66,8 +72,8 @@ const PREVIEW_FAILED = new Set(["error", "failed", "rejected"]);
 export const MAX_SKIPS = 2;
 const LIVE_RUN = new Set(["new", "running", "await_input"]);
 const FAILED_RUN = new Set(["error", "interrupted", "cancelled", "archived"]);
-/** How long a fix request's session may take to show up in the run's sessions before the gift stops waiting. */
-export const FIX_GRACE_MS = 2 * 60_000;
+/** How long a tweak's or a fix's session may take to show up in the run's sessions before the gift stops waiting. */
+export const FOLLOW_UP_GRACE_MS = 2 * 60_000;
 
 export const STATUS_MESSAGES = {
   tripped: "The elf tripped while building. Try again: it doesn't use up your gift for today.",
@@ -77,7 +83,20 @@ export const STATUS_MESSAGES = {
   config: "The workshop isn't set up right. Tala's team has been told. Try again later.",
   needsHelp: "Tala needs a hand: the gift didn't pass the workshop's check, even after one fix. Try again: it doesn't use up your gift for today.",
   restingFix: "Tala's elves are resting, so the gift's fix has to wait. Try again later: it doesn't use up your gift for today.",
+  tweakKept: "Tala couldn't finish that change, so your gift stays just as it was. It can't take more changes, but it's ready to wrap and send.",
 } as const;
+
+/**
+ * A session that ends badly: `failed` or `needs_help` for a gift that never passed the check. A gift that
+ * did (a tweak went wrong) goes back to `ready` on its last checked preview, which keeps working, and
+ * takes no more tweaks: its `error` says why.
+ */
+function endBadly(
+  deps: StatusDeps, gift: GiftRecord, state: "failed" | "needs_help", code: string, message: string, changes: Partial<GiftRecord> = {},
+): Promise<GiftRecord> {
+  if (gift.preview !== null) return save(deps, gift, { ...changes, state: "ready", error: errorFor(deps.now, code, STATUS_MESSAGES.tweakKept) });
+  return save(deps, gift, { ...changes, state, error: errorFor(deps.now, code, message) });
+}
 
 /** The text of the agent's current task, as the page may show it. */
 export function cutLine(text: string | null): string | null {
@@ -98,11 +117,17 @@ export function safePreview(url: string | null): string | null {
   }
 }
 
-function report(gift: GiftRecord, place: number | null = null): Status {
+/** Tweaks the giver may still ask for: none once one went wrong (`error` on a ready gift). */
+export function tweaksLeft(gift: GiftRecord, tweaksPerGift: number): number {
+  if (gift.state !== "ready" || gift.error !== null || gift.linkCreatedAt !== null) return 0;
+  return Math.max(0, tweaksPerGift - gift.sessions.filter((s) => s.kind === "tweak").length);
+}
+
+function report(deps: Pick<StatusDeps, "tweaksPerGift">, gift: GiftRecord, place: number | null = null): Status {
   const last = gift.lastRead as LastRead | null;
   const message =
     gift.state === "checking" ? STATUS_MESSAGES.checking
-    : ["failed", "resting", "needs_help", "draft"].includes(gift.state) ? gift.error?.message ?? null
+    : ["failed", "resting", "needs_help", "draft", "ready"].includes(gift.state) ? gift.error?.message ?? null
     : null;
   return {
     state: gift.state,
@@ -110,8 +135,10 @@ function report(gift: GiftRecord, place: number | null = null): Status {
     runState: last?.runState ?? null,
     previewState: last?.previewState ?? null,
     startedAt: last?.startedAt ?? null,
-    preview: last?.previewState === "ready" ? last.previewUrl ?? null : null,
+    preview: gift.state === "ready" ? gift.preview : null,
     place,
+    tweaksLeft: tweaksLeft(gift, deps.tweaksPerGift),
+    wrapped: gift.linkCreatedAt !== null,
     message,
   };
 }
@@ -130,6 +157,9 @@ function syncSessions(gift: GiftRecord, sessions: Session[]): { sessions: GiftSe
     deployId: s.deployId,
     deployUrl: safePreview(s.deployUrl) ? s.deployUrl : null,
   }));
+  // A session the record holds but the API doesn't list yet (just created) stays, at the end.
+  const listedIds = new Set(sessions.map((s) => s.id));
+  out.push(...gift.sessions.filter((s) => !listedIds.has(s.id)));
   return { sessions: out, creditsUsed: out.reduce((n, s) => n + s.creditsUsed, 0) };
 }
 
@@ -145,23 +175,23 @@ export async function giftStatus(req: Request, deps: StatusDeps, giftId: string)
         // Gone from the line: started by another ask meanwhile (read the record again), or dropped after
         // its page was closed for 30 minutes, with its claims given back.
         const fresh = await readGift(deps.gifts, giftId);
-        if (fresh && fresh.state !== "queued") return json(200, report(fresh));
+        if (fresh && fresh.state !== "queued") return json(200, report(deps, fresh));
         gift = await save(deps, gift, { state: "draft", error: errorFor(deps.now, "dropped", "Your place in line ran out. Start again when you're ready.") });
-        return json(200, report(gift));
+        return json(200, report(deps, gift));
       }
-      if (seen.place > 1 || (await isResting(deps.caps, deps.now))) return json(200, report(gift, seen.place));
+      if (seen.place > 1 || (await isResting(deps.caps, deps.now))) return json(200, report(deps, gift, seen.place));
       const lock = await takeStartLock(deps, gift);
-      if (!lock) return json(200, report(gift, seen.place));
+      if (!lock) return json(200, report(deps, gift, seen.place));
       try {
         // Another ask may have started it between this one's read and its lock: start only a gift still queued.
         const current = await readGift(deps.gifts, giftId);
         if (!current || current.state !== "queued" || current.updatedAt !== gift.updatedAt) {
-          return json(200, report(current ?? gift, current?.state === "queued" ? seen.place : null));
+          return json(200, report(deps, current ?? gift, current?.state === "queued" ? seen.place : null));
         }
         const checked = await checkedAnswers(deps, giftId);
         if ("response" in checked) {
           console.error(`status: a queued gift's answers no longer pass (gift ${giftId})`);
-          return json(200, report(gift, seen.place));
+          return json(200, report(deps, gift, seen.place));
         }
         await launch(deps, gift, checked.answers, seen.entry.claims);
       } finally {
@@ -170,16 +200,16 @@ export async function giftStatus(req: Request, deps: StatusDeps, giftId: string)
       const after = (await ownGift(req, deps, giftId));
       if ("response" in after) return after.response;
       gift = after.gift;
-      return json(200, report(gift, gift.state === "queued" ? 1 : null));
+      return json(200, report(deps, gift, gift.state === "queued" ? 1 : null));
     }
 
     const reading = gift.state === "building" || gift.state === "fixing" || gift.state === "checking";
-    if (!reading || !gift.runId || !deps.runner) return json(200, report(gift));
+    if (!reading || !gift.runId || !deps.runner) return json(200, report(deps, gift));
     const last = gift.lastRead as LastRead | null;
-    if (last && deps.now.getTime() - Date.parse(last.at) < READ_EVERY_MS) return json(200, report(gift));
+    if (last && deps.now.getTime() - Date.parse(last.at) < READ_EVERY_MS) return json(200, report(deps, gift));
 
     gift = await follow(deps, gift, gift.runId);
-    return json(200, report(gift));
+    return json(200, report(deps, gift));
   } catch (err) {
     console.error(`status: ${err instanceof Error ? err.message : "failed"} (gift ${giftId})`);
     return problem(500, "server", "Something went wrong in the workshop. Try again.");
@@ -193,7 +223,7 @@ async function follow(deps: StatusDeps, gift: GiftRecord, runId: string): Promis
   if (!read.ok) {
     if (read.failure.kind === "unavailable") return gift; // show the last read; the page asks again
     console.error(`status: configuration error ${read.failure.status} ${read.failure.code} (gift ${gift.id})`);
-    return save(deps, gift, { state: "failed", error: errorFor(deps.now, read.failure.code, STATUS_MESSAGES.config) });
+    return endBadly(deps, gift, "failed", read.failure.code, STATUS_MESSAGES.config);
   }
   const run = read.value;
   const lastRead: LastRead = {
@@ -212,7 +242,7 @@ async function follow(deps: StatusDeps, gift: GiftRecord, runId: string): Promis
     if (Number.isFinite(started) && deps.now.getTime() - started > deps.runTimeLimitMinutes * 60_000) {
       const stopped = await runner.stopRun(gift.id, runId);
       if (!stopped.ok) return save(deps, gift, { lastRead }); // try again on the next ask
-      return save(deps, gift, { state: "failed", lastRead, error: errorFor(deps.now, "too_long", STATUS_MESSAGES.tooLong) });
+      return endBadly(deps, gift, "failed", "too_long", STATUS_MESSAGES.tooLong, { lastRead });
     }
     if (run.state === "await_input") return skipQuestions(deps, gift, runId, lastRead);
     return save(deps, gift, { lastRead });
@@ -220,14 +250,21 @@ async function follow(deps: StatusDeps, gift: GiftRecord, runId: string): Promis
 
   const listed = await runner.listSessions(gift.id, runId);
   const synced = listed.ok ? syncSessions(gift, listed.value) : { sessions: gift.sessions, creditsUsed: gift.creditsUsed };
-  if (run.state === "done" && gift.state === "fixing" && !fixHasEnded(gift, listed.ok ? listed.value : null, deps.now)) {
-    return save(deps, gift, { lastRead, ...synced }); // the run's `done` is still the checked session's
+  // A tweak or a fix: the run's `done` may still be the checked session's.
+  const following = gift.state === "fixing" || (gift.state === "building" && gift.preview !== null);
+  if (run.state === "done" && following) {
+    const where = followUpState(gift, listed.ok ? listed.value : null, deps.now);
+    if (where === "waiting") return save(deps, gift, { lastRead, ...synced });
+    if (where === "missing" && gift.state === "building") {
+      // The tweak never showed up: the gift stays as it was, and takes no more tweaks.
+      return endBadly(deps, gift, "failed", "tweak_missing", STATUS_MESSAGES.tripped, { lastRead, ...synced });
+    }
   }
   if (run.state === "done") {
     return save(deps, gift, { state: "checking", lastRead, ...synced, error: null });
   }
   if (FAILED_RUN.has(run.state)) {
-    return save(deps, gift, { state: "failed", lastRead, ...synced, error: errorFor(deps.now, `run_${run.state}`, STATUS_MESSAGES.tripped) });
+    return endBadly(deps, gift, "failed", `run_${run.state}`, STATUS_MESSAGES.tripped, { lastRead, ...synced });
   }
   console.error(`status: unknown run state ${run.state} (gift ${gift.id})`);
   return save(deps, gift, { lastRead });
@@ -248,7 +285,7 @@ async function skipQuestions(deps: StatusDeps, gift: GiftRecord, runId: string, 
     if (skipped >= MAX_SKIPS) {
       const stopped = await runner.stopRun(gift.id, runId);
       if (!stopped.ok) return save(deps, gift, { lastRead, ...synced, questionsSkipped: skipped });
-      return save(deps, gift, { state: "failed", lastRead, ...synced, questionsSkipped: skipped, error: errorFor(deps.now, "questions", STATUS_MESSAGES.questions) });
+      return endBadly(deps, gift, "failed", "questions", STATUS_MESSAGES.questions, { lastRead, ...synced, questionsSkipped: skipped });
     }
     const result = await runner.skipQuestion(gift.id, runId, waiting.id, ref);
     if (result.ok || result.failure.code === "interaction_not_pending" || result.failure.code === "interaction_not_found") {
@@ -261,19 +298,37 @@ async function skipQuestions(deps: StatusDeps, gift: GiftRecord, runId: string, 
   return save(deps, gift, { lastRead, ...synced, questionsSkipped: skipped });
 }
 
+const DEPLOY_ID = /^[0-9a-f]{24}$/;
+/** The run's alias, which follows its latest session: never a checked preview's address. */
+const RUN_ALIAS = /^https:\/\/agent-[a-z0-9]+--/;
+
 /**
- * Right after a fix request the run can still read `done`, with the checked session's preview. The fix has
- * ended only once a session after the checked one is listed and isn't live. If none shows up within
- * FIX_GRACE_MS of the request, the gift stops waiting, and the check (which finds the fix claim taken)
- * makes it `needs_help`: never a second fix.
+ * The address of exactly this session's preview, so the check reads what it passes and the live route
+ * opens only that: the session's own deploy URL, else its deploy's permalink (`{deploy_id}--`), else the
+ * run's latest preview when it is a permalink. Never the run's `agent-` alias, which a later tweak's
+ * unchecked preview would take over. Null when none is known: the check then fails on the preview.
  */
-function fixHasEnded(gift: GiftRecord, listed: Session[] | null, now: Date): boolean {
-  const asked = gift.buildCheck ? Date.parse(gift.buildCheck.at) : Number.NaN;
-  const late = !Number.isFinite(asked) || now.getTime() - asked > FIX_GRACE_MS;
-  if (!listed) return late;
-  const checked = listed.findIndex((s) => s.id === gift.buildCheck?.sessionId);
-  const fix = checked >= 0 ? listed.slice(checked + 1).at(-1) : undefined;
-  return fix ? !LIVE_RUN.has(fix.state) : late;
+export function sessionPreview(session: Pick<GiftSession, "deployId" | "deployUrl"> | null, latest: string | null): string | null {
+  const own = safePreview(session?.deployUrl ?? null);
+  if (own && !RUN_ALIAS.test(own)) return own;
+  if (session?.deployId && DEPLOY_ID.test(session.deployId)) return `https://${session.deployId}--unwrap-gifts-pim.netlify.app/`;
+  return latest && !RUN_ALIAS.test(latest) ? latest : null;
+}
+
+/**
+ * Right after a tweak or a fix request the run can still read `done`, with the checked session's preview.
+ * The follow-up has `ended` only once a session after the checked one is listed and isn't live; until then
+ * the gift is `waiting`. If none shows up within FOLLOW_UP_GRACE_MS of `followUpAt`, it is `missing`: a
+ * fix then goes to the check, which finds the fix claim taken (never a second fix), and a tweak leaves
+ * the gift as it was.
+ */
+function followUpState(gift: GiftRecord, listed: Session[] | null, now: Date): "ended" | "waiting" | "missing" {
+  const asked = gift.followUpAt ? Date.parse(gift.followUpAt) : Number.NaN;
+  const late = !Number.isFinite(asked) || now.getTime() - asked > FOLLOW_UP_GRACE_MS;
+  const checked = listed ? listed.findIndex((s) => s.id === gift.buildCheck?.sessionId) : -1;
+  const after = listed && checked >= 0 ? listed.slice(checked + 1).at(-1) : undefined;
+  if (after) return LIVE_RUN.has(after.state) ? "waiting" : "ended";
+  return late ? "missing" : "waiting";
 }
 
 /**
@@ -295,13 +350,15 @@ async function checkGift(deps: StatusDeps, gift: GiftRecord, runId: string, run:
     if (!listed.ok) return save(deps, gift, { lastRead }); // try again on the next ask
     const synced = syncSessions(gift, listed.value);
     const latest = synced.sessions.at(-1);
-    if (latest && LIVE_RUN.has(latest.state)) return save(deps, gift, { lastRead, ...synced }); // not ended yet
+    const listedLatest = listed.value.at(-1);
+    if (listedLatest && LIVE_RUN.has(listedLatest.state)) return save(deps, gift, { lastRead, ...synced }); // not ended yet
     const sessionId = latest?.id ?? "none";
     const photos = await photoCount(deps, gift.id);
 
-    const outcome = lastRead.previewUrl && !previewFailed
+    const pinned = sessionPreview(latest ?? null, lastRead.previewUrl);
+    const outcome = pinned && !previewFailed
       ? await runBuildCheck({
-        giftId: gift.id, photoCount: photos, preview: lastRead.previewUrl,
+        giftId: gift.id, photoCount: photos, preview: pinned,
         diff: () => runner.getDiff(gift.id, runId), fetchPreview: deps.fetchPreview,
       })
       : { passed: false, failed: ["preview" as const], notes: ["preview: the gift's preview didn't deploy"], palette: null };
@@ -310,11 +367,12 @@ async function checkGift(deps: StatusDeps, gift: GiftRecord, runId: string, run:
 
     if (outcome.passed) {
       return save(deps, gift, {
-        state: "ready", lastRead, ...synced, buildCheck, palette: outcome.palette as GiftRecord["palette"], error: null,
+        state: "ready", lastRead, ...synced, buildCheck, palette: outcome.palette as GiftRecord["palette"],
+        preview: pinned, error: null,
       });
     }
     const helpless = (code: string, message: string) =>
-      save(deps, gift, { state: "needs_help", lastRead, ...synced, buildCheck, error: errorFor(deps.now, code, message) });
+      endBadly(deps, gift, "needs_help", code, message, { lastRead, ...synced, buildCheck });
 
     // One fix request per session the check failed, and never a fix for a fix: the latest session is a
     // fix, or this run already failed a check on an earlier session (a tweak starts only from `ready`,
@@ -334,7 +392,7 @@ async function checkGift(deps: StatusDeps, gift: GiftRecord, runId: string, run:
       };
       return save(deps, gift, {
         state: "fixing", lastRead: null, sessions: [...synced.sessions, session], creditsUsed: synced.creditsUsed,
-        buildCheck, questionsSkipped: 0, error: null,
+        buildCheck, followUpAt: deps.now.toISOString(), questionsSkipped: 0, error: null,
       });
     }
     switch (fix.failure.kind) {
@@ -345,7 +403,7 @@ async function checkGift(deps: StatusDeps, gift: GiftRecord, runId: string, run:
         return save(deps, gift, { lastRead, ...synced, buildCheck });
       case "unavailable":
         // The request may have reached Netlify and started the fix: follow the run, and don't ask twice.
-        return save(deps, gift, { state: "fixing", lastRead: null, ...synced, buildCheck, questionsSkipped: 0 });
+        return save(deps, gift, { state: "fixing", lastRead: null, ...synced, buildCheck, followUpAt: deps.now.toISOString(), questionsSkipped: 0 });
       case "resting":
         await releaseClaims(deps.caps, [fixKey]);
         await startResting(deps.caps, deps.now, fix.failure.code);

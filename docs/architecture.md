@@ -97,25 +97,45 @@ flowchart LR
    build check (below) inside the same poll. Pass: the gift goes to `ready`, with its `palette` copied
    onto the gift record for the reveal page. Fail: one fix request as a follow-up session (`fixing`), then
    the check again: `ready` or `needs_help`.
-7. **Preview and tweaks.** The preview page shows the gift's preview as a picture with "Play the whole
-   gift", which opens it as its own page (no page can frame it, The template's fence), and a box for a
-   change in plain words. `POST /api/gifts/{id}/tweak` claims one of the gift's tweak slots, then starts a follow-up
-   session with the tweak quoted as data. `409 active_session_exists` means a session is still running:
-   the page waits. After each tweak the build check runs again.
-8. **Send.** `POST /api/gifts/{id}/link` makes the private link: 32 random bytes from the platform's
-   cryptographic source, base64url. Only its SHA-256 hash is stored, so a Blobs read can't produce a
-   working link. The giver sees the link once and can copy or share it. Before that, the giver picks the
-   wrapping (paper and ribbon), which the same request stores on the gift record as `wrap`.
-9. **Reveal.** `/g/{token}` is served by a function: it hashes the token, finds the gift, and returns the
-   reveal page with `noindex` and the unwrapping in the gift's palette: the box in the chosen wrap, a tag
-   with the names from the answers, then pull the ribbon and tear the paper (one "Open" button and a fade
-   if the device asks for reduced motion), then the tab goes to the run's Deploy Preview, so Back
-   returns to the reveal page. A link to a taken-down or unknown gift shows the same plain "this gift isn't here any more"
-   page, so a missing gift and a wrong token look alike.
+7. **Preview and tweaks.** The workshop's ready screen is the tweak bench (`src/components/TweakBench.tsx`):
+   the checked gift on the easel, "Play the whole gift", which opens its preview as its own page (no page
+   can frame it, The template's fence), a coin for each change left, ideas to tap and a box for a change
+   in plain words. `POST /api/gifts/{id}/tweak` (`netlify/lib/tweak.mts`, Phase 3, task 1) takes a change
+   of at most 200 characters on one line that passes the word list, claims one of the gift's tweak slots,
+   and starts a follow-up session with `prompts/tweak.md`, the change quoted as one JSON string inside
+   `<gift-tweak>`. The change is never stored or logged. The gift goes back to `building`, and the status
+   route follows the session and runs the build check on it (step 6), with its one fix request.
+   **The gift stays live on its last checked preview** (`preview` on the gift record) while a tweak runs,
+   and a tweak's preview replaces it only once it passes. A tweak that fails after its fix, a run that
+   errors or stops, or a session that never shows up leaves the gift `ready` on the preview it had, with a
+   message, and takes no more tweaks. `409 active_session_exists` or `429 concurrency_limit_reached` gives
+   the tweak back and asks the giver to try again shortly; `409 follow_up_unavailable` ends tweaks.
+8. **Send.** "Wrap it up" on the tweak bench opens the wrapping table: the giver picks the paper and the
+   ribbon, and the tag shows the names from the answers. `POST /api/gifts/{id}/link` stores the choice on
+   the gift record as `wrap` and makes the private link, once, for a `ready` gift with a checked preview
+   (it takes the gift's one lock, so a wrap and a tweak can't cross): 32 random bytes from the platform's
+   cryptographic source, base64url (43 characters). Only its SHA-256 hash is stored, in `links`, so a
+   Blobs read can't produce a working link. The giver sees the link once and can copy it or open it as
+   the recipient will. A wrapped gift takes no more tweaks, and can't be wrapped again.
+9. **Reveal.** `/g/{token}` is the React app (`noindex`, `no-store` from `netlify.toml`); the page sends
+   the token from its address to `POST /api/reveal` in the request body, so no function URL or log line
+   ever holds it. The function hashes it, finds the gift, and answers what the box needs: the palette,
+   the wrap, the two names for the tag (from the answers) and the checked preview. The page draws the
+   unwrapping in the gift's palette: pull the ribbon (drag, tap or Enter), tap the paper three times, the
+   lid pops (one "Open" button and a fade if the device asks for reduced motion), then the tab goes to
+   the gift's checked preview, so Back returns to the reveal page. The page only ever goes to a deploy of
+   the template. An unknown, malformed or taken-down token answers the same `404`, so the page shows the
+   same plain "This gift isn't here any more." either way.
 10. **Takedown.** The reveal page has "Take this gift down", under the box, so the link opened again
-    reaches it before the unwrapping. It deletes the photos and answers, marks the
-    gift `taken_down`, archives the run and deletes the run's preview deploys (spike 7). Until the deploys
-    are gone, the template asks Unwrap whether the gift is live before showing anything.
+    reaches it before the unwrapping, with a confirm ("Keep it" or "Take it down"). `POST
+    /api/reveal/takedown` with the token hides the gift first (`taken_down`, no `preview`, so the
+    template, the photos and the reveal all answer `404` at once), then deletes the photos and the
+    answers, archives every run the gift had (a retry's earlier runs too) and deletes each session's
+    deploy on the template's site, and deletes the link last, so a takedown that stops part way can be
+    tapped again. What Netlify couldn't do is logged and kept on the gift record
+    (`takedown_incomplete`, by run and deploy ID) for Pim to finish by hand; the gift stays hidden either
+    way. Spike 7 confirms a deleted deploy stops serving. A second tap, once the link is deleted, answers
+    `404` like any unknown link, and the page says the gift was taken down.
 
 ## Components
 
@@ -141,7 +161,7 @@ gets the static `404.html`.
 | `/` | Home: the plaza, the tiangge, the workshop window, the route, the promise | |
 | `/make` | Tell Tala: the interview | |
 | `/workshop/{giftId}` | The workshop (making page), then the preview and tweaks | `noindex`, `no-store` |
-| `/g/{token}` | The reveal | `noindex`, `no-store`. Served by a function from Phase 3 (step 9 above) |
+| `/g/{token}` | The reveal | `noindex`, `no-store`. The page asks `POST /api/reveal` with the token in the body (step 9 above) |
 
 The interview's routes (Phase 2, task 2; the rules are in [data-dictionary.md](data-dictionary.md),
 Validation rules). The handlers live in `netlify/lib/drafts.mts`, written to run on in-memory stores in
@@ -154,8 +174,12 @@ the template's two routes.
 | `GET`, `PUT`, `DELETE /api/gifts/{id}/draft` | The giver's answers and photo sizes; change the answers; delete the draft (answers and photos deleted, the record marked `taken_down`) | The edit cookie |
 | `POST`, `GET`, `DELETE /api/photos/{id}/{n}` | Add or replace a photo (base64 JPEG); the giver's own copy (`no-store`); remove one | The edit cookie; `POST` and `DELETE` only while a draft |
 | `POST /api/gifts/{id}/start` | "Build it, Tala!" for a `draft` or `resting` gift, and "Try again" for a `failed` or `needs_help` one (one of the gift's retries, never the visitor's gift): step 3 above | The edit cookie, the answers passing again, the caps, the settings (else `503 not_ready`) |
+| `POST /api/gifts/{id}/tweak` | A change in plain words for a `ready` gift: step 7 above. `{ tweak }`, at most 200 characters, passing the word list | The edit cookie, a tweak slot, no run on the bench, the settings (else `503 not_ready`) |
+| `POST /api/gifts/{id}/link` | "Wrap it and get the link" for a `ready` gift: step 8 above. `{ paper, ribbon }`; answers `201 { link: "/g/{token}", wrap }`, once | The edit cookie, a checked preview, not yet wrapped, the gift's lock |
+| `POST /api/reveal` | The reveal page's lookup: step 9 above. `{ token }` in the body; answers `{ live: true, palette, wrap, to, from, preview }` or `404 { live: false, message }` | The token; the gift live |
+| `POST /api/reveal/takedown` | "Take this gift down": step 10 above. `{ token }` in the body; answers `{ takenDown: true }` | The token |
 | `GET /api/gifts/{id}/status` | The gift's state, the agent's current task, the run's and preview's state, when the session started, the preview once ready, the place in line, a plain message: step 4 above. It also runs the build check and sends the fix request (step 6) | The edit cookie |
-| `GET /api/gifts/{id}/live`, `GET /api/gifts/{id}/photos/{n}` | The template's two routes ([data-dictionary.md](data-dictionary.md), What the gift asks Unwrap) | Nothing; `404` unless the gift is live |
+| `GET /api/gifts/{id}/live`, `GET /api/gifts/{id}/photos/{n}` | The template's two routes ([data-dictionary.md](data-dictionary.md), What the gift asks Unwrap). `live` answers only a request from the gift's checked preview (its `Origin`), so a tweak's unchecked preview never opens the gift | Nothing; `404` unless the gift is live |
 
 Every writing route refuses a request whose `Origin` is another site, and each function has a per-IP
 `rateLimit`.
@@ -174,7 +198,9 @@ and the browser never does. The operations come from Netlify's OpenAPI spec (`sw
 `netlify/open-api`), checked on Dec 3; check each one again before writing the call. The module is
 `netlify/lib/agent-runners.mts`. Built so far (spec v2.65.0, checked again Dec 5): start a gift and read a
 run (Phase 2, task 3); stop a run, list a run's sessions and skip a question (Phase 2, task 4); read a
-run's diff and send a follow-up session, for the build check's fix request (Phase 3, task 2). `tests/app/support/fake-agent-runners.mts` is a fake of the API that the tests run
+run's diff and send a follow-up session, for the build check's fix request (Phase 3, task 2); archive a
+run and delete a session's deploy on the template's site (never the template deploy runs start from), for
+the takedown (Phase 3, task 3). `tests/app/support/fake-agent-runners.mts` is a fake of the API that the tests run
 it against, so no test needs a token, a run or a credit.
 
 | Use | Operation | Notes |
@@ -183,11 +209,11 @@ it against, so no test needs a token, a run or a credit.
 | Read a run | `GET /agent_runners/{agent_runner_id}` (`getAgentRunner`) | `state`, `current_task`, `preview_state`, `latest_session_deploy_id`, `latest_session_deploy_url`, `has_result_diff`, `created_at`, `active_session_created_at` |
 | Read a session | `GET /agent_runners/{id}/sessions/{session_id}` | `state`, `interactions` (pending questions), `usage.total_credits_cost`, `deploy_id`, `deploy_url`, `result` |
 | List a run's sessions | `GET /agent_runners/{id}/sessions` | To find the active session and add up credits |
-| Tweak or fix | `POST /agent_runners/{id}/sessions` (`createAgentRunnerSession`) | Body: `prompt` (and `agent`, `model`). Errors as for start, plus `409 active_session_exists` and `409 follow_up_unavailable` |
+| Tweak or fix | `POST /agent_runners/{id}/sessions` (`createAgentRunnerSession`) | Body: `prompt` (and `agent`, `model`; the spec takes no `effort` on a follow-up, so a tweak's measured cost may differ from the first run's). Errors as for start, plus `409 active_session_exists` and `409 follow_up_unavailable` |
 | Skip a question | `POST /agent_runners/{id}/sessions/{session_id}/answers` | `{ refId, skipped: true, instruction }`. Errors: `400`, `422 interaction_not_found`/`interaction_not_pending`, `429 concurrency_limit_reached` |
 | Build check | `GET /agent_runners/{id}/diff` (`getAgentRunnerDiff`) | A unified diff as `text/plain`; `404` when the run has no changes (read as an empty diff, which fails the check). Use `strip_binary=true`. A read, so retried like one; read up to 512 KB (`DIFF_MAX_BYTES`), and a longer diff fails the check |
 | Stop | `POST /agent_runners/{id}/stop` | A run that passes the time limit. `202`, no body |
-| Takedown | `POST /agent_runners/{id}/archive`, then `DELETE /deploys/{deploy_id}` (`deleteDeploy`) for each session deploy | Spike 7 checks that the preview URL then stops serving |
+| Takedown | `GET /agent_runners/{id}/sessions` and `POST /agent_runners/{id}/archive` (`archiveAgentRunner`, `202` with no body) for each of the gift's runs, then `DELETE /sites/{site_id}/deploys/{deploy_id}` (`deleteSiteDeploy`, "marks a deploy for deletion", `204`) for each session deploy, on the template's site only | Retried like reads; a `404` counts as gone already. The template's own deploy is never deleted. Spike 7 checks that the preview URL then stops serving |
 | Daily count check | `GET /agent_runners?site_id=…&account_id=…&from=…` (`listAgentRunners`) | Optional cross-check of the daily cap against what Netlify actually ran |
 
 Not used: `POST /agent_runners/upload_url` (marked internal in the spec), and the pull request and
@@ -263,9 +289,12 @@ diff or the preview can't be read, the check fails.
 
 1. **The diff touches only the two files.** Every file header in `GET /agent_runners/{id}/diff` is
    `gift/content.json` or `gift/game.js`, and at least one of them changed.
-2. **The preview answers.** The run's `latest_session_deploy_url`, taken from the API's response, kept
-   only when it is https on the template's own origin (as `lastRead.previewUrl`), and never from the
-   request, returns `200` for `/` and for `/gift/content.json` within 10 seconds, without a redirect. A
+2. **The preview answers.** The checked session's own preview, taken from the API's response and never
+   from the request: its `deploy_url`, else its deploy's permalink (`https://{deploy_id}--unwrap-gifts-pim.netlify.app/`),
+   else the run's `latest_session_deploy_url`, each kept only when it is https on the template's own origin.
+   Never the run's `agent-{id}--` alias, which follows the latest session, so a later tweak's unchecked
+   preview would take it over. The check reads that address and the gift record keeps it as `preview`. It
+   returns `200` for `/` and for `/gift/content.json` within 10 seconds, without a redirect. A
    preview whose `preview_state` is `error`, `failed` or `rejected`, or with no URL on the template's
    origin, fails this rule without a request.
 3. **`content.json` is valid.** It parses, matches the slot rules in
@@ -295,10 +324,11 @@ check in the run has failed, a later session's failure doesn't ask again. If the
 is `needs_help`: the giver sees "Tala needs a hand" with "Try again", which starts a new run on one of
 the gift's retries (the daily cap, never the giver's gift).
 
-Right after a fix request the run can still read `done`, with the checked session's preview, so a
-`fixing` gift goes back to `checking` only once a session after the checked one is listed and has ended.
-If none shows up within 2 minutes of the request (`FIX_GRACE_MS`), the gift stops waiting and the check
-makes it `needs_help`, never asking a second fix. The check also waits while the latest session is live.
+Right after a fix or a tweak request the run can still read `done`, with the checked session's preview, so
+the gift goes back to `checking` only once a session after the checked one is listed and has ended (the
+request's time is `followUpAt` on the gift record). If none shows up within 2 minutes
+(`FOLLOW_UP_GRACE_MS`), a fix goes to the check, which never asks a second fix, and a tweak leaves the gift
+as it was. The check also waits while the latest session is live.
 
 What the fix request's answer does: `409 active_session_exists` or `429 concurrency_limit_reached`
 gives the claim back and the next poll asks again; a network error or `5xx` is never retried, so the gift
@@ -362,9 +392,10 @@ functions that write or start work send no CORS headers at all.
   cross-origin loading, that a transformed photo drops location data, and how long a transformed copy
   stays cached after the original is deleted. If the CDN keeps it too long, photos are served straight
   from the function with `Cache-Control: no-store`, resized in the browser before upload.
-- **Takedown** (one tap on the reveal page, no login): deletes the photos and answers, marks the gift
-  `taken_down`, archives the run, and deletes its preview deploys. The reveal link, the preview URL and
-  the photo URLs then show "this gift was taken down". Spike 7 confirms the preview stops serving.
+- **Takedown** (one tap on the reveal page, no login, step 10 above): hides the gift first, then deletes
+  the photos and answers, archives every run of the gift, deletes each session's preview deploy, and
+  deletes the link. The reveal link, the preview URL and the photo URLs then show "this gift isn't here
+  any more". Spike 7 confirms the preview stops serving.
 - **Retention (Pim, Dec 4):** gifts are kept until taken down, or until Jan 31, 2027, when
   every gift's photos, answers and previews are deleted, or sooner if the template project's automatic
   deploy deletion removes the preview first (below). The privacy notice states the real rule. Sample

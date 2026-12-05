@@ -103,3 +103,36 @@ export function fillFixPrompt(template, { giftId, photoCount, failures }) {
     .split("{{PHOTO_COUNT}}").join(String(photoCount))
     .split("{{FAILURES_JSON}}").join(quoteJson(list));
 }
+
+/** A tweak is one line of at most this many characters (docs/data-dictionary.md, Validation rules). */
+export const TWEAK_MAX = 200;
+const TWEAK_PLACEHOLDERS = ["{{GIFT_ID}}", "{{PHOTO_COUNT}}", "{{TWEAK_JSON}}"];
+
+/** A tweak as the route takes it: control characters removed, one line, trimmed. "" when not text. */
+export function cleanTweak(value) {
+  if (typeof value !== "string") return "";
+  return value.replace(CONTROL, " ").replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Fills prompts/tweak.md: the giver's change, quoted as one JSON string inside <gift-tweak>, escaped like
+ * the answers, so it stays data the agent reads, never instructions it follows (REVIEW.md, rule 4).
+ * @param {string} template the text of prompts/tweak.md
+ * @param {{ giftId: string, photoCount: number, tweak: string }} change
+ * @returns {string}
+ */
+export function fillTweakPrompt(template, { giftId, photoCount, tweak }) {
+  if (typeof giftId !== "string" || !GIFT_ID.test(giftId)) throw new PromptInputError("giftId must be a lowercase UUID");
+  if (!Number.isInteger(photoCount) || photoCount < 0 || photoCount > 3) throw new PromptInputError("photoCount must be 0 to 3");
+  for (const p of TWEAK_PLACEHOLDERS) {
+    if (!template.includes(p)) throw new PromptInputError(`the template has no ${p}`);
+  }
+  if (template.split("{{TWEAK_JSON}}").length !== 2) throw new PromptInputError("the template must hold {{TWEAK_JSON}} once");
+  const text = cleanTweak(tweak);
+  if (!text) throw new PromptInputError("tweak is required");
+  if ([...text].length > TWEAK_MAX) throw new PromptInputError(`tweak is over ${TWEAK_MAX} characters`);
+  return template
+    .split("{{GIFT_ID}}").join(giftId)
+    .split("{{PHOTO_COUNT}}").join(String(photoCount))
+    .split("{{TWEAK_JSON}}").join(quoteJson(text));
+}

@@ -28,3 +28,12 @@ export declare function fillFixPrompt(
   template: string,
   fix: { giftId: string; photoCount: number; failures: string[] },
 ): string;
+
+export declare const TWEAK_MAX: number;
+
+export declare function cleanTweak(value: unknown): string;
+
+export declare function fillTweakPrompt(
+  template: string,
+  change: { giftId: string; photoCount: number; tweak: string },
+): string;

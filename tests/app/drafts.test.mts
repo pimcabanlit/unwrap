@@ -219,7 +219,7 @@ test("a stored photo has no EXIF, XMP or comments, but keeps its colour profile 
   assert.equal(stripJpeg(original.slice(0, 40)), null, "cut off before the image data");
 });
 
-test("the template's routes: 404 until the gift is ready, then live with its photo count; never after takedown or retention", async () => {
+test("the template's routes: 404 until a preview passed the check, then live from that preview only; never after takedown or retention", async () => {
   const deps = memoryDeps();
   const { giftId, cookie } = await makeDraft(deps);
   await putPhoto(req("POST", "/", cookie, b64(fakeJpeg(800, 600))), deps, giftId, "1");
@@ -233,9 +233,16 @@ test("the template's routes: 404 until the gift is ready, then live with its pho
 
   const gift = (await readGift(deps.gifts, giftId))!;
   await writeGift(deps.gifts, { ...gift, state: "ready" });
+  assert.equal((await ask()).status, 404, "ready with no checked preview");
+  await writeGift(deps.gifts, { ...gift, state: "ready", preview: `${template}/` });
   const live = await ask();
   assert.equal(live.status, 200);
   assert.deepEqual(await live.json(), { live: true, photos: 1 });
+  const from = (origin: string | null) => giftLive(new Request(`${SITE}/api/gifts/${giftId}/live`, { headers: origin ? { origin } : {} }), deps, giftId);
+  assert.equal((await from("https://6932f0c1d2e3--unwrap-gifts-pim.netlify.app")).status, 404, "a tweak's unchecked preview never opens the gift");
+  assert.equal((await from(null)).status, 404, "only the template's page asks");
+  await writeGift(deps.gifts, { ...gift, state: "building", preview: `${template}/` });
+  assert.equal((await ask()).status, 200, "the checked preview keeps working while a tweak runs");
   assert.equal((await ask({ ...deps, now: RETENTION_END })).status, 404);
 
   const photo = await giftPhoto(new Request(`${SITE}/api/gifts/${giftId}/photos/1?w=5000`), deps, giftId, "1", false);
@@ -248,7 +255,7 @@ test("the template's routes: 404 until the gift is ready, then live with its pho
   assert.equal(original.headers.get("content-type"), "image/jpeg");
   assert.equal((await giftPhoto(new Request(`${SITE}/`), deps, giftId, "2", true)).status, 404);
 
-  await writeGift(deps.gifts, { ...gift, state: "taken_down", takenDownAt: deps.now.toISOString() });
+  await writeGift(deps.gifts, { ...gift, state: "taken_down", preview: `${template}/`, takenDownAt: deps.now.toISOString() });
   assert.equal((await ask()).status, 404);
   assert.equal((await giftPhoto(new Request(`${SITE}/`), deps, giftId, "1", true)).status, 404);
   assert.equal((await giftPhoto(new Request(`${SITE}/`), deps, giftId, "1", false)).status, 404);

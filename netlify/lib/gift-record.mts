@@ -31,10 +31,16 @@ export type GiftRecord = {
   editKeyHash: string;
   visitorKeys: [string, string];
   runId: string | null;
+  /** The runs a retry left behind, oldest first, so a takedown archives them and deletes their deploys too. */
+  earlierRuns: string[];
   sessions: GiftSession[];
   lastRead: { at: string; runState: string; previewState: string | null; currentTask: string | null } | null;
   buildCheck: { at: string; sessionId: string; passed: boolean; failures: string[] } | null;
   palette: (typeof PALETTES)[number] | null;
+  /** The preview that last passed the build check, `https://{origin}/` on the template's own origin. */
+  preview: string | null;
+  /** When the latest tweak or fix request was sent, so the status route waits for its session. */
+  followUpAt: string | null;
   questionsSkipped: number;
   creditsUsed: number;
   linkCreatedAt: string | null;
@@ -47,6 +53,8 @@ export type GiftRecord = {
 export const GIFT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const SHA256_HEX = /^[0-9a-f]{64}$/;
 const VISITOR_KEY = /^(ip-[0-9a-f]{32}|c-[A-Za-z0-9_-]{16,64})$/;
+/** A gift's preview as the record keeps it: the origin of a deploy of the template, and `/`. */
+export const PREVIEW_URL = /^https:\/\/([a-z0-9-]+--)?unwrap-gifts-pim\.netlify\.app\/$/;
 
 export function isGiftId(value: unknown): value is string {
   return typeof value === "string" && GIFT_ID.test(value);
@@ -63,10 +71,13 @@ export function newGiftRecord(input: { id: string; editKeyHash: string; visitorK
     editKeyHash: input.editKeyHash,
     visitorKeys: input.visitorKeys,
     runId: null,
+    earlierRuns: [],
     sessions: [],
     lastRead: null,
     buildCheck: null,
     palette: null,
+    preview: null,
+    followUpAt: null,
     questionsSkipped: 0,
     creditsUsed: 0,
     linkCreatedAt: null,
@@ -95,10 +106,14 @@ export function giftRecordProblem(value: unknown): string | null {
   if (typeof r.editKeyHash !== "string" || !SHA256_HEX.test(r.editKeyHash)) return "bad editKeyHash";
   if (!Array.isArray(r.visitorKeys) || r.visitorKeys.length !== 2 || !r.visitorKeys.every((k) => typeof k === "string" && VISITOR_KEY.test(k))) return "bad visitorKeys";
   if (!isNullable(r.runId, (v) => typeof v === "string" && v.length > 0 && v.length <= 100)) return "bad runId";
+  const earlier = r.earlierRuns ?? [];
+  if (!Array.isArray(earlier) || earlier.length > 10 || !earlier.every((v) => typeof v === "string" && v.length > 0 && v.length <= 100)) return "bad earlierRuns";
   if (!Array.isArray(r.sessions) || !r.sessions.every((s) => isObject(s) && typeof s.id === "string" && oneOf(SESSION_KINDS)(s.kind))) return "bad sessions";
   if (!isNullable(r.lastRead, isObject)) return "bad lastRead";
   if (!isNullable(r.buildCheck, isObject)) return "bad buildCheck";
   if (!isNullable(r.palette, oneOf(PALETTES))) return "bad palette";
+  if (!isNullable(r.preview ?? null, (v) => typeof v === "string" && PREVIEW_URL.test(v))) return "bad preview";
+  if (!isNullable(r.followUpAt ?? null, isTime)) return "bad followUpAt";
   if (!Number.isInteger(r.questionsSkipped) || (r.questionsSkipped as number) < 0) return "bad questionsSkipped";
   if (typeof r.creditsUsed !== "number" || !Number.isFinite(r.creditsUsed) || r.creditsUsed < 0) return "bad creditsUsed";
   if (!isNullable(r.linkCreatedAt, isTime)) return "bad linkCreatedAt";
@@ -120,7 +135,9 @@ export async function readGift(store: JsonStore, id: string): Promise<GiftRecord
   if (value === null || value === undefined) return null;
   const problem = giftRecordProblem(value);
   if (problem) throw new Error(`Gift record ${id} is malformed: ${problem}`);
-  return value as GiftRecord;
+  // Records written before `preview`, `followUpAt` and `earlierRuns` existed (Dec 5) read as having none.
+  const record = value as Omit<GiftRecord, "preview" | "followUpAt" | "earlierRuns"> & { preview?: string | null; followUpAt?: string | null; earlierRuns?: string[] };
+  return { ...record, preview: record.preview ?? null, followUpAt: record.followUpAt ?? null, earlierRuns: record.earlierRuns ?? [] };
 }
 
 /** Write a gift record. `create` refuses to overwrite an existing gift. Returns false when refused. */

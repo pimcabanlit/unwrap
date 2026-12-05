@@ -160,7 +160,7 @@ export function readSession(body: unknown): Session | null {
 }
 
 type Call = {
-  op: string; method: "GET" | "POST"; path: string; body?: unknown; giftId: string; retry: boolean;
+  op: string; method: "GET" | "POST" | "DELETE"; path: string; body?: unknown; giftId: string; retry: boolean;
   /** Read the answer as text of at most this many bytes, instead of JSON. */
   text?: number;
   /** A 404 is an answer (an empty one), not an error. */
@@ -228,6 +228,29 @@ export class AgentRunners {
   async stopRun(giftId: string, runId: string): Promise<Result<null>> {
     if (!RUN_ID.test(runId)) return { ok: false, failure: { kind: "config", status: 0, code: "bad_run_id" } };
     const result = await this.#call({ op: "stopAgentRunner", method: "POST", path: `/agent_runners/${runId}/stop`, giftId, retry: true });
+    return result.ok ? { ok: true, value: null } : result;
+  }
+
+  /**
+   * archiveAgentRunner, for a takedown: the run is archived (`archived` from then on). Retried at most
+   * twice; a 404 means it is gone already.
+   */
+  async archiveRun(giftId: string, runId: string): Promise<Result<null>> {
+    if (!RUN_ID.test(runId)) return { ok: false, failure: { kind: "config", status: 0, code: "bad_run_id" } };
+    const result = await this.#call({ op: "archiveAgentRunner", method: "POST", path: `/agent_runners/${runId}/archive`, giftId, retry: true, notFoundEmpty: true });
+    return result.ok ? { ok: true, value: null } : result;
+  }
+
+  /**
+   * deleteSiteDeploy, for a takedown: one of the gift's session deploys, on the template's site only, so
+   * no deploy of another project can be named, and never the template deploy runs start from. Retried at most twice; a 404 means it is gone already.
+   */
+  async deleteDeploy(giftId: string, deployId: string): Promise<Result<null>> {
+    if (!RUN_ID.test(deployId)) return { ok: false, failure: { kind: "config", status: 0, code: "bad_deploy_id" } };
+    // Never the template's own deploy, which every run starts from.
+    if (deployId === this.#settings.deployId) return { ok: false, failure: { kind: "config", status: 0, code: "template_deploy" } };
+    const site = encodeURIComponent(this.#settings.siteId);
+    const result = await this.#call({ op: "deleteSiteDeploy", method: "DELETE", path: `/sites/${site}/deploys/${deployId}`, giftId, retry: true, notFoundEmpty: true });
     return result.ok ? { ok: true, value: null } : result;
   }
 
