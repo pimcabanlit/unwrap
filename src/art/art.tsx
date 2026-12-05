@@ -3,7 +3,7 @@
 // icons. Ported from the mockup (docs/mockup/index.html). With reduced motion, nothing animates.
 
 import { buildSkyline } from "../lib/skyline.ts";
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import type { StationId } from "../lib/stations.ts";
 
 export function LogoMark() {
@@ -202,9 +202,15 @@ export type Paper = "banig" | "parol" | "capiz";
 export type Ribbon = "leaf" | "gold" | "red";
 
 /** The gift box, shared by the stalls, the wrapping table and the reveal. Names are text only. */
-export function GiftBox({ paper, ribbon, tag, mini }: { paper: Paper; ribbon: Ribbon; tag?: { to: string; from: string }; mini?: boolean }) {
+export function GiftBox({ paper, ribbon, tag, mini, className, children }: {
+  paper: Paper; ribbon: Ribbon; tag?: { to: string; from: string }; mini?: boolean;
+  /** The reveal's stages (`untied`, `t1` to `t3`). */
+  className?: string;
+  /** Drawn on top: the reveal's pull handle and paper shards. */
+  children?: ReactNode;
+}) {
   return (
-    <div className={`gbox rib-${ribbon}${mini ? " mini" : ""}`}>
+    <div className={`gbox rib-${ribbon}${mini ? " mini" : ""}${className ? ` ${className}` : ""}`}>
       <div className="inside" />
       <div className={`base paper-${paper}`} />
       <div className={`lid paper-${paper}`} />
@@ -222,6 +228,7 @@ export function GiftBox({ paper, ribbon, tag, mini }: { paper: Paper; ribbon: Ri
           <span style={{ fontSize: 18, marginTop: 4 }}>{tag.from}</span>
         </div>
       )}
+      {children}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import type { Context } from "@netlify/functions";
 import { FIX_PROMPT, GIFT_PROMPT, TWEAK_PROMPT } from "../../prompts/prompts.generated.mts";
 import { runnerFromSettings } from "./agent-runners.mts";
 import type { Deps } from "./drafts.mts";
+import type { LinkDeps } from "./links.mts";
 import type { StartDeps } from "./start.mts";
 import type { StatusDeps } from "./status.mts";
 import type { TweakDeps } from "./tweak.mts";
@@ -66,4 +67,18 @@ export function statusDepsFor(context: Context): StatusDeps {
 /** The tweak function's: the start's stores and module, the tweak prompt and the cap. */
 export function tweakDepsFor(context: Context): TweakDeps {
   return { ...startDepsFor(context), tweakPrompt: TWEAK_PROMPT, tweaksPerGift: intSetting("CAP_TWEAKS_PER_GIFT", 2) };
+}
+
+/** The link, reveal and takedown functions': the gift's stores, the links store and the module for a takedown. */
+export function linkDepsFor(context: Context): LinkDeps {
+  const deploy = context.deploy?.context;
+  return {
+    gifts: openStore("gifts", deploy),
+    answers: openStore("answers", deploy),
+    photos: photoStore(openStore("photos", deploy)),
+    links: openStore("links", deploy),
+    caps: openStore("caps", deploy),
+    now: new Date(),
+    runner: runnerFromSettings((name) => Netlify.env.get(name)),
+  };
 }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { STATIONS, StationIcon, TalaAtBench, TalaFace } from "../art/art.tsx";
 import { CatchParols } from "../components/CatchParols.tsx";
 import { TweakBench } from "../components/TweakBench.tsx";
+import { WrapTable } from "../components/WrapTable.tsx";
 import { useNow, useReducedMotion } from "../components/hooks.ts";
 import { ApiError, giftStatus, startGift, type GiftStatus } from "../lib/api.ts";
 import { play } from "../lib/sound.ts";
@@ -108,6 +109,7 @@ function GiftWorkshop({ giftId }: { giftId: string }) {
   const [belt, setBelt] = useState<Belt>(() => ({ lit: readLit(giftId), current: null }));
   const [retrying, setRetrying] = useState(false);
   const [retryError, setRetryError] = useState<string | null>(null);
+  const [wrapping, setWrapping] = useState(false);
   const was = useRef<string | null>(null);
 
   useEffect(() => {
@@ -123,7 +125,7 @@ function GiftWorkshop({ giftId }: { giftId: string }) {
     setRetryError(null);
     try {
       const started = await startGift(giftId);
-      setStatus({ state: started.state, line: null, runState: null, previewState: null, startedAt: null, preview: null, place: started.place ?? null, message: null, tweaksLeft: 0 });
+      setStatus({ state: started.state, line: null, runState: null, previewState: null, startedAt: null, preview: null, place: started.place ?? null, message: null, tweaksLeft: 0, wrapped: false });
       setBelt({ lit: [], current: null });
       setRound((n) => n + 1);
     } catch (err) {
@@ -219,9 +221,32 @@ function GiftWorkshop({ giftId }: { giftId: string }) {
         </Scene>
       );
     case "ready":
+      if (status.wrapped) {
+        return (
+          <Scene>
+            <div className="altstate">
+              <div className="alt-face"><TalaFace /></div>
+              <h1 className="h-m">Your gift is wrapped</h1>
+              <p className="lead">
+                Its link was shown once, when you wrapped it: Unwrap keeps only a scrambled version, so it can't show it
+                again. Whoever has the link can open the gift, and take it down with one tap.
+              </p>
+              {status.preview && <a className="big-btn teal" href={status.preview} target="_blank" rel="noopener noreferrer">Play the whole gift</a>}
+            </div>
+          </Scene>
+        );
+      }
+      if (wrapping) {
+        return (
+          <Scene>
+            <WrapTable giftId={giftId} onBack={() => setWrapping(false)} onLost={() => { setWrapping(false); setRound((n) => n + 1); }} />
+          </Scene>
+        );
+      }
       return (
         <Scene>
           <TweakBench
+            onWrap={() => setWrapping(true)}
             giftId={giftId}
             status={status}
             onTweaked={(left) => {

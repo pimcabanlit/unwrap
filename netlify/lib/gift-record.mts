@@ -31,6 +31,8 @@ export type GiftRecord = {
   editKeyHash: string;
   visitorKeys: [string, string];
   runId: string | null;
+  /** The runs a retry left behind, oldest first, so a takedown archives them and deletes their deploys too. */
+  earlierRuns: string[];
   sessions: GiftSession[];
   lastRead: { at: string; runState: string; previewState: string | null; currentTask: string | null } | null;
   buildCheck: { at: string; sessionId: string; passed: boolean; failures: string[] } | null;
@@ -69,6 +71,7 @@ export function newGiftRecord(input: { id: string; editKeyHash: string; visitorK
     editKeyHash: input.editKeyHash,
     visitorKeys: input.visitorKeys,
     runId: null,
+    earlierRuns: [],
     sessions: [],
     lastRead: null,
     buildCheck: null,
@@ -103,6 +106,8 @@ export function giftRecordProblem(value: unknown): string | null {
   if (typeof r.editKeyHash !== "string" || !SHA256_HEX.test(r.editKeyHash)) return "bad editKeyHash";
   if (!Array.isArray(r.visitorKeys) || r.visitorKeys.length !== 2 || !r.visitorKeys.every((k) => typeof k === "string" && VISITOR_KEY.test(k))) return "bad visitorKeys";
   if (!isNullable(r.runId, (v) => typeof v === "string" && v.length > 0 && v.length <= 100)) return "bad runId";
+  const earlier = r.earlierRuns ?? [];
+  if (!Array.isArray(earlier) || earlier.length > 10 || !earlier.every((v) => typeof v === "string" && v.length > 0 && v.length <= 100)) return "bad earlierRuns";
   if (!Array.isArray(r.sessions) || !r.sessions.every((s) => isObject(s) && typeof s.id === "string" && oneOf(SESSION_KINDS)(s.kind))) return "bad sessions";
   if (!isNullable(r.lastRead, isObject)) return "bad lastRead";
   if (!isNullable(r.buildCheck, isObject)) return "bad buildCheck";
@@ -130,9 +135,9 @@ export async function readGift(store: JsonStore, id: string): Promise<GiftRecord
   if (value === null || value === undefined) return null;
   const problem = giftRecordProblem(value);
   if (problem) throw new Error(`Gift record ${id} is malformed: ${problem}`);
-  // Records written before `preview` and `followUpAt` existed (Dec 5) read as having none.
-  const record = value as Omit<GiftRecord, "preview" | "followUpAt"> & { preview?: string | null; followUpAt?: string | null };
-  return { ...record, preview: record.preview ?? null, followUpAt: record.followUpAt ?? null };
+  // Records written before `preview`, `followUpAt` and `earlierRuns` existed (Dec 5) read as having none.
+  const record = value as Omit<GiftRecord, "preview" | "followUpAt" | "earlierRuns"> & { preview?: string | null; followUpAt?: string | null; earlierRuns?: string[] };
+  return { ...record, preview: record.preview ?? null, followUpAt: record.followUpAt ?? null, earlierRuns: record.earlierRuns ?? [] };
 }
 
 /** Write a gift record. `create` refuses to overwrite an existing gift. Returns false when refused. */

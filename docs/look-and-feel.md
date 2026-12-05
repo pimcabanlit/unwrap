@@ -4,7 +4,8 @@ How Unwrap looks, sounds and moves, and the rules that keep every screen in that
 `unwrap-pim` and the gift template's fixed layout follow this page. **A screen that departs from it
 changes this page in the same PR, or doesn't merge.**
 
-**Status (Dec 5):** v1, set by Pim on Dec 3 from the second round of mockups. Built so far (Phase 2, task 1): the tokens, the four self-hosted fonts, the top bar, the behind-the-scenes drawer and home, with the workshop and reveal as placeholders in the same frame. Phase 2, task 2 added the interview: the notice card, Tala's chat, the chips, the memory box filling with its nine tokens, the photo step and a review card (capiz, every answer with "Change").
+**Status (Dec 5):** v1, set by Pim on Dec 3 from the second round of mockups. Built so far (Phase 2, task 1): the tokens, the four self-hosted fonts, the top bar, the behind-the-scenes drawer and home, with the workshop and reveal as placeholders in the same frame (the workshop, the tweak bench, the
+wrapping table and the reveal are built since, Phase 2, task 4 and Phase 3). Phase 2, task 2 added the interview: the notice card, Tala's chat, the chips, the memory box filling with its nine tokens, the photo step and a review card (capiz, every answer with "Change").
 
 **The reference** is the clickable mockup in [mockup/index.html](mockup/index.html): open it in a
 browser and press the ⓘ button on any screen for what runs behind it. Where this page and the mockup
@@ -173,16 +174,24 @@ tweaks; spending one starts a follow-up session and Tala goes back to work. Idea
 "use her nickname"). "Play the whole gift" and "Wrap it up". Built Dec 5 (`src/components/TweakBench.tsx`)
 as the workshop's ready screen: until the gift's picture exists the easel shows the "Checked!" stamp, a
 spent coin dims instead of flying off, and a change that didn't make it shows its message on a capiz
-note in place of the box. "Wrap it up" arrives with the wrap (Phase 3, task 3).
+note in place of the box. "Wrap it up" opens the wrapping table (Phase 3, task 3).
 
 **Send.** Pick the paper (banig, parol, capiz) and the ribbon (leaf green, gold, red), stored as the
 gift's `wrap`; the tag shows the recipient's and giver's names from the answers. "Wrap it and get the
-link" shows the link once, with Copy and "Open it as they will".
+link" shows the link once, with Copy and "Open it as they will". Built Dec 5
+(`src/components/WrapTable.tsx`): the tag reads "Para kay {recipient}" and "from {giver}" and isn't
+edited (the mockup's tag fields became the answers' names), a line under the buttons says a wrapped gift
+takes no more changes, the link card takes the focus so it is in view and read out, and a wrapped gift's
+workshop page says its link was shown once.
 
 **Reveal.** The gift's palette, the box in the chosen paper and ribbon, the tag ("Para kay Lola Ising,
 from Mara"), and the hint "Pull the ribbon". Drag the ribbon (or tap, or Enter) to untie it, tap the
 paper to tear it, and the lid pops, then the tab opens the gift. "Take this gift down" sits under the box. No sign-in,
-`noindex`.
+`noindex`. Built Dec 5 (`src/pages/Reveal.tsx`): three taps tear the paper, the scene and the hint take
+the gift's palette, confetti flies when the lid pops, and with reduced motion the box shows with one
+"Open" button and the page fades. "Take this gift down" opens a confirm ("Take this gift down?", "Keep
+it", "Take it down") in place; after it, and for an unknown link, the page is the plain grey "This gift
+was taken down." or "This gift isn't here any more."
 
 **The gift.** The template's fixed layout: the title and subtitle, the photo in a ring with its caption,
 the game with its how-to-play line, then the giver's letter, folded until the game is won. A "Just open

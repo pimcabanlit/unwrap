@@ -1,6 +1,6 @@
 // POST /api/gifts/{id}/tweak (docs/architecture.md, How one gift flows, step 7): the giver's change in
 // plain words ("make it snow"), sent to the gift's run as a follow-up session. Only for a `ready` gift,
-// by the browser that made it, at most CAP_TWEAKS_PER_GIFT times. The change is at most 200 characters,
+// by the browser that made it, before it is wrapped, at most CAP_TWEAKS_PER_GIFT times. The change is at most 200 characters,
 // one line, passes the word list, and goes to the agent quoted as data (prompts/tweak.md), never stored
 // and never logged. Every outcome is a gift state with a plain message:
 //
@@ -44,6 +44,7 @@ export const TWEAK_MESSAGES = {
   noMore: "This gift can't take more changes, but it's ready to wrap and send.",
   failed: "The elf tripped on the way to the bench. Try your change again in a bit.",
   starting: "Tala is already working on a change.",
+  wrapped: "This gift is wrapped, so it can't take more changes.",
 } as const;
 
 /** The most of a request body read: the change and its JSON, with room to spare. */
@@ -68,6 +69,7 @@ export async function tweakGift(req: Request, deps: TweakDeps, giftId: string): 
     if (isUnkind(tweak)) return problem(422, "unkind", KIND_MESSAGE, { field: "tweak" });
 
     if (gift.state !== "ready" || !gift.runId) return problem(409, "not_ready", TWEAK_MESSAGES.notNow, { state: gift.state });
+    if (gift.linkCreatedAt !== null) return problem(409, "wrapped", TWEAK_MESSAGES.wrapped);
     if (gift.error !== null) return problem(409, "closed", TWEAK_MESSAGES.closed);
     if (tweaksLeft(gift, deps.tweaksPerGift) === 0) return problem(429, "tweak_cap", TWEAK_MESSAGES.cap);
     if (!deps.runner) {

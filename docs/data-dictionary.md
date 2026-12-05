@@ -18,7 +18,9 @@ preview, and the states a run's end moves a gift to. **v0.6 (Dec 5), Phase 3, ta
 record (`buildCheck`), the fix claim written by the status route, the `fixing` and `needs_help` paths, and
 the check's read caps (the diff 512 KB, `content.json` 64 KB, `game.js` twice its cap). **v0.7 (Dec 5), Phase 3,
 task 1:** the tweak route and its claim key, `preview` (the last checked preview, which the live route
-answers) and `followUpAt` on the gift record, and what a tweak that fails leaves. Version it here when it changes: the template's `content.json` carries
+answers) and `followUpAt` on the gift record, and what a tweak that fails leaves. **v0.8 (Dec 5), Phase 3,
+task 3:** the wrap and its link (the token's hash in `links`, shown once), the reveal and takedown routes,
+`earlierRuns`, a wrapped gift taking no more tweaks, and what a takedown deletes and records. Version it here when it changes: the template's `content.json` carries
 `"version"`, and the build check rejects a version it doesn't know.
 
 There is no database. Netlify Blobs holds objects; Netlify's guidance is not to build counters or
@@ -52,7 +54,7 @@ Caps and the queue).
 | `gifts` | `{giftId}` | The gift record (JSON, below) | Every gift function | Never; it holds no answers, photos or link token |
 | `answers` | `{giftId}` | The interview answers (JSON, below) | `POST /api/gifts`, then `PUT /api/gifts/{id}/draft` while a draft | When the giver deletes the draft, on takedown, or at the retention date |
 | `photos` | `{giftId}/{n}` (`n` is 1 to 3, with no gaps) | The JPEG bytes, metadata removed; metadata `{ contentType, width, height, uploadedAt }` | `POST /api/photos/{giftId}/{n}` while a draft | `DELETE` of that photo (the later ones move up), the giver deleting the draft, takedown, or the retention date |
-| `links` | `{sha256(token)}` as hex | `{ giftId, createdAt }` | `POST /api/gifts/{id}/link` | On takedown |
+| `links` | `{sha256(token)}` as hex: the token is 32 random bytes as base64url (43 characters), shown once and never stored or logged | `{ giftId, createdAt }` | `POST /api/gifts/{id}/link`, created only if new | Last on takedown, after everything else, so a takedown that stops part way can be tapped again with the same link |
 | `caps` | `visitor/{ipKey}/{date}/draft-{n}` | `{ giftId, at }` | `POST /api/gifts`; `n` is 1 to `CAP_DRAFTS_PER_VISITOR_PER_DAY` | Never (a day's keys simply stop mattering) |
 | `caps` | `visitor/{visitorKey}/{date}/gift-{n}` | `{ giftId, at }` | A first start, under both visitor keys | When that start is refused for the caps, the line or credits before a run exists (not when Netlify didn't answer: the run may exist; not on a configuration error: the gift keeps it for a retry). A queued gift keeps it, and it goes back if the gift is dropped from the line |
 | `caps` | `gift/{giftId}/retry-{n}` | `{ giftId, at }` | "Try again" on a `failed` or `needs_help` gift; `n` is 1 to `CAP_RETRIES_PER_GIFT`. A retry never uses the visitor's gift | Like the visitor's gift claim |
@@ -82,6 +84,7 @@ Store `gifts`, key `{giftId}`, JSON.
 | `editKeyHash` | string | SHA-256 of the edit cookie's value. The giver's browser proves it made the gift; nothing else edits it |
 | `visitorKeys` | array of 2 strings | The `ip-` and `c-` keys above, for the caps |
 | `runId` | string or null | From `createSiteAgentRunner`'s response |
+| `earlierRuns` | array of strings | The runs a retry left behind, oldest first (at most 10). A retry moves `runId` here, so a takedown archives every run of the gift and deletes each of their session deploys. A record from before Dec 5 reads as `[]` |
 | `sessions` | array | `{ id, kind, startedAt, state, creditsUsed, deployId, deployUrl }`, `kind` is `build`, `tweak` or `fix`. `deployId` and `deployUrl` come only from the API's responses |
 | `lastRead` | object or null | `{ at, runState, previewState, currentTask, startedAt, previewUrl }`: the last run read, reused for 3 seconds. `currentTask` cut to 140 characters, control characters removed. `startedAt` is when the active session started (the time limit counts from it). `previewUrl` is the latest session's deploy URL, kept only when it is https on the template's own origin (`https://unwrap-gifts-pim.netlify.app` or a `*--` preview of it) |
 | `buildCheck` | object or null | `{ at, sessionId, passed, failures: [ruleId] }`: the last check, of the run's latest session. `ruleId` is `diff`, `preview`, `content` or `game`, in that order. Only the rule names: the notes sent in the fix request are never stored. A new run (a retry) clears it |
@@ -90,10 +93,10 @@ Store `gifts`, key `{giftId}`, JSON.
 | `followUpAt` | time or null | When the latest tweak or fix request was sent. Right after one, the run can still read `done` with the checked session's preview, so the status route waits for a session after the checked one to be listed and end. If none shows up within 2 minutes of this time, a fix goes to the check (never a second fix) and a tweak leaves the gift as it was |
 | `questionsSkipped` | integer | Questions skipped in the latest session, at most 2; a third question stops the run and the gift goes to `failed` (`questions`). A new session starts again from 0 |
 | `creditsUsed` | number | Sum of `usage.total_credits_cost` over the sessions |
-| `linkCreatedAt` | time or null | The link's hash is in `links`, never here |
+| `linkCreatedAt` | time or null | Set once, when the gift is wrapped. The link's hash is in `links`, never here. A wrapped gift takes no more tweaks (`409 wrapped`) and can't be wrapped again (`409 wrapped`): its link was shown once |
 | `wrap` | object or null | `{ paper, ribbon }`, set by `POST /api/gifts/{id}/link`. `paper` is one of `banig`, `parol`, `capiz`; `ribbon` one of `leaf`, `gold`, `red` ([look-and-feel.md](look-and-feel.md)). The reveal draws the box from it. No names: the tag reads them from `answers`, so they go with the answers on takedown |
-| `takenDownAt` | time or null | |
-| `error` | object or null | `{ at, code, message }`: an `error_code` from the API or Unwrap's own code, and the plain message the giver saw. No answers, names or tokens |
+| `takenDownAt` | time or null | When the link holder took the gift down. From then on `state` is `taken_down`, `preview` is null, and the photos, answers and link are deleted |
+| `error` | object or null | `{ at, code, message }`: an `error_code` from the API or Unwrap's own code, and the plain message the giver saw. No answers, names or tokens. On a taken-down gift, `takedown_incomplete` lists what is left at Netlify by operation and ID (run and deploy IDs only), for Pim to finish by hand |
 
 ### Gift states
 
@@ -105,10 +108,10 @@ Store `gifts`, key `{giftId}`, JSON.
 | `building` | A build or tweak session is running | `checking` (the run is `done`, and for a tweak its own session has ended), `failed` (the run ended `error`, `interrupted`, `cancelled` or `archived`, a third question, the time limit, or a configuration error reading it), or `ready` instead of `failed` for a tweak (the gift stays as it was) |
 | `checking` | The run is `done`: waiting for its preview, then the build check | `ready` (passed), `fixing` (failed: the one fix request was sent, or Netlify didn't answer it), `needs_help` (failed after the fix, the fix request refused, or the elves resting) |
 | `fixing` | The one fix request's session is running | `checking` (the run is `done` and the fix's own session has ended, or none showed up within 2 minutes), `failed` (as `building`) |
-| `ready` | Passed the build check; can be tweaked and sent. With `error` set, its last tweak didn't make it: the gift stays on its checked preview and takes no more tweaks | `building` (a tweak), `taken_down` |
+| `ready` | Passed the build check; can be tweaked and sent. With `error` set, its last tweak didn't make it: the gift stays on its checked preview and takes no more tweaks. Once wrapped (`linkCreatedAt` set) it takes no more tweaks either, and stays `ready` until taken down | `building` (a tweak, before it is wrapped), `taken_down` |
 | `needs_help` | Failed the check after its fix, or the fix couldn't be sent. `error` holds the message: `check_failed`, a credit refusal or a configuration error | `building` (a retry), `taken_down` |
 | `failed` | The run ended in `error`, `interrupted` or `cancelled`, or a configuration error | `building` (a retry), `taken_down` |
-| `taken_down` | The recipient or giver took it down | None |
+| `taken_down` | Whoever holds the link took it down (`POST /api/reveal/takedown`), or the giver deleted the draft | None |
 
 A tweak moves `ready` back to `building` with a session of kind `tweak`; the check runs again after it.
 While it runs the gift stays live on `preview`, the preview that last passed. A tweak that passes replaces
@@ -259,7 +262,7 @@ no referrer.
 
 | Route | Answer | The template then |
 | --- | --- | --- |
-| `GET /api/gifts/{giftId}/live` | `200 { "live": true, "photos": n }` (n is 0 to 3) while the gift is `ready`, not taken down and before the retention date; `404` otherwise. CORS for `https://unwrap-gifts-pim.netlify.app` and its `*--` preview origins only | Loads n photos and opens the gift. `404`, `410` or `live` not `true`: "This gift isn't here any more." Anything else, or no answer within 8 seconds: "Something went wrong", with a retry |
+| `GET /api/gifts/{giftId}/live` | `200 { "live": true, "photos": n }` (n is 0 to 3) while the gift has a checked `preview`, isn't taken down and it is before the retention date, and only when the request's `Origin` is that preview's (so a tweak's unchecked preview, or another deploy, never opens it); `404` otherwise. CORS for `https://unwrap-gifts-pim.netlify.app` and its `*--` preview origins only | Loads n photos and opens the gift. `404`, `410` or `live` not `true`: "This gift isn't here any more." Anything else, or no answer within 8 seconds: "Something went wrong", with a retry |
 | `GET /api/gifts/{giftId}/photos/{n}?w={width}` | A `302` to `/.netlify/images?url=/api/gifts/{giftId}/photos/{n}/original&w={width}`, so the Image CDN resizes the photo to at most `width` (up to 1200) pixels wide; `/original` serves the stored JPEG. Both `404` when the gift isn't live | Shows it; a photo that fails within 10 seconds is left out, and the gift opens without it |
 
 The template fails closed: if Unwrap can't be reached, the gift doesn't open. Taking a gift down
@@ -280,8 +283,11 @@ which fakes both routes.
 | The edit cookie matches `editKeyHash` | Every function that reads a draft or changes a gift | `403` |
 | The caps have room | Start, tweak, build check (fix) | The cap's message; no run |
 | A tweak is at most 200 characters on one line (control characters removed, spaces collapsed) and passes the content check | `POST /api/gifts/{id}/tweak` | `400` (`empty`, `too_long`) or `422` (`unkind`) with `field: "tweak"` |
-| The gift is `ready`, takes tweaks (no `error`) and has one left | `POST /api/gifts/{id}/tweak` | `409` (`not_ready`, `closed`) or `429` (`tweak_cap`) |
-| `wrap.paper` and `wrap.ribbon` from their lists | `POST /api/gifts/{id}/link` | `400` with the field |
+| The gift is `ready`, takes tweaks (no `error`, not wrapped) and has one left | `POST /api/gifts/{id}/tweak` | `409` (`not_ready`, `wrapped`, `closed`) or `429` (`tweak_cap`) |
+| `wrap.paper` and `wrap.ribbon` from their lists | `POST /api/gifts/{id}/link` | `400 bad_wrap` with the field |
+| The gift is `ready` with a checked `preview`, not yet wrapped, and no other action holds its lock | `POST /api/gifts/{id}/link` | `409` (`not_ready`, `wrapped`, `busy`) |
+| The gift isn't wrapped | `POST /api/gifts/{id}/tweak` | `409 wrapped` |
+| The token is 43 base64url characters and its hash is in `links`; the gift is live and its answers hold both names | `POST /api/reveal`, `POST /api/reveal/takedown` | `404 { live: false, message }`, the same for an unknown, malformed or taken-down token |
 | The diff changes only the two files | Build check | Fix request, then `needs_help` |
 | `content.json` parses, has every slot within its rules, no other keys, the right `giftId` | Build check | Fix request, then `needs_help` |
 | `game.js` at most 40 KB, none of the forbidden patterns | Build check | Fix request, then `needs_help` |

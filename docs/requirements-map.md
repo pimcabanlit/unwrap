@@ -83,7 +83,7 @@ The rules use Pacific Time; Manila is 16 hours ahead.
 
 | Criterion | Status | How Unwrap passes it |
 | --- | --- | --- |
-| Fits the theme | In progress | A gift, with a reveal, for a holiday |
+| Fits the theme | In progress | A gift, wrapped in banig, parol or capiz paper, with a pull-the-ribbon reveal in the gift's own palette (built Dec 5), for a holiday |
 | Meaningfully uses a featured primitive | Not started | Agent Runners is the product: no run, no gift. The elf shows the run's own current task |
 | Follows the rules | In progress | The rows above |
 
@@ -109,8 +109,8 @@ Things the judges did not ask for, built because they make a gift safe to send:
 | The agent edits two files only, enforced by a build check on the diff | In progress: the diff rule and the content and game checks are written and tested (`template/assets/content-rules.js`), and the build check that runs them after each session, with one fix request, is built and tested against fakes of the API and the preview (Phase 3, task 2, Dec 5). Shown on a real run once Agent Runners are back (Jan 2) | [architecture.md](architecture.md), The build check |
 | A content security policy the agent can't edit, so a gift can't load outside code or send data out | In progress: written in `template/_headers`, checked locally (a fetch to another origin is blocked) and served on production; on a run's preview Netlify replaces it (Dec 4), so it also goes in the page as a `<meta>` tag (Pim, Dec 4; Phase 2, task 3 in [build-plan.md](build-plan.md)) | [architecture.md](architecture.md), The template's fence |
 | Photos never sent to the agent or put in a deploy | Not started | [architecture.md](architecture.md), Privacy and takedown |
-| Unguessable private links, stored only as hashes | Not started | [data-dictionary.md](data-dictionary.md), Conventions |
-| One-tap takedown that deletes photos and answers and hides the preview | Not started | [architecture.md](architecture.md), Privacy and takedown |
+| Unguessable private links, stored only as hashes | Built (Dec 5): 32 random bytes as base64url, shown once; only the SHA-256 is stored, in `links`, and the token travels in request bodies, never in a function's URL or a log (Phase 3, task 3). Tested against in-memory stores | [data-dictionary.md](data-dictionary.md), Conventions |
+| One-tap takedown that deletes photos and answers and hides the preview | In progress: built and tested against fakes (Dec 5): one tap (with a confirm) on the reveal page hides the gift at once, deletes the photos, answers and link, archives every run and deletes each session deploy. Spike 7 checks on a real gift that the preview stops serving, once Agent Runners are back (Jan 2) | [architecture.md](architecture.md), Privacy and takedown |
 | Caps, a queue and a credit guard, so the site stays up for everyone | In progress: built and tested against a fake of the API (Dec 5): the visitor's gift, the day's runs, two retries per gift, the queue with its place (moved by the making page's asks), the 10-minute pause after a credit refusal, the run time limit, and at most two skipped questions. No run starts until `CAP_RUNS_PER_DAY` is set | [architecture.md](architecture.md), Caps and the queue |
 | Credits measured per gift and shown in the cost plan | Not started | [netlify-setup.md](netlify-setup.md), Observed cost |
 

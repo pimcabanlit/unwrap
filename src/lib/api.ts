@@ -2,6 +2,7 @@
 // failure becomes an ApiError with a message in the giver's words.
 
 import type { AnswerField, Answers } from "../../shared/interview.ts";
+import type { Paper, Ribbon } from "../art/art.tsx";
 
 export type DraftPhoto = { n: number; width: number; height: number };
 export type Draft = { giftId: string; state: string; answers: Answers; photos: DraftPhoto[] };
@@ -69,14 +70,28 @@ export type GiftStatus = {
   place: number | null;
   /** A plain message for a state that needs one (and on a ready gift whose last change didn't make it). */
   message: string | null;
-  /** Changes the giver may still ask for (0 unless ready). */
+  /** Changes the giver may still ask for (0 unless ready and not yet wrapped). */
   tweaksLeft: number;
+  /** The gift is wrapped: its link was shown once, and it takes no more changes. */
+  wrapped: boolean;
 };
 export const giftStatus = (giftId: string) => call<GiftStatus>(`/api/gifts/${giftId}/status`);
 
 /** A change in plain words (netlify/lib/tweak.mts): Tala goes back to the bench with it. */
 export const tweakGift = (giftId: string, tweak: string) =>
   call<{ state: "building"; tweaksLeft: number }>(`/api/gifts/${giftId}/tweak`, jsonInit("POST", { tweak }));
+
+export type Wrap = { paper: Paper; ribbon: Ribbon };
+
+/** "Wrap it and get the link" (netlify/lib/links.mts): the link, `/g/{token}`, comes back this once. */
+export const wrapGift = (giftId: string, wrap: Wrap) =>
+  call<{ link: string; wrap: Wrap }>(`/api/gifts/${giftId}/link`, jsonInit("POST", wrap));
+
+/** What the reveal page needs for a live gift. Every other answer is a 404: the gift isn't here. */
+export type RevealedGift = { live: true; palette: string | null; wrap: Wrap; to: string; from: string; preview: string };
+/** The token goes in the body, never in a function's URL. */
+export const revealGift = (token: string) => call<RevealedGift>("/api/reveal", jsonInit("POST", { token }));
+export const takeDownGift = (token: string) => call<{ takenDown: true }>("/api/reveal/takedown", jsonInit("POST", { token }));
 
 /** A blob as base64 text, without the data URL's prefix. */
 function base64(blob: Blob): Promise<string> {

@@ -84,7 +84,7 @@ test("the run is read at most once every 3 seconds, and the agent's current task
     status: 200,
     body: {
       state: "building", line: "Writing <b>game.js</b>: bibingka rising", runState: "running", previewState: null,
-      startedAt: "2026-12-05T09:30:01.000Z", preview: null, place: null, message: null, tweaksLeft: 0,
+      startedAt: "2026-12-05T09:30:01.000Z", preview: null, place: null, message: null, tweaksLeft: 0, wrapped: false,
     },
   });
   at(w, "2026-12-05T09:31:02.000Z");
@@ -484,7 +484,7 @@ test("the queue moves: the first in line starts when its page asks, the next kee
   assert.equal((await start(w, b)).body.place, 2);
 
   at(w, "2026-12-05T09:30:10.000Z");
-  assert.deepEqual((await poll(w, b)).body, { state: "queued", line: null, runState: null, previewState: null, startedAt: null, preview: null, place: 2, message: null, tweaksLeft: 0 });
+  assert.deepEqual((await poll(w, b)).body, { state: "queued", line: null, runState: null, previewState: null, startedAt: null, preview: null, place: 2, message: null, tweaksLeft: 0, wrapped: false });
   w.fake.then(apiError(429, "concurrency_limit_reached"));
   assert.equal((await poll(w, a)).body.place, 1, "still no free slot: A stays first");
   assert.equal(w.fake.requests.length, 2, "B's ask never called Netlify");

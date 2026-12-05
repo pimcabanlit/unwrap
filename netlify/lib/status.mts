@@ -58,8 +58,10 @@ export type Status = {
   place: number | null;
   /** A plain message for a state that needs one (failed, resting, checking, a ready gift whose tweak went wrong). */
   message: string | null;
-  /** Plain-words changes the giver may still ask for (0 unless `ready`). */
+  /** Plain-words changes the giver may still ask for (0 unless `ready` and not yet wrapped). */
   tweaksLeft: number;
+  /** The gift is wrapped: its link was shown once, and it takes no more changes. */
+  wrapped: boolean;
 };
 
 export const READ_EVERY_MS = 3000;
@@ -117,7 +119,7 @@ export function safePreview(url: string | null): string | null {
 
 /** Tweaks the giver may still ask for: none once one went wrong (`error` on a ready gift). */
 export function tweaksLeft(gift: GiftRecord, tweaksPerGift: number): number {
-  if (gift.state !== "ready" || gift.error !== null) return 0;
+  if (gift.state !== "ready" || gift.error !== null || gift.linkCreatedAt !== null) return 0;
   return Math.max(0, tweaksPerGift - gift.sessions.filter((s) => s.kind === "tweak").length);
 }
 
@@ -136,6 +138,7 @@ function report(deps: Pick<StatusDeps, "tweaksPerGift">, gift: GiftRecord, place
     preview: gift.state === "ready" ? gift.preview : null,
     place,
     tweaksLeft: tweaksLeft(gift, deps.tweaksPerGift),
+    wrapped: gift.linkCreatedAt !== null,
     message,
   };
 }

@@ -1,7 +1,7 @@
 // The tweak bench (docs/look-and-feel.md, Preview and tweaks): the checked gift on the easel, with "Play
 // the whole gift" opening its preview as its own page (no page can frame a preview), and the giver's
 // changes in plain words. Each of the gift's changes is a coin; spending one sends the change to Tala
-// (POST /api/gifts/{id}/tweak) and the workshop goes back to the bench. The coins and every message come
+// (POST /api/gifts/{id}/tweak) and the workshop goes back to the bench. "Wrap it up" opens the wrapping table. The coins and every message come
 // from the status answer and the route's answer, never from a guess on the page.
 
 import { useState, type FormEvent } from "react";
@@ -13,13 +13,15 @@ const COINS = 2;
 const MAX = 200;
 const IDEAS = ["make it snow", "use her nickname", "make the game a little slower"];
 
-export function TweakBench({ giftId, status, onTweaked, onRefresh }: {
+export function TweakBench({ giftId, status, onTweaked, onRefresh, onWrap }: {
   giftId: string;
   status: GiftStatus;
   /** The change went to Tala: the workshop goes back to the bench. */
   onTweaked: (tweaksLeft: number) => void;
   /** Ask for the status again, so the coins and the message come from the server. */
   onRefresh: () => void;
+  /** "Wrap it up": the wrapping table. */
+  onWrap: () => void;
 }) {
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
@@ -114,6 +116,7 @@ export function TweakBench({ giftId, status, onTweaked, onRefresh }: {
           {status.preview && (
             <a className="big-btn teal" href={status.preview} target="_blank" rel="noopener noreferrer">Play the whole gift</a>
           )}
+          <button type="button" className="big-btn pink" onClick={onWrap} disabled={sending}>Wrap it up →</button>
         </div>
       </div>
     </div>
