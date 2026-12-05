@@ -7,7 +7,7 @@
 //                                 with what the box needs (palette, wrap, the tag's names, its preview).
 //                                 An unknown token and a taken-down gift answer alike: 404.
 //   POST /api/reveal/takedown     the link holder takes the gift down: hidden at once, then its photos,
-//                                 answers and link deleted, the run archived and its preview deploys
+//                                 answers, thank-you note and link deleted, the run archived and its preview deploys
 //                                 deleted through the Agent Runners module.
 //   GET  /api/samples             the home page's tiangge: the sample gifts listed in SAMPLE_GIFT_TOKENS,
 //                                 each with the box its reveal draws. Their tokens are public by design.
@@ -32,6 +32,8 @@ export type LinkDeps = {
   photos: PhotoStore;
   links: KeyStore;
   caps: KeyStore;
+  /** The recipient's thank-you note, one per gift by its ID (notes.mts). */
+  notes: KeyStore;
   now: Date;
   /** The module, or null while the token isn't set: then a takedown hides and deletes, and logs what it couldn't. */
   runner: AgentRunners | null;
@@ -128,26 +130,29 @@ async function giftForToken(deps: LinkDeps, token: unknown): Promise<{ gift: Gif
   return gift ? { gift, hash } : null;
 }
 
-const gone = (): Response => json(404, { live: false, message: LINK_MESSAGES.gone });
+export const gone = (): Response => json(404, { live: false, message: LINK_MESSAGES.gone });
 
 /** What the reveal page draws for a live, wrapped gift. */
 export type RevealedBox = {
   live: true; palette: GiftRecord["palette"]; wrap: NonNullable<GiftRecord["wrap"]>; to: string; from: string; preview: string; sample: boolean;
 };
 
-/** The box a token opens, or null when it opens nothing: unknown, not live, not wrapped or its answers gone. */
-async function liveBox(deps: LinkDeps, token: unknown): Promise<RevealedBox | null> {
+/** The live, wrapped gift a token opens with its box, or null: unknown, not live, not wrapped or its answers gone. */
+export async function liveGift(deps: LinkDeps, token: unknown): Promise<{ gift: GiftRecord; box: RevealedBox } | null> {
   const found = await giftForToken(deps, token);
   if (!found) return null;
   const { gift } = found;
   if (!isLive(gift, deps.now) || gift.wrap === null || gift.linkCreatedAt === null || gift.preview === null) return null;
   const answers = (await deps.answers.get(gift.id, { type: "json" })) as Partial<Answers> | null;
   if (!answers?.recipientName || !answers.giverName) return null;
-  return {
+  const box: RevealedBox = {
     live: true, palette: gift.palette, wrap: gift.wrap, to: answers.recipientName, from: answers.giverName, preview: gift.preview,
     sample: deps.sampleTokens.includes(token as string),
   };
+  return { gift, box };
 }
+
+const liveBox = async (deps: LinkDeps, token: unknown): Promise<RevealedBox | null> => (await liveGift(deps, token))?.box ?? null;
 
 /** POST /api/reveal: what the reveal page needs for a live gift. Read-only. */
 export async function revealGift(req: Request, deps: LinkDeps): Promise<Response> {
@@ -205,6 +210,7 @@ export async function takeDown(req: Request, deps: LinkDeps): Promise<Response> 
     if (hidden !== gift) await writeGift(deps.gifts, hidden);
     for (const key of await deps.photos.keys(`${gift.id}/`)) await deps.photos.delete(key);
     await deps.answers.delete(gift.id);
+    await deps.notes.delete(gift.id);
 
     const left = await removeFromNetlify(deps, gift);
     // Written again either way, so a status read that crossed the takedown can't leave the gift live.

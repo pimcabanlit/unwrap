@@ -205,6 +205,12 @@ the gift's palette, confetti flies when the lid pops, and with reduced motion th
 "Open" button and the page fades. "Take this gift down" opens a confirm ("Take this gift down?", "Keep
 it", "Take it down") in place; after it, and for an unknown link, the page is the plain grey "This gift
 was taken down." or "This gift isn't here any more."
+Above the takedown, "Write back to Mara" (a button in the gift's colour) opens a cream card like the
+confirm: "A note for Mara", a box for up to 500 characters with its count, "Only Mara reads this. Writing
+again replaces it.", "Not now" and a green "Send". Sent, the card becomes one line, "Sent. Mara will see
+it on the page where they made this gift.", with "Write it again". A sample gift has neither button. The
+giver's "Your gift is wrapped" page shows the note under "Play the whole gift" as a capiz card: "A note
+back" and the day in small caps, then the words in Caveat (Phase 5, task 4).
 
 **The gift.** The template's fixed layout: the title and subtitle, the photo in a ring with its caption,
 the game with its how-to-play line, then the giver's letter, folded until the game is won. A "Just open

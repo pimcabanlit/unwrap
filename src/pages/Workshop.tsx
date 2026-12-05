@@ -5,7 +5,7 @@ import { SampleStalls } from "../components/SampleStalls.tsx";
 import { TweakBench } from "../components/TweakBench.tsx";
 import { WrapTable } from "../components/WrapTable.tsx";
 import { useNow, useReducedMotion } from "../components/hooks.ts";
-import { ApiError, giftStatus, startGift, type GiftStatus } from "../lib/api.ts";
+import { ApiError, giftStatus, readNote, startGift, type GiftStatus, type Note } from "../lib/api.ts";
 import { play } from "../lib/sound.ts";
 import { lightStations, STATION_ORDER, type Belt, type StationId } from "../lib/stations.ts";
 import { Link, useNav } from "../router.tsx";
@@ -278,9 +278,10 @@ function GiftWorkshop({ giftId }: { giftId: string }) {
               <h1 className="h-m">Your gift is wrapped</h1>
               <p className="lead">
                 Its link was shown once, when you wrapped it: Unwrap keeps only a scrambled version, so it can't show it
-                again. Whoever has the link can open the gift, and take it down with one tap.
+                again. Whoever has the link can open the gift, take it down with one tap, or write back with a note, which shows here.
               </p>
               {status.preview && <a className="big-btn teal" href={status.preview} target="_blank" rel="noopener noreferrer">Play the whole gift</a>}
+              <NoteBack giftId={giftId} />
             </div>
           </Scene>
         );
@@ -394,6 +395,27 @@ function StationBelt({ belt }: { belt: Belt }) {
         })}
       </ol>
     </section>
+  );
+}
+
+/** The recipient's thank-you note on the giver's own page, if they wrote one (netlify/lib/notes.mts). */
+function NoteBack({ giftId }: { giftId: string }) {
+  const [note, setNote] = useState<Note | null>(null);
+  useEffect(() => {
+    let alive = true;
+    // No note, or one that can't be read now, shows nothing: the page is about the gift.
+    readNote(giftId).then((r) => alive && setNote(r.note)).catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [giftId]);
+  if (!note) return null;
+  const day = new Date(note.at).toLocaleDateString(undefined, { month: "long", day: "numeric" });
+  return (
+    <figure className="note-back">
+      <figcaption>A note back, {day}</figcaption>
+      <blockquote>{note.text}</blockquote>
+    </figure>
   );
 }
 

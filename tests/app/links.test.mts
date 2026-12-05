@@ -34,7 +34,7 @@ function world(withRunner = true): World {
   const runner = withRunner
     ? new AgentRunners({ token: "test-token-not-a-real-one", siteId: "template-site-id", deployId: "template-deploy-id", agent: "claude", model: "claude-haiku-5-5", effort: "low" }, fake.env())
     : null;
-  const link: LinkDeps = { gifts: base.gifts, answers: base.answers, photos: base.photos, links, caps: base.caps, now: base.now, runner, sampleTokens: [] };
+  const link: LinkDeps = { gifts: base.gifts, answers: base.answers, photos: base.photos, links, caps: base.caps, notes: new MemoryJsonStore(), now: base.now, runner, sampleTokens: [] };
   return Object.assign(base, { links, fake, link });
 }
 

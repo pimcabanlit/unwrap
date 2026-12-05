@@ -96,6 +96,11 @@ export type RevealedGift = {
 /** The token goes in the body, never in a function's URL. */
 export const revealGift = (token: string) => call<RevealedGift>("/api/reveal", jsonInit("POST", { token }));
 export const takeDownGift = (token: string) => call<{ takenDown: true }>("/api/reveal/takedown", jsonInit("POST", { token }));
+/** The recipient's thank-you note (netlify/lib/notes.mts): one a gift, the token in the body. */
+export const sendNote = (token: string, note: string) => call<{ sent: true }>("/api/reveal/note", jsonInit("POST", { token, note }));
+export type Note = { text: string; at: string };
+/** The note on the giver's own gift's page: only the edit cookie opens it. */
+export const readNote = (giftId: string) => call<{ note: Note | null }>(`/api/gifts/${giftId}/note`);
 
 /** The sample gifts on the home page's tiangge (GET /api/samples): each live one with its link and box. */
 export type SampleGift = RevealedGift & { link: string };

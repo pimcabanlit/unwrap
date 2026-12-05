@@ -131,8 +131,8 @@ flowchart LR
 10. **Takedown.** The reveal page has "Take this gift down", under the box, so the link opened again
     reaches it before the unwrapping, with a confirm ("Keep it" or "Take it down"). `POST
     /api/reveal/takedown` with the token hides the gift first (`taken_down`, no `preview`, so the
-    template, the photos and the reveal all answer `404` at once), then deletes the photos and the
-    answers, archives every run the gift had (a retry's earlier runs too) and deletes each session's
+    template, the photos and the reveal all answer `404` at once), then deletes the photos, the
+    answers and the recipient's thank-you note, archives every run the gift had (a retry's earlier runs too) and deletes each session's
     deploy on the template's site, and deletes the link last, so a takedown that stops part way can be
     tapped again. What Netlify couldn't do is logged and kept on the gift record
     (`takedown_incomplete`, by run and deploy ID) for Pim to finish by hand; the gift stays hidden either
@@ -140,6 +140,13 @@ flowchart LR
     `404` like any unknown link, and the page says the gift was taken down. A sample gift's link (one in
     `SAMPLE_GIFT_TOKENS`) is the exception (Pim, Dec 5): every visitor holds it, so the route answers
     `403 sample` before touching anything, and the reveal shows a line in place of the button.
+11. **Thank-you note** (Phase 5, task 4). Beside the takedown, "Write back to {giver}" opens a short
+    form on the reveal page. `POST /api/reveal/note` with the token in the body, as for the takedown,
+    keeps one note a gift in the `notes` store by gift ID (a second replaces the first): at most 500
+    characters, cleaned and through the interview's word list. The giver reads it on "Your gift is
+    wrapped" with `GET /api/gifts/{id}/note`, which only the edit cookie opens. A sample's link takes no
+    note (`403 sample`): no one would read it. It goes through the app's own route into Blobs, not
+    Netlify Forms (Pim, Dec 5), so there is one copy and the takedown deletes it.
 
 ## Components
 
@@ -181,6 +188,8 @@ the template's two routes.
 | `POST /api/gifts/{id}/tweak` | A change in plain words for a `ready` gift: step 7 above. `{ tweak }`, at most 200 characters, passing the word list | The edit cookie, a tweak slot, no run on the bench, the settings (else `503 not_ready`) |
 | `POST /api/gifts/{id}/link` | "Wrap it and get the link" for a `ready` gift: step 8 above. `{ paper, ribbon }`; answers `201 { link: "/g/{token}", wrap }`, once | The edit cookie, a checked preview, not yet wrapped, the gift's lock |
 | `POST /api/reveal` | The reveal page's lookup: step 9 above. `{ token }` in the body; answers `{ live: true, palette, wrap, to, from, preview, sample }` or `404 { live: false, message }` | The token; the gift live |
+| `POST /api/reveal/note` | "Write back": step 11 above. `{ token, note }` in the body; answers `201 { sent: true }`, `400 bad_note` (empty or over 500 characters), `400 unkind` (the word list), `403 sample`, or `404` like the reveal. Rate limited to 10 a minute | The token, the gift live and wrapped, not a sample's |
+| `GET /api/gifts/{id}/note` | The note on "Your gift is wrapped": `{ note: { text, at } }`, or `{ note: null }` | The edit cookie |
 | `POST /api/reveal/takedown` | "Take this gift down": step 10 above. `{ token }` in the body; answers `{ takenDown: true }`, or `403 sample` for a sample gift's link | The token, not a sample's |
 | `GET /api/samples` | The home page's tiangge: each live gift in `SAMPLE_GIFT_TOKENS` with its link and box (`netlify/lib/links.mts`, `listSamples`). Read-only, public (the sample links are public by design), `rateLimit` 60 a minute | Nothing; an empty list until the samples exist |
 | `GET /api/workshop` | The home page's workshop sign: `{ open, resting, inLine }` from the settings, the `resting` claim and the queue (`netlify/lib/workshop.mts`). Counts only, read-only: a stale place in line is counted out, never deleted, since only the status and start routes give claims back | Nothing |
@@ -389,9 +398,10 @@ functions that write or start work send no CORS headers at all.
 
 ## Privacy and takedown
 
-- **What is stored:** the answers, up to three photos, the gift record, the hash of the link token, and
-  claim keys. No names of the giver beyond what they type, no email, no account.
-- **Who sees it:** the giver while making it; the link holder; the AI agent, which receives the answers
+- **What is stored:** the answers, up to three photos, the gift record, the hash of the link token,
+  claim keys, and the recipient's thank-you note if they write one. No names of the giver beyond what they type, no email, no account.
+- **Who sees it:** the giver while making it; the link holder; the giver alone for the thank-you note
+  (the form says so); the AI agent, which receives the answers
   (never the photos) in its prompt. The privacy notice names Netlify as the host and says that an AI
   model builds the gift. Which model provider is named follows the agent and model chosen in spike 1.
 - **Photos** live in Unwrap's Blobs, never in the template's deploy, the repo or the prompt. They are
@@ -400,15 +410,15 @@ functions that write or start work send no CORS headers at all.
   stays cached after the original is deleted. If the CDN keeps it too long, photos are served straight
   from the function with `Cache-Control: no-store`, resized in the browser before upload.
 - **Takedown** (one tap on the reveal page, no login, step 10 above): hides the gift first, then deletes
-  the photos and answers, archives every run of the gift, deletes each session's preview deploy, and
-  deletes the link. The sample gifts' public links can't take them down (step 10); they are
+  the photos, answers and thank-you note, archives every run of the gift, deletes each session's preview
+  deploy, and deletes the link. The sample gifts' public links can't take them down (step 10); they are
   fictional, so no one's data is behind them. The reveal link, the preview URL and the photo URLs then show "this gift isn't here
   any more". Spike 7 confirms the preview stops serving.
 - **Retention (Pim, Dec 4):** gifts are kept until taken down, or until Jan 31, 2027, when
   every gift's photos, answers and previews are deleted, or sooner if the template project's automatic
   deploy deletion removes the preview first (below). The privacy notice states the real rule. Sample
   gifts are fictional.
-- **Logs** carry IDs and states, never answers, names, photos, link tokens, IPs or the token.
+- **Logs** carry IDs and states, never answers, notes, names, photos, link tokens, IPs or the token.
 
 **Residual risk:** anyone who has a run's preview URL can open the gift while it is live. The
 `netlify-deploy` skill gives an agent run's preview as `agent-<runID>--<site>.netlify.app`, and each

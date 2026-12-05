@@ -87,6 +87,7 @@ const SAMPLES = [
   { live: true, palette: "parol", wrap: { paper: "parol", ribbon: "gold" }, to: "the barkada", from: "Jun", preview: PREVIEW, sample: true, link: `/g/${SAMPLE_TOKEN}` },
 ];
 const ok = (body) => ({ status: 200, body });
+const NOTE = "Salamat, apo! I laughed so hard at the bibingka. Come home soon.";
 const fail = (status, code, message) => ({ status, body: { error: { code, message } } });
 const status = (over) => ok({
   state: "building", line: null, runState: "running", previewState: null, startedAt: "2026-12-05T09:30:01.000Z", preview: null,
@@ -144,14 +145,41 @@ const CASES = [
     name: "workshop-wrap-table", path: `/workshop/${GIFT}`, api: { ...draft, "GET /api/gifts/:id/status": status({ state: "ready", runState: "done", previewState: "ready", preview: PREVIEW, tweaksLeft: 2 }) },
     step: (p) => p.getByRole("button", { name: /Wrap it up/ }).click(), expect: ["Para kay Lola Ising"],
   },
-  { name: "workshop-wrapped", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": status({ state: "ready", runState: "done", preview: PREVIEW, wrapped: true }) }, expect: ["Your gift is wrapped"] },
+  { name: "workshop-wrapped", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": status({ state: "ready", runState: "done", preview: PREVIEW, wrapped: true }), "GET /api/gifts/:id/note": ok({ note: null }) }, expect: ["Your gift is wrapped"], absent: ["A note back"] },
+  {
+    name: "workshop-wrapped-note", path: `/workshop/${GIFT}`,
+    api: { "GET /api/gifts/:id/status": status({ state: "ready", runState: "done", preview: PREVIEW, wrapped: true }), "GET /api/gifts/:id/note": ok({ note: { text: NOTE, at: "2026-12-24T22:15:00.000Z" } }) },
+    expect: ["Your gift is wrapped", "A note back", "I laughed so hard at the bibingka"],
+  },
   { name: "workshop-taken-down", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": status({ state: "taken_down", runState: null }) }, expect: ["This gift was taken down"] },
   { name: "workshop-other-browser", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": fail(403, "not_yours", "This browser didn't make that gift.") }, failing: true, expect: ["isn't on this browser's bench"] },
   { name: "workshop-offline", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": { abort: true } }, failing: true, expect: ["can't reach the workshop"] },
 
   { name: "reveal-finding", path: `/g/${TOKEN}`, api: { "POST /api/reveal": { hang: true } }, expect: ["Finding your gift"] },
   { name: "reveal-live", path: `/g/${TOKEN}`, api: { "POST /api/reveal": ok({ ...SAMPLES[0], sample: false, link: undefined }) }, expect: ["Para kay Lola Ising", "Take this gift down"] },
-  { name: "reveal-sample", path: `/g/${SAMPLE_TOKEN}`, api: { "POST /api/reveal": ok(SAMPLES[1]) }, expect: ["Para kay the barkada", "stays up for the next visitor"], absent: ["Take this gift down"] },
+  { name: "reveal-sample", path: `/g/${SAMPLE_TOKEN}`, api: { "POST /api/reveal": ok(SAMPLES[1]) }, expect: ["Para kay the barkada", "stays up for the next visitor"], absent: ["Take this gift down", "Write back"] },
+  {
+    name: "reveal-note", path: `/g/${TOKEN}`, api: { "POST /api/reveal": ok({ ...SAMPLES[0], sample: false }) },
+    step: (p) => p.getByRole("button", { name: "Write back to Mara" }).click(), expect: ["A note for Mara", "Only Mara reads this", "0/500"],
+  },
+  {
+    name: "reveal-note-sent", path: `/g/${TOKEN}`, api: { "POST /api/reveal": ok({ ...SAMPLES[0], sample: false }), "POST /api/reveal/note": { status: 201, body: { sent: true } } },
+    step: async (p) => {
+      await p.getByRole("button", { name: "Write back to Mara" }).click();
+      await p.getByLabel("A note for Mara").fill(NOTE);
+      await p.getByRole("button", { name: "Send", exact: true }).click();
+    },
+    expect: ["Sent. Mara will see it", "Write it again", "Take this gift down"],
+  },
+  {
+    name: "reveal-note-refused", path: `/g/${TOKEN}`, api: { "POST /api/reveal": ok({ ...SAMPLES[0], sample: false }), "POST /api/reveal/note": fail(400, "unkind", "Let's keep this one kind.") },
+    step: async (p) => {
+      await p.getByRole("button", { name: "Write back to Mara" }).click();
+      await p.getByLabel("A note for Mara").fill(NOTE);
+      await p.getByRole("button", { name: "Send", exact: true }).click();
+    },
+    failing: true, expect: ["Let's keep this one kind.", "A note for Mara"],
+  },
   {
     name: "reveal-confirm", path: `/g/${TOKEN}`, api: { "POST /api/reveal": ok({ ...SAMPLES[0], sample: false }) },
     step: (p) => p.getByRole("button", { name: "Take this gift down" }).click(), expect: ["Take this gift down?", "Keep it"],
