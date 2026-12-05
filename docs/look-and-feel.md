@@ -132,10 +132,11 @@ blocks outside fonts, and the agent never picks a font.
 - **Off by default.** A sound button in the top bar turns it on; nothing plays before a tap.
 - Short sounds made in the browser with the Web Audio API: a chime, a pop, a blip, a rip, a fanfare.
   No audio files and no third-party sounds or music. The gift's song is a title only.
-- On the home page, once sound is on, a quiet loop of our own plays (Pim, Dec 5: maracas music):
-  maracas on every eighth note, sleigh bells on two and four, a soft bass and a plucked tune in C major
-  pentatonic, made with Web Audio (`LOOP` in `src/lib/sound.ts`). It fades in, and stops when the
-  visitor mutes or leaves the page.
+- On the home page, once sound is on, a quiet Christmas loop of our own plays with the maracas kept in
+  (Pim, Dec 5: "christmas-y and festive ... with the maracas essence", not game-like): sleigh bells on
+  every eighth note, maracas on the offbeats with a roll every second bar, warm pad chords, a soft bass
+  and a glockenspiel tune in G major, in a little reverb, made with Web Audio (`LOOP` in
+  `src/lib/sound.ts`). It fades in, and stops when the visitor mutes or leaves the page.
 - Sound adds to a moment, never carries it: everything works muted.
 
 ## The top bar
@@ -152,10 +153,11 @@ On every screen of `unwrap-pim`, fixed at the top:
 
 ## Screen by screen
 
-**Home.** The headline "Give a gift built just for them." with "Make a gift" and "Unwrap a sample", and
-under them one parol hanging from a thin, faded wire strung across the street, swaying from its ring
-(Pim, Dec 5: no kicker or lead line above or below the headline, no small parols at the sides, and a wire
-that doesn't pull the eye). The night around it moves slowly: a crescent moon that glows (not on a phone, where it would crowd the headline), four-point
+**Home.** The headline "Give a gift built just for them" (no full stop; Pim, Dec 5) with "Make a gift" and "Unwrap a sample", and
+a little below them one parol hanging from a string of bulb lights strung across the street, like the
+bulbs that divide the page, swaying from its ring
+(Pim, Dec 5: no kicker or lead line above or below the headline, no small parols at the sides, and the wire as a
+string of bulbs). The night around it moves slowly: a crescent moon that glows (not on a phone, where it would crowd the headline), four-point
 sparkles that twinkle at the sides, a shooting star now and then, fireflies drifting up from the street,
 and two layers of stars drifting at different speeds; a sparse starfield drifts behind the rest of the
 page too. None of it moves with reduced motion. The route's three stops put each title beside its
@@ -172,7 +174,7 @@ Netlify gives none.
 anything (what is stored, that an AI agent builds the gift from the answers, that photos stay in Unwrap,
 how long it is kept, and the one-tap takedown). Then Tala's chat, one question per bubble, the composer
 below with the cap shown as you type (`12 / 300`). Lists are tap-to-pick chips. The photo step says
-plainly that photos stay in Unwrap. The memory box fills as answers come in. Before the build, the notice
+plainly that photos stay in Unwrap. The memory box fills as answers come in; on a wide screen it sits level with the middle of the chat. Before the build, the notice
 is shown again in short, then "Build it, Tala!". The chat's header names Tala as "Head elf", and "Start
 over" is a quiet outlined pill, not an underlined link (Pim, Dec 5). The memory box is open at the top:
 each answer drops in as a token that settles into tissue paper inside it, its lower half hidden by the

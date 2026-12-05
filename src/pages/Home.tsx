@@ -28,12 +28,14 @@ export function Home() {
         <div className="sky far" />
         <NightSky />
         <div className="plaza-copy">
-          <h1 className="h-xl" id="home-title">Give a gift built <span className="wig">just for them.</span></h1>
+          <h1 className="h-xl" id="home-title">Give a gift built <span className="wig">just for them</span></h1>
           <div className="btn-row">
             <Link href="/make" className="big-btn pink">Make a gift {arrow}</Link>
             <Link href="/#tiangge" className="big-btn">Unwrap a sample</Link>
           </div>
           <div className="parol-hang">
+            <WireLights side="left" />
+            <WireLights side="right" />
             <div className="big-parol">
               <span className="parol-hook" />
               <Parol c1="#FFC83D" c2="#FF4D8D" />
@@ -97,6 +99,19 @@ export function Home() {
         </div>
       </section>
       <p className="home-foot gut">Made for Netlify Unwrapped. The sample gifts are about fictional people, drawn, never photographed.</p>
+    </div>
+  );
+}
+
+const WIRE_COLOURS = ["#FF4D8D", "#FFC83D", "#22CDB8", "#E8392F", "#7DFF9B"];
+
+/** One side of the string of bulb lights the parol hangs from, like the bulbs that divide the page. */
+function WireLights({ side }: { side: "left" | "right" }) {
+  return (
+    <div className={`parol-wire ${side}`} aria-hidden="true">
+      {Array.from({ length: 40 }, (_, i) => (
+        <i key={i} style={{ "--c": WIRE_COLOURS[(i + (side === "left" ? 2 : 0)) % WIRE_COLOURS.length], animationDelay: `${(i % 5) * 0.35}s` } as React.CSSProperties} />
+      ))}
     </div>
   );
 }
