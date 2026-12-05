@@ -160,7 +160,8 @@ is shown again in short, then "Build it, Tala!". A refusal that waiting fixes (t
 caps, the bench not open yet) is shown in Tala's words with "Unwrap a sample gift meanwhile" beside it.
 
 **Making.** Tala hammers at the bench. Her bubble shows the run's `current_task` (cut to 140 characters,
-as text), how long it has run, and how long a gift usually takes. Below her, eight stations: Brief,
+as text), how long it has run, and how long a gift usually takes. The bubble changes as the run does,
+over Netlify Server's stream, and looks the same when the page falls back to polling. Below her, eight stations: Brief,
 Palette, Words, Message, Oven, the game's sprite, Controls, Check. A station lights when its signal
 arrives:
 

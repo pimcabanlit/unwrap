@@ -76,7 +76,9 @@ flowchart LR
    in line (`202`). On a credit refusal it goes to `resting` and the page offers the sample gifts. Until
    the token, the template's site and deploy and `CAP_RUNS_PER_DAY` are all set, it answers `503
    not_ready` ("Tala's bench opens very soon") and claims nothing.
-4. **Watch.** The making page polls `GET /api/gifts/{id}/status` every 5 seconds, then every 15 seconds
+4. **Watch.** The making page opens the stream `GET /api/gifts/{id}/stream` on Netlify Server, which sends
+   the status route's answer each time it changes ([Netlify Server for the elf](#netlify-server-for-the-elf)).
+   If the stream fails or ends, it polls `GET /api/gifts/{id}/status` every 5 seconds, then every 15 seconds
    after two minutes. The function reads the run at most once every 3 seconds per gift (it keeps the last
    read on the gift record), and returns the state, the elf's line (`current_task`, cut to 140
    characters, shown as text) and the preview state. A queued gift's poll tries to start it when it is
@@ -183,6 +185,7 @@ the template's two routes.
 | `GET /api/samples` | The home page's tiangge: each live gift in `SAMPLE_GIFT_TOKENS` with its link and box (`netlify/lib/links.mts`, `listSamples`). Read-only, public (the sample links are public by design), `rateLimit` 60 a minute | Nothing; an empty list until the samples exist |
 | `GET /api/workshop` | The home page's workshop sign: `{ open, resting, inLine }` from the settings, the `resting` claim and the queue (`netlify/lib/workshop.mts`). Counts only, read-only: a stale place in line is counted out, never deleted, since only the status and start routes give claims back | Nothing |
 | `GET /api/gifts/{id}/status` | The gift's state, the agent's current task, the run's and preview's state, when the session started, the preview once ready, the place in line, a plain message: step 4 above. It also runs the build check and sends the fix request (step 6) | The edit cookie |
+| `GET /api/gifts/{id}/stream` (Netlify Server) | The same answers as server-sent events, each time they change, until the gift settles or 15 minutes pass ([Netlify Server for the elf](#netlify-server-for-the-elf)) | The edit cookie, checked by the status code on every ask |
 | `GET /api/gifts/{id}/live`, `GET /api/gifts/{id}/photos/{n}` | The template's two routes ([data-dictionary.md](data-dictionary.md), What the gift asks Unwrap). `live` answers only a request from the gift's checked preview (its `Origin`), so a tweak's unchecked preview never opens the gift | Nothing; `404` unless the gift is live |
 
 Every writing route refuses a request whose `Origin` is another site, and each function has a per-IP
@@ -474,14 +477,26 @@ come from spike 1; until then the formula is what matters.
 Spike 1's results go in the Spike log and in [netlify-setup.md](netlify-setup.md), Observed cost. Set the
 daily cap from them before launch.
 
-## Stretch: Netlify Server for the elf
+## Netlify Server for the elf
 
-Planned as Phase 5, tasks 1 and 2 ([build-plan.md](build-plan.md)), after spike 8: a Netlify Server
-route, `GET /api/gifts/{id}/stream`, holds the polling loop and streams the run's progress to the making
-page over server-sent events, so the entry uses both Week 1 primitives. It runs the same status code as
-the polling function (so the build check, the fix request and the queue's start work the same), keeps
-the same 3-second read limit, and ends the stream when the run reaches a final state or after 15
-minutes. The server needs Node.js 24 for the build, which the app uses since spike 8 (Dec 5): a
-Deploy Preview's server streamed events one by one under the CSP and read the environment and Blobs as
-the functions do. Netlify Server is Early Access, has one instance on Free and Personal, and
-sleeps after a few idle minutes, so the polling function stays as the fallback.
+Built in Phase 5, task 2 ([build-plan.md](build-plan.md)), after spike 8 showed a Deploy Preview's server
+streaming events one by one under the CSP and reading the environment and Blobs as the functions do.
+`netlify/server/index.mts` answers one path, `GET /api/gifts/{id}/stream`; the functions, the rewrites
+and the static files keep every other path, since Netlify routes them before the server. The stream
+(`netlify/lib/stream.mts`) runs the polling function's own status code (`giftStatus`, with fresh settings
+and clock each time) every 3 seconds, so the queue's start, the skipped questions, the time limit, the
+build check and the fix request work exactly as they do for a poll, and the Agent Runners token is still
+read only by the module. It sends an event (`status`, the same JSON the status route answers) only when
+the answer changes, a comment line after 15 seconds with nothing new, and `end` with a reason (`settled`,
+`time` after 15 minutes, `error`) before it closes. A first answer that isn't a 200 (another browser's
+gift, a missing one) goes back as the status route's JSON.
+
+The run is still read at most once every 3 seconds per gift, whoever asks: the last read is kept on the
+gift record, and a read claim in `caps` (`gift/{giftId}/read/{at of the last read}`, `onlyIfNew`) lets only
+one of two asks at the same moment (two tabs, a stream and a poll) read it. The making page opens the
+stream with an `EventSource`, closes it while the tab is hidden, and on any error or `end` goes back to
+polling the status route for the rest of that round, so the stream is a speed-up, never a dependency.
+Netlify Server is Early Access: one `small` instance on Free and Personal (32 requests at once, and each
+open stream holds one; a full server answers 429 and the page polls), it scales to zero after about 5
+idle minutes, and it needs Node.js 24 for the build. `npm run dev` (the Vite plugin) doesn't run the
+server, so locally the page polls; `netlify dev` runs both.

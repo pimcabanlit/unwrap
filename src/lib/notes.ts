@@ -42,15 +42,16 @@ export const NOTES: Record<ScreenName, Note> = {
   workshop: {
     title: "The workshop: the agent's real current task",
     what:
-      "Tala's bubble shows the Agent Runner's own current task, read every few seconds. A station lights only when its real signal arrives, never on a timer.",
+      "Tala's bubble shows the Agent Runner's own current task, streamed to the page as it changes. A station lights only when its real signal arrives, never on a timer.",
     behind: [
       "Server code fills the gift prompt with the answers as quoted data and starts an Agent Runner run on the gift template site through the Agent Runners API.",
       "The agent may edit only two files: gift/content.json and gift/game.js.",
+      "Netlify Server holds a stream open for this page and sends each change as it happens. If the stream drops, the page asks every few seconds instead, so nothing depends on it.",
       "The build check, not the agent, says when a gift is ready.",
       "When the team's run limit is reached, a gift waits in line instead of failing.",
       "If the agent stops to ask a question, the workshop answers \"decide yourself\", never with the giver's words, so the run doesn't hold the bench.",
     ],
-    primitives: [["Agent Runners", "builds every gift"], ["Functions", "start and follow the run"], ["Blobs", "the gift record"]],
+    primitives: [["Agent Runners", "builds every gift"], ["Netlify Server", "streams the elf's progress"], ["Functions", "start the run, and follow it if the stream drops"], ["Blobs", "the gift record"]],
     status: "Built and tested against a stand-in for the Agent Runners API. No real gift has been on the bench yet, so nothing here moves forward until the first run.",
   },
   reveal: {

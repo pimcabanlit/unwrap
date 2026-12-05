@@ -385,6 +385,15 @@ is Early Access and has never run on this team. The rules for this phase:
    making page on a stream and with the stream failing (it falls back to polling), at 375px and 1280px,
    reduced motion off and on. On the Deploy Preview, a draft's stream answers its first event in Pim's
    Chrome.
+   **Built (Dec 5), against the fakes.** `netlify/server/index.mts` and `netlify/lib/stream.mts`; the
+   making page streams first and polls on any error or end (`src/pages/Workshop.tsx`), and the ⓘ drawer
+   names Netlify Server. `tests/app/stream.test.mts` holds each part of the Done when. Writing it found
+   that two asks at the same moment could both read the run, since both saw the same last read: the status
+   code now claims each read in `caps` first (`gift/{giftId}/read/{at}`), so of two at once only one reads,
+   and a read Netlify didn't answer is tried again 3 seconds later. `scripts/check-app.mjs` adds four
+   states (the stream's line with no poll, ready by the stream, a stream that ends and one that fails, each
+   handing over to polling), and every older workshop state now runs with the stream answering 204, the
+   fallback. The Deploy Preview check and the real run follow in its PR.
 3. **A share card.** A private link pasted into Messenger, Viber, WhatsApp, iMessage or Slack previews
    as a wrapped box in the barrio at night, with "A gift for you" and "Pull the ribbon to open it": never
    a name, photo, memory or the gift's title. One static 1200 by 630 image drawn from the app's own art

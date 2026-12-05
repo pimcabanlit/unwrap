@@ -12,9 +12,11 @@ import { Link, useNav } from "../router.tsx";
 
 /**
  * The workshop (docs/architecture.md, How one gift flows, step 4; docs/look-and-feel.md, Making). The page
- * asks GET /api/gifts/{id}/status every 5 seconds, every 15 after two minutes, and not while the tab is
- * hidden. Everything it shows comes from that answer: Tala's bubble is the agent's current task as text,
- * a station lights only from a real signal (src/lib/stations.ts), and nothing moves on a timer.
+ * opens GET /api/gifts/{id}/stream, held by Netlify Server, which sends the same answer as the status route
+ * each time it changes (Phase 5, task 2). If the stream fails or ends, the page asks
+ * GET /api/gifts/{id}/status every 5 seconds, every 15 after two minutes, as before. Neither runs while
+ * the tab is hidden. Everything it shows comes from that answer: Tala's bubble is the agent's current task
+ * as text, a station lights only from a real signal (src/lib/stations.ts), and nothing moves on a timer.
  */
 export function Workshop() {
   const { route } = useNav();
@@ -28,8 +30,12 @@ const SLOW_AFTER_MS = 120_000;
 /** States the page stops asking in: nothing changes them without the giver. */
 const SETTLED = new Set(["draft", "resting", "failed", "needs_help", "ready", "taken_down"]);
 const ON_BENCH = new Set(["building", "fixing", "checking"]);
+const streamUrl = (giftId: string) => `/api/gifts/${encodeURIComponent(giftId)}/stream`;
 
-/** The gift's status, asked for again and again until it settles. `round` starts the asking over. */
+/**
+ * The gift's status, streamed while the stream works and asked for again and again after, until it
+ * settles. `round` starts it over.
+ */
 function useGiftStatus(giftId: string, round: number) {
   const [status, setStatus] = useState<GiftStatus | null>(null);
   const [lost, setLost] = useState<string | null>(null);
@@ -40,7 +46,47 @@ function useGiftStatus(giftId: string, round: number) {
     let asking = true;
     let busy = false;
     let timer = 0;
+    // The stream is tried once per round; any error or end hands over to polling for the rest of it.
+    let streaming = typeof EventSource !== "undefined";
+    let source: EventSource | null = null;
     const opened = Date.now();
+    const take = (next: GiftStatus) => {
+      setStatus(next);
+      setTrouble(null);
+      if (SETTLED.has(next.state)) {
+        asking = false;
+        closeStream();
+      }
+    };
+    function closeStream() {
+      source?.close();
+      source = null;
+    }
+    function handOver() {
+      streaming = false;
+      closeStream();
+      window.clearTimeout(timer);
+      void ask();
+    }
+    function openStream(): boolean {
+      if (!streaming || !alive || !asking || document.hidden) return false;
+      if (source) return true;
+      const es = new EventSource(streamUrl(giftId));
+      source = es;
+      es.addEventListener("status", (e) => {
+        if (!alive || source !== es) return;
+        try {
+          take(JSON.parse((e as MessageEvent<string>).data) as GiftStatus);
+        } catch {
+          handOver();
+        }
+      });
+      // "end" (the gift settled, the stream's time is up, or the server hit an error) and any failure,
+      // a 403 or 404 included, go back to polling, which shows what the status route says.
+      es.addEventListener("end", () => source === es && handOver());
+      es.onerror = () => source === es && handOver();
+      return true;
+    }
     const later = () => {
       window.clearTimeout(timer);
       if (alive && asking) timer = window.setTimeout(ask, Date.now() - opened > SLOW_AFTER_MS ? SLOW_MS : FAST_MS);
@@ -51,9 +97,7 @@ function useGiftStatus(giftId: string, round: number) {
       try {
         const next = await giftStatus(giftId);
         if (!alive) return;
-        setStatus(next);
-        setTrouble(null);
-        if (SETTLED.has(next.state)) asking = false;
+        take(next);
       } catch (err) {
         if (!alive) return;
         if (err instanceof ApiError && (err.status === 403 || err.status === 404)) {
@@ -68,16 +112,16 @@ function useGiftStatus(giftId: string, round: number) {
       later();
     }
     const onShow = () => {
-      if (!document.hidden) {
-        window.clearTimeout(timer);
-        void ask();
-      }
+      if (document.hidden) return closeStream(); // a hidden tab neither streams nor asks
+      window.clearTimeout(timer);
+      if (!openStream()) void ask();
     };
     document.addEventListener("visibilitychange", onShow);
-    void ask();
+    if (!openStream()) void ask();
     return () => {
       alive = false;
       window.clearTimeout(timer);
+      closeStream();
       document.removeEventListener("visibilitychange", onShow);
     };
   }, [giftId, round]);
