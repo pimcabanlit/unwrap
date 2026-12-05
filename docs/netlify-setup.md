@@ -30,7 +30,7 @@ New to Netlify? Terms used throughout:
 | Environment variables | `UNWRAP_HASH_KEY` (Dec 5, Pim's go-ahead; added in Pim's Chrome): marked **Contains secret values**, a different random 32-byte hex value for Production, Deploy Previews and Branch deploys, generated in the Netlify page so it never passed through a chat or a log; none for local development. On the Free plan the scopes can't be chosen ("Upgrade to unlock"), so a secret gets Builds, Functions and Runtime. Without it `POST /api/gifts` answers `503`. The rest of [data-dictionary.md](data-dictionary.md), Settings, is set when Phase 2, task 3 needs it |
 | AI Credit Usage Limit | Not set yet (open decision) |
 | Forms | Not enabled, and not planned: thank-you notes go through the app's own route into Blobs (Pim, Dec 5) |
-| Netlify Server | Early Access, free while it lasts. Works on this team (spike 8, Dec 5, on a Deploy Preview with the credits used up); the app builds on Node 24 for it. No server is deployed yet: Phase 5, task 2 adds the live elf's stream |
+| Netlify Server | Early Access, free while it lasts. Works on this team (spike 8, Dec 5, on a Deploy Preview with the credits used up); the app builds on Node 24 for it. Phase 5, task 2 adds the one server, `netlify/server/index.mts`: the live elf's stream at `GET /api/gifts/{id}/stream`, with polling as its fallback |
 | Claude Code toolkit | `.claude/settings.json` enables `netlify-skills@netlify-context-and-tools`; `.mcp.json` adds `https://mcp.netlify.com/mcp`. Cloud sessions use the claude.ai Netlify connector instead (README) |
 
 ## Network access (cloud sessions)

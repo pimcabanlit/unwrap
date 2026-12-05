@@ -207,13 +207,35 @@ export async function giftStatus(req: Request, deps: StatusDeps, giftId: string)
     if (!reading || !gift.runId || !deps.runner) return json(200, report(deps, gift));
     const last = gift.lastRead as LastRead | null;
     if (last && deps.now.getTime() - Date.parse(last.at) < READ_EVERY_MS) return json(200, report(deps, gift));
+    const claim = await takeReadClaim(deps, gift.id, last);
+    if (!claim) return json(200, report(deps, gift));
 
     gift = await follow(deps, gift, gift.runId);
+    // The claim for the read before is spent once a newer read is saved; one whose read wasn't saved stays,
+    // so its time keeps the next read at least READ_EVERY_MS away.
+    if ((gift.lastRead as LastRead | null)?.at !== last?.at) await deps.caps.delete(claim).catch(() => {});
     return json(200, report(deps, gift));
   } catch (err) {
     console.error(`status: ${err instanceof Error ? err.message : "failed"} (gift ${giftId})`);
     return problem(500, "server", "Something went wrong in the workshop. Try again.");
   }
+}
+
+/**
+ * Only one ask reads the run after a given read. Two asks at the same moment (two tabs, a stream and a
+ * poll: Phase 5, task 2) both see the same last read, so each claims the next one with `onlyIfNew`, and
+ * the one that loses shows the last read. A claim older than READ_EVERY_MS whose read was never saved
+ * (Netlify didn't answer) is taken over, as a poll would read again then.
+ */
+export async function takeReadClaim(deps: Pick<StatusDeps, "caps" | "now">, giftId: string, last: LastRead | null): Promise<string | null> {
+  const key = `gift/${giftId}/read/${last?.at ?? "first"}`;
+  const value = { at: deps.now.toISOString() };
+  if ((await deps.caps.setJSON(key, value, { onlyIfNew: true })).modified) return key;
+  const held = (await deps.caps.get(key, { type: "json" })) as { at?: unknown } | null;
+  const at = typeof held?.at === "string" ? Date.parse(held.at) : Number.NaN;
+  if (Number.isFinite(at) && deps.now.getTime() - at < READ_EVERY_MS) return null;
+  await deps.caps.setJSON(key, value);
+  return key;
 }
 
 /** Read the run once and move the gift on from what it says. */

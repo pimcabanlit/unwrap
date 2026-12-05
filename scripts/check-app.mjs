@@ -121,6 +121,11 @@ const CASES = [
   { name: "workshop-empty", path: "/workshop", api: {}, expect: ["No gift on the bench yet"] },
   { name: "workshop-finding", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": { hang: true } }, expect: ["finding your gift"] },
   { name: "workshop-building", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": status({ line: "Writing the oven game in gift/game.js" }) }, expect: ["Writing the oven game"] },
+  // The live elf (Phase 5, task 2): the stream's answers show with no poll; when it ends or fails, polling takes over.
+  { name: "workshop-live", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/stream": { events: [["status", status({ line: "Painting Lola's title screen" }).body]] }, "GET /api/gifts/:id/status": { hang: true } }, expect: ["Painting Lola's title screen"] },
+  { name: "workshop-live-ready", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/stream": { events: [["status", status({ line: "Writing the oven game" }).body], ["status", status({ state: "ready", runState: "done", previewState: "ready", preview: PREVIEW, tweaksLeft: 2 }).body], ["end", { reason: "settled" }]] }, "GET /api/gifts/:id/status": { hang: true } }, expect: ["Wrap it up"] },
+  { name: "workshop-live-ended", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/stream": { events: [["status", status({ line: "Painting Lola's title screen" }).body], ["end", { reason: "time" }]] }, "GET /api/gifts/:id/status": status({ line: "Testing the oven game by polling" }) }, expect: ["Testing the oven game by polling"] },
+  { name: "workshop-stream-down", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/stream": { status: 502, html: "<h1>Bad gateway</h1>" }, "GET /api/gifts/:id/status": status({ line: "Writing the oven game by polling" }) }, failing: true, expect: ["Writing the oven game by polling"] },
   { name: "workshop-checking", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": status({ state: "checking", runState: "done", previewState: "ready" }) }, expect: ["checking the gift"] },
   { name: "workshop-queued", path: `/workshop/${GIFT}`, api: { ...home, "GET /api/gifts/:id/status": status({ state: "queued", runState: null, startedAt: null, place: 2 }) }, expect: ["Your place in line", "in line for the bench", "Para kay Lola Ising"] },
   { name: "workshop-resting", path: `/workshop/${GIFT}`, api: { ...home, "GET /api/gifts/:id/status": status({ state: "resting", runState: null, message: "Tala's elves are resting for a bit. Your draft is saved, so try again later, or unwrap a sample gift." }) }, expect: ["The elves are resting", "Para kay Lola Ising"] },
@@ -183,13 +188,21 @@ async function check(browser, c, vp, motion) {
   await page.route("**/api/**", async (route) => {
     const req = route.request();
     const key = routeKey(req.method(), new URL(req.url()).pathname);
-    const answer = c.api[key];
+    // The making page opens the stream first (Phase 5, task 2). A case that doesn't script it gets a 204,
+    // which ends an EventSource quietly, so the page polls as it would with no server.
+    const answer = c.api[key] ?? (key === "GET /api/gifts/:id/stream" ? { status: 204 } : undefined);
     if (!answer) {
       unanswered.add(key);
       return route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ error: { code: "not_found", message: "No fixture" } }) });
     }
     if (answer.hang) return; // never answered: the page's loading state
     if (answer.abort) return route.abort("internetdisconnected");
+    if (answer.status === 204) return route.fulfill({ status: 204, body: "" });
+    if (answer.events) {
+      const body = answer.events.map(([event, data]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`).join("");
+      return route.fulfill({ status: 200, contentType: "text/event-stream", headers: { "cache-control": "no-store" }, body });
+    }
+    if (answer.html) return route.fulfill({ status: answer.status, contentType: "text/html", body: answer.html });
     return route.fulfill({ status: answer.status, contentType: "application/json", body: JSON.stringify(answer.body) });
   });
   // The gift's preview is another site: the reveal goes there once the lid pops; never followed here.
