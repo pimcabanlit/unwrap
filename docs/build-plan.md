@@ -497,7 +497,7 @@ This is the path the home page leads a judge through.
 
 | Time | What the judge sees | What it proves |
 | --- | --- | --- |
-| 0:00–0:15 | The barrio at night: "Give a gift built just for them.", the countdown to Noche Buena, two sample gifts on the tiangge's stalls and "Make a gift" | The idea in one line, and a world worth staying in |
+| 0:00–0:15 | The barrio at night: "Give a gift built just for them", the countdown to Noche Buena, two sample gifts on the tiangge's stalls and "Make a gift" | The idea in one line, and a world worth staying in |
 | 0:15–0:40 | They unwrap a sample: pull the ribbon, tear the paper, then lola rescuing rice cakes from the oven, with her photo on the title screen and the letter unfolding on a win | It delights before it asks for anything |
 | 0:40–1:10 | "Make a gift": Tala's chat, a few short questions and a photo, filling the memory box | Anyone can do it, with no prompting skill |
 | 1:10–2:00 | The workshop: Tala's bubble shows the agent's real current task, the stations light as it works, and the catch-the-parols game fills the wait. A run takes minutes (spike 1 gives the number), so the page says how long and lets them keep exploring the samples. With Netlify Server (Phase 5), the bubble changes as the run does, over a stream. The ⓘ drawer names the primitive behind each screen | An Agent Runner is the core feature, live, with Week 1's second primitive behind the elf |
