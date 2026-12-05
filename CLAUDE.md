@@ -43,7 +43,7 @@ Both sit on Pim's team `ephraim-cabanlit`. Use `--project <name>` with `netlify 
 | Build check | After each session, check the diff touches only the two editable files, the preview loads and `content.json` fills every slot; if not, send one automatic fix request as a follow-up | `netlify-functions` |
 | Interview answers, photos, gift records, per-visitor caps | Netlify Blobs, Image CDN for photos | `netlify-blobs`, `netlify-image-cdn` |
 | Private link and unwrapping reveal | Edge Functions or Functions | `netlify-edge-functions`, `netlify-functions` |
-| Thank-you notes from the recipient (stretch) | Netlify Forms | `netlify-forms` |
+| Thank-you notes from the recipient (Phase 5, task 4) | A function and Netlify Blobs, not Netlify Forms (Pim, Dec 5: one copy of each note, deleted by the takedown) | `netlify-functions`, `netlify-blobs` |
 
 The API details come from Netlify's OpenAPI spec (checked December 3; the operations, fields and error codes the app uses are listed in `docs/architecture.md`), not from a skill. The spec marks the upload URL endpoint internal, so don't depend on it. Check each endpoint against the spec again before writing code that calls it.
 
