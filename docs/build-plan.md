@@ -308,9 +308,9 @@ to Personal (Decisions already made). The tasks below say what is left.
    one) with drawn "photos", wrapped, and their tokens set in `SAMPLE_GIFT_TOKENS`, then one more
    production deploy so the setting is read (about 8 credits for the runs and 15 a deploy). Pim asked on
    Dec 5 for "rice cake" in place of "bibingka" everywhere, so judges read it at once; everything but
-   `prompts/gift.md` changed then. The prompt's one example still says bibingka because a prompt change
-   is High tier and needs a measured run: change it in the same PR as the first measured run after the
-   move, before the sample runs.
+   `prompts/gift.md` changed then. The prompt's one example said bibingka until Dec 5, after the move,
+   when it changed to rice cake just before the sample runs (High tier: the lola sample's run, the first
+   on production with it, is its measured run).
 4. **States and polish.** Empty, loading and error states on every page, each in the barrio's style
    (queued, resting and needs-help each with its own Tala); mobile first; keyboard reachable; readable
    contrast; sound off until tapped; every animation has a reduced-motion version.

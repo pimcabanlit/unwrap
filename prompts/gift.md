@@ -61,8 +61,8 @@ spaces at the start or end of a string. Lengths are in characters.
 
 Read the current `gift/game.js` first: it is a working example of the API below. Then replace it
 with a new game built around the inside joke (and the place, if there is one). The recipient
-should recognise themselves in it within seconds. Example: "she always burns the bibingka" became a
-game where you tap bibingka out of the oven before they turn black.
+should recognise themselves in it within seconds. Example: "she always burns the rice cake" became a
+game where you tap rice cakes out of the oven before they turn black.
 
 The file is one ES module that exports one function:
 
