@@ -1,6 +1,7 @@
-// Short sounds and the home page's maracas loop, made in the browser with the Web Audio API: no audio
-// files, no recorded or third-party music. Off by default; nothing plays until the visitor turns sound on
-// (docs/look-and-feel.md, Sound).
+// Short sounds and the Christmas loop of the home page and Tala's chat, made in the browser with the Web
+// Audio API: no audio files, no recorded or third-party music. On by default (Pim, Dec 5), but browsers
+// only allow sound after the visitor's first tap or key press, so nothing plays before one; the sound
+// button mutes it (docs/look-and-feel.md, Sound).
 
 export type SoundName = "chime" | "pop" | "blip" | "thud" | "rip" | "fanfare";
 
@@ -16,7 +17,7 @@ const SOUNDS: Record<SoundName, Tone[]> = {
 };
 
 let ctx: AudioContext | null = null;
-let on = false;
+let on = true;
 const listeners = new Set<(on: boolean) => void>();
 
 export function soundOn(): boolean {
@@ -29,21 +30,42 @@ export function onSoundChange(listener: (on: boolean) => void): () => void {
   return () => listeners.delete(listener);
 }
 
-/** Turn sound on or off. Must be called from a tap or key press, so the browser allows audio. */
-export function setSound(next: boolean): boolean {
-  if (next && !ctx) {
+/** Make the audio context. Only works from a tap or key press, which browsers require before any sound. */
+function wake(): boolean {
+  if (!ctx) {
     try {
       ctx = new AudioContext();
     } catch (err) {
       console.warn("Sound is not available in this browser", err);
-      on = false;
-      return on;
+      return false;
     }
   }
-  if (next) void ctx?.resume();
+  void ctx.resume();
+  return true;
+}
+
+/** Turn sound on or off. Must be called from a tap or key press, so the browser allows audio. */
+export function setSound(next: boolean): boolean {
+  if (next && !wake()) next = false;
   on = next;
   for (const listener of listeners) listener(on);
   return on;
+}
+
+/**
+ * Sound is on from the start, but the browser holds it until the visitor first taps or presses a key:
+ * that first gesture anywhere wakes it (except on the sound button itself, which decides on its own).
+ */
+export function armSound(): void {
+  if (typeof window === "undefined") return;
+  const first = (e: Event) => {
+    if (e.target instanceof Element && e.target.closest("[data-sound-toggle]")) return;
+    window.removeEventListener("pointerdown", first, true);
+    window.removeEventListener("keydown", first, true);
+    if (on && !ctx && wake()) for (const listener of listeners) listener(on);
+  };
+  window.addEventListener("pointerdown", first, true);
+  window.addEventListener("keydown", first, true);
 }
 
 export function play(name: SoundName): void {
@@ -221,6 +243,23 @@ export function startMusic(): void {
   }, 60);
   music = { timer, out };
 }
+let holders = 0;
+
+/**
+ * Keep the loop playing while a page needs it; returns the release. A page that hands over to another
+ * that also holds it (the home page to Tala's chat) keeps it going without a restart.
+ */
+export function holdMusic(): () => void {
+  holders++;
+  startMusic();
+  const off = onSoundChange((now) => (now ? startMusic() : stopMusic()));
+  return () => {
+    off();
+    holders--;
+    setTimeout(() => { if (holders === 0) stopMusic(); }, 300);
+  };
+}
+
 /** Fade the loop out and stop it. */
 export function stopMusic(): void {
   if (!music || !ctx) return;

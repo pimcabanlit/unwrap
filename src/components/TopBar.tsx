@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { LogoMark } from "../art/art.tsx";
 import { countdownAt, pad2 } from "../lib/countdown.ts";
-import { play, setSound } from "../lib/sound.ts";
+import { onSoundChange, play, setSound, soundOn } from "../lib/sound.ts";
 import { Link } from "../router.tsx";
 import { useNow } from "./hooks.ts";
 
@@ -27,14 +27,15 @@ function Countdown() {
 }
 
 function SoundButton() {
-  const [on, setOn] = useState(false);
+  const [on, setOn] = useState(soundOn);
+  useEffect(() => onSoundChange(setOn), []);
   const toggle = () => {
     const next = setSound(!on);
     setOn(next);
     if (next) play("chime");
   };
   return (
-    <button type="button" className="iconbtn teal" onClick={toggle} aria-pressed={on} aria-label="Sound" title={on ? "Sound is on" : "Sound is off"}>
+    <button type="button" className="iconbtn teal" data-sound-toggle onClick={toggle} aria-pressed={on} aria-label="Sound" title={on ? "Sound is on" : "Sound is off"}>
       {on ? (
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" /><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" /></svg>
       ) : (

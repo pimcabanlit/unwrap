@@ -129,14 +129,18 @@ blocks outside fonts, and the agent never picks a font.
 
 ## Sound
 
-- **Off by default.** A sound button in the top bar turns it on; nothing plays before a tap.
+- **On by default** (Pim, Dec 5). Browsers let a page play sound only after the visitor's first tap or
+  key press, so the music starts on that first touch anywhere on the page; the sound button in the top
+  bar mutes it (and turning sound on again counts as the tap). The choice lives in memory only, never in
+  storage, so the privacy notice's two cookies stay the only things kept.
 - Short sounds made in the browser with the Web Audio API: a chime, a pop, a blip, a rip, a fanfare.
   No audio files and no third-party sounds or music. The gift's song is a title only.
-- On the home page, once sound is on, a quiet Christmas loop of our own plays with the maracas kept in
+- On the home page and in Tala's chat (the interview), a quiet Christmas loop of our own plays with the maracas kept in
   (Pim, Dec 5: "christmas-y and festive ... with the maracas essence", not game-like): sleigh bells on
   every eighth note, maracas on the offbeats with a roll every second bar, warm pad chords, a soft bass
   and a glockenspiel tune in G major, in a little reverb, made with Web Audio (`LOOP` in
-  `src/lib/sound.ts`). It fades in, and stops when the visitor mutes or leaves the page.
+  `src/lib/sound.ts`). It fades in, carries on without a break from the home page into the chat, and stops when the visitor
+  mutes or leaves both.
 - Sound adds to a moment, never carries it: everything works muted.
 
 ## The top bar
@@ -153,11 +157,12 @@ On every screen of `unwrap-pim`, fixed at the top:
 
 ## Screen by screen
 
-**Home.** The headline "Give a gift built just for them" (no full stop; Pim, Dec 5) with "Make a gift" and "Unwrap a sample", and
+**Home.** The headline "Give a gift built for someone you love" (no full stop; Pim, Dec 5) with "Make a gift" and "Unwrap a sample", and
 a little below them one parol hanging from a string of bulb lights strung across the street, like the
 bulbs that divide the page, swaying from its ring
 (Pim, Dec 5: no kicker or lead line above or below the headline, no small parols at the sides, and the wire as a
-string of bulbs). The night around it moves slowly: a crescent moon that glows (not on a phone, where it would crowd the headline), four-point
+string of bulbs on a thin soft-gold wire, not a dark one; the headline says "someone you love", since
+"them" sounded transactional). The night around it moves slowly: a crescent moon that glows (not on a phone, where it would crowd the headline), four-point
 sparkles that twinkle at the sides, a shooting star now and then, fireflies drifting up from the street,
 and two layers of stars drifting at different speeds; a sparse starfield drifts behind the rest of the
 page too. None of it moves with reduced motion. The route's three stops put each title beside its
@@ -222,7 +227,7 @@ paper to tear it, and the lid pops, then the tab opens the gift. "Take this gift
 the next visitor" there instead; Pim, Dec 5). No sign-in,
 `noindex`. A link pasted into a chat previews as the share card: the box in parol paper and a gold
 ribbon under the night sky, "A gift for you" and "Pull the ribbon to open it", the same for every gift
-(`public/share/gift.jpg`; the home page's card says "Give a gift built just for them"). Built Dec 5 (`src/pages/Reveal.tsx`): three taps tear the paper, the scene and the hint take
+(`public/share/gift.jpg`; the home page's card says "Give a gift built for someone you love"). Built Dec 5 (`src/pages/Reveal.tsx`): three taps tear the paper, the scene and the hint take
 the gift's palette, confetti flies when the lid pops, and with reduced motion the box shows with one
 "Open" button and the page fades. "Take this gift down" opens a confirm ("Take this gift down?", "Keep
 it", "Take it down") in place; after it, and for an unknown link, the page is the plain grey "This gift

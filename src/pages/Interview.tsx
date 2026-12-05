@@ -5,7 +5,7 @@ import { answerProblem, clean, FIELD_ORDER, FIELDS, length, PHOTO_LIMITS, RELATI
 import { isUnkind, KIND_MESSAGE } from "../../shared/content-check.ts";
 import * as api from "../lib/api.ts";
 import { PhotoError, resizePhoto } from "../lib/resize.ts";
-import { play } from "../lib/sound.ts";
+import { holdMusic, play } from "../lib/sound.ts";
 import { LINES, MEMORY_COUNT, OTHER_RELATIONSHIP, PHOTO_QUESTION, QUESTIONS, shownAnswer, type Question } from "../lib/talk.ts";
 import { GIFT_ID } from "../lib/routes.ts";
 import { Link, useNav } from "../router.tsx";
@@ -100,6 +100,8 @@ const RELATIONSHIP_VALUES: readonly string[] = RELATIONSHIPS;
 
 /** Tell Tala: the privacy notice, then the questions one at a time, the photos, and the review step. */
 export function Interview() {
+  // The same Christmas loop as the plaza plays while the giver talks to Tala.
+  useEffect(() => holdMusic(), []);
   const still = useReducedMotion();
   const { navigate } = useNav();
   const [msgs, setMsgs] = useState<Msg[]>([]);
