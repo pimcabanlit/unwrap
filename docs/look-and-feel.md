@@ -155,7 +155,7 @@ On every screen of `unwrap-pim`, fixed at the top:
 **Home.** The headline "Give a gift built just for them." with "Make a gift" and "Unwrap a sample", and
 under them one parol hanging from a thin, faded wire strung across the street, swaying from its ring
 (Pim, Dec 5: no kicker or lead line above or below the headline, no small parols at the sides, and a wire
-that doesn't pull the eye). The night around it moves slowly: a crescent moon that glows, four-point
+that doesn't pull the eye). The night around it moves slowly: a crescent moon that glows (not on a phone, where it would crowd the headline), four-point
 sparkles that twinkle at the sides, a shooting star now and then, fireflies drifting up from the street,
 and two layers of stars drifting at different speeds; a sparse starfield drifts behind the rest of the
 page too. None of it moves with reduced motion. The route's three stops put each title beside its

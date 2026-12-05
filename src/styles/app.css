@@ -107,7 +107,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 @keyframes shoot { 0% { opacity: 0; translate: 0 0; } 2% { opacity: 1; } 9% { opacity: 0; translate: -260px 95px; } 100% { opacity: 0; translate: -260px 95px; } }
 .firefly { position: absolute; bottom: 120px; width: 5px; height: 5px; border-radius: 50%; background: #FFD66B; box-shadow: 0 0 10px 3px rgba(255, 200, 61, .55); opacity: 0; animation: firefly 15s ease-in-out infinite; }
 @keyframes firefly { 0% { opacity: 0; translate: 0 0; } 15% { opacity: .9; } 50% { translate: 24px -150px; } 85% { opacity: .7; } 100% { opacity: 0; translate: -10px -300px; } }
-@media (max-width: 640px) { .moon { left: 6%; top: 24px; width: 40px; height: 40px; box-shadow: 10px 5px 0 0 #FFE7A8; } .shoot.two, .firefly:nth-of-type(n+4) { display: none; } }
+@media (max-width: 640px) { .moon, .shoot.two, .firefly:nth-of-type(n+4) { display: none; } }
 @media (prefers-reduced-motion: reduce) { .shoot, .firefly { display: none; } }
 .plaza-copy { position: relative; z-index: 3; display: grid; gap: 18px; justify-items: center; max-width: 900px; }
 .plaza-copy .h-xl span { color: var(--gold); display: inline-block; }
