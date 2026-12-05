@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { MemoryBox, MemoryToken, TalaFace, type MemoryTokenKind } from "../art/art.tsx";
+import { MemoryBox, TalaFace, type MemoryTokenKind } from "../art/art.tsx";
 import { useReducedMotion } from "../components/hooks.ts";
 import { answerProblem, clean, FIELD_ORDER, FIELDS, length, PHOTO_LIMITS, RELATIONSHIPS, type AnswerField, type Answers } from "../../shared/interview.ts";
 import { isUnkind, KIND_MESSAGE } from "../../shared/content-check.ts";
 import * as api from "../lib/api.ts";
 import { PhotoError, resizePhoto } from "../lib/resize.ts";
 import { play } from "../lib/sound.ts";
-import { LINES, MEMORY_COUNT, OTHER_RELATIONSHIP, PHOTO_QUESTION, QUESTIONS, shownAnswer, TOKEN_SLOTS, type Question } from "../lib/talk.ts";
+import { LINES, MEMORY_COUNT, OTHER_RELATIONSHIP, PHOTO_QUESTION, QUESTIONS, shownAnswer, type Question } from "../lib/talk.ts";
 import { GIFT_ID } from "../lib/routes.ts";
 import { Link, useNav } from "../router.tsx";
 
@@ -30,7 +30,6 @@ const sendIcon = (
 function Notice({ onStart }: { onStart: () => void }) {
   return (
     <section className="notice-card" aria-labelledby="notice-title">
-      <span className="kicker">Before we start</span>
       <b id="notice-title">What happens to your answers</b>
       <ul>
         <li>Your answers and up to three photos are saved in Unwrap's storage on Netlify, under a random gift ID. No account, no email.</li>
@@ -372,7 +371,7 @@ export function Interview() {
             <div className="av"><TalaFace /></div>
             <div>
               <b id="iv-title">Tala</b>
-              <small>Head elf · building gifts tonight</small>
+              <small>Head elf</small>
             </div>
             <div className="spacer" />
             {(msgs.length > 0 || giftId) && !confirmDelete && (
@@ -480,13 +479,7 @@ export function Interview() {
         </section>
         <div className="boxcol">
           <div className="memorybox">
-            <MemoryBox />
-            <div className="tokens" aria-hidden="true">
-              {tokens.map((kind, i) => {
-                const s = TOKEN_SLOTS[i % TOKEN_SLOTS.length]!;
-                return <div key={`${kind}-${i}`} className="token" style={{ left: `${s.left}%`, top: `${s.top}%`, rotate: `${s.rotate}deg` }}><MemoryToken kind={kind} /></div>;
-              })}
-            </div>
+            <MemoryBox tokens={tokens} />
           </div>
           <div>
             <div className="boxcount" role="status">{tokens.length} of {MEMORY_COUNT} memories</div>

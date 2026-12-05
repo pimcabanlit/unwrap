@@ -83,6 +83,7 @@ node scripts/serve-template.mjs              # the template at http://127.0.0.1:
 node scripts/check-template.mjs --shots <dir>   # every browser check of the template in Chromium (Playwright), with screenshots
 npm run build && node scripts/check-app.mjs --shots <dir>   # every page of the app in every state (mocked API) at 375px and 1280px, reduced motion off and on, with screenshots (--only <name>)
 npm run build && node scripts/make-share-cards.mjs   # after changing the art or the cards' words: redraws public/share/home.jpg and gift.jpg (1200x630, under 300 KB); commit them
+node scripts/art-lab.mjs <out.png>             # after changing src/art/art.tsx: Tala, the memory box and the gift boxes on one sheet (plus <out>-gifts.png at 2x), to check a drawing by eye
 node scripts/fill-gift-prompt.mjs prompts/examples/lola-bibingka.json   # prompts/gift.md filled with one gift's answers
 npm run embed:prompt                         # after changing a prompt in prompts/ (gift.md, fix.md, tweak.md): rewrites prompts/prompts.generated.mts, which the functions send (a test fails while they differ)
 node template/tools/check-gift.mjs --gift-id <id> --photos <n>          # the agent's own check of template/gift/ (the agent runs it as tools/check-gift.mjs)

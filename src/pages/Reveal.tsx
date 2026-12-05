@@ -190,7 +190,7 @@ function Box({ gift, token, onTakenDown }: { gift: RevealedGift; token: string; 
     else tear(r.left + r.width / 2, r.top + r.height / 2);
   };
 
-  const tag = { to: `Para kay ${gift.to}`, from: `from ${gift.from}` };
+  const tag = { to: `For ${gift.to}`, from: `from ${gift.from}` };
   const hint = open ? "Ta-da!" : still ? "Open it when you're ready" : stage === 0 ? "Pull the ribbon" : "Now tear the paper!";
   const sub = open ? "" : still ? "" : stage === 0 ? "Drag it, or tap the box" : `Tap the box ${TEARS - stage + 1 === 1 ? "once more" : `${TEARS - stage + 1} times`}`;
   const tears = Math.min(Math.max(0, stage - 1), TEARS - 1);

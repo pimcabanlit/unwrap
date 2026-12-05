@@ -46,8 +46,9 @@ na bato, a jeepney, banig, bibingka, Noche Buena.
 4. **Tala's lines are ours.** Tala speaks fixed lines written in the app, chosen by code, never by a
    model. She may echo the giver's answer back (as text, never markup), and that is the only giver text
    in her mouth.
-5. **Filipino Christmas, our own.** Tagalog where it is warm and clear ("Para kay Lola Ising",
-   "Salamat"), English for everything a judge must understand. No third-party characters, brands,
+5. **Filipino Christmas, our own.** Tagalog where it is warm and clear ("Salamat", "Maligayang
+   Pasko!"), English for everything a judge must understand, gift tags included ("For Lola Ising";
+   Pim, Dec 5: judges might not read "Para kay"). No third-party characters, brands,
    music or lyrics.
 6. **Phone first.** Designed at 375px, checked at 1280px. No sideways scroll at any width.
 
@@ -111,6 +112,12 @@ blocks outside fonts, and the agent never picks a font.
   (`box-shadow: 0 4px 0 <darker>`), and presses down when tapped.
 - Strings of bulb lights divide the home page's districts.
 - Illustrations are flat SVG drawn for Unwrap: no stock art, no photos except the giver's own.
+- Drawn the way the thing is built (Pim, Dec 5). Tala's pictures go back to front: her bob, pointed
+  ears tucked under her face, the face, then her green hat over it, its gold band on her forehead and its
+  tip flopping to one side with the star. Her sleeves end in hands: one grips the mallet's handle with
+  the thumb over it, one holds the ticket, one waves open. A gift's ribbon has an edge shade and a sheen,
+  passes under the lid's shadow, and ends in a bow with two loops, a knot and two notched tails; the
+  reveal's "pull" is the ribbon's loose end, and the tag hangs on a string from the bow.
 
 ## Motion
 
@@ -141,11 +148,12 @@ On every screen of `unwrap-pim`, fixed at the top:
 
 ## Screen by screen
 
-**Home.** The headline "Give a gift built just for them." with "Make a gift" and "Unwrap a sample".
-Below: the tiangge with the two sample gifts as stalls (one tap unwraps one, no run), the workshop window
+**Home.** The headline "Give a gift built just for them." with "Make a gift" and "Unwrap a sample", and
+under them one parol hanging from a wire strung across the street, swaying from its ring (Pim, Dec 5: no
+kicker or lead line above or below the headline, and no small parols at the sides). Below: the tiangge with the two sample gifts as stalls (one tap unwraps one, no run), the workshop window
 with its real sign, the jeepney route with the three stops (tell Tala, watch it get built, wrap and
 send), and the privacy promise on capiz. Built Dec 5: a stall with a live sample behind it is a link with
-"Para kay {recipient}", "from {giver}" and "Unwrap it", in the sample's own paper and ribbon; one with none
+"For {recipient}", "from {giver}" and "Unwrap it", in the sample's own paper and ribbon; one with none
 says "Opening soon" with what it will hold, and while the list loads it says "Setting out the gift…". The
 sign says "The bench opens soon" until a start could run, "The elves are resting" during the credit pause,
 or how many gifts are in line, from `GET /api/workshop`; it never shows a "benches free" count, since
@@ -156,7 +164,10 @@ anything (what is stored, that an AI agent builds the gift from the answers, tha
 how long it is kept, and the one-tap takedown). Then Tala's chat, one question per bubble, the composer
 below with the cap shown as you type (`12 / 300`). Lists are tap-to-pick chips. The photo step says
 plainly that photos stay in Unwrap. The memory box fills as answers come in. Before the build, the notice
-is shown again in short, then "Build it, Tala!". A refusal that waiting fixes (the elves resting, a full line, today's
+is shown again in short, then "Build it, Tala!". The chat's header names Tala as "Head elf", and "Start
+over" is a quiet outlined pill, not an underlined link (Pim, Dec 5). The memory box is open at the top:
+each answer drops in as a token that settles into tissue paper inside it, its lower half hidden by the
+box's front, the first in front and later ones further back (`MemoryBox` in `src/art/art.tsx`). A refusal that waiting fixes (the elves resting, a full line, today's
 caps, the bench not open yet) is shown in Tala's words with "Unwrap a sample gift meanwhile" beside it.
 
 **Making.** Tala hammers at the bench. Her bubble shows the run's `current_task` (cut to 140 characters,
@@ -189,13 +200,13 @@ note in place of the box. "Wrap it up" opens the wrapping table (Phase 3, task 3
 **Send.** Pick the paper (banig, parol, capiz) and the ribbon (leaf green, gold, red), stored as the
 gift's `wrap`; the tag shows the recipient's and giver's names from the answers. "Wrap it and get the
 link" shows the link once, with Copy and "Open it as they will". Built Dec 5
-(`src/components/WrapTable.tsx`): the tag reads "Para kay {recipient}" and "from {giver}" and isn't
+(`src/components/WrapTable.tsx`): the tag reads "For {recipient}" and "from {giver}" and isn't
 edited (the mockup's tag fields became the answers' names), a line under the buttons says a wrapped gift
 takes no more changes, the link card takes the focus so it is in view and read out, and a wrapped gift's
 workshop page says its link was shown once.
 
-**Reveal.** The gift's palette, the box in the chosen paper and ribbon, the tag ("Para kay Lola Ising,
-from Mara"), and the hint "Pull the ribbon". Drag the ribbon (or tap, or Enter) to untie it, tap the
+**Reveal.** The gift's palette, the box in the chosen paper and ribbon, the tag ("For Lola Ising,
+from Mara", on a string tied to the bow), and the hint "Pull the ribbon". Drag the ribbon (or tap, or Enter) to untie it, tap the
 paper to tear it, and the lid pops, then the tab opens the gift. "Take this gift down" sits under the box (a sample gift shows "Everyone can open it, so it stays up for
 the next visitor" there instead; Pim, Dec 5). No sign-in,
 `noindex`. A link pasted into a chat previews as the share card: the box in parol paper and a gold

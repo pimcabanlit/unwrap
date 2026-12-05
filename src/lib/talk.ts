@@ -96,13 +96,6 @@ export const LINES = {
 /** The memory box holds nine memories: the eight answers and the photos. */
 export const MEMORY_COUNT = 9;
 
-/** Where each memory lands in the box (percent of the box's opening) and how it tilts. */
-export const TOKEN_SLOTS: Array<{ left: number; top: number; rotate: number }> = [
-  { left: 2, top: 8, rotate: -8 }, { left: 38, top: 0, rotate: 6 }, { left: 72, top: 6, rotate: -4 },
-  { left: 8, top: 46, rotate: 10 }, { left: 42, top: 40, rotate: -12 }, { left: 76, top: 48, rotate: 5 },
-  { left: 22, top: 78, rotate: -6 }, { left: 58, top: 80, rotate: 12 }, { left: 40, top: 64, rotate: -3 },
-];
-
 /** The giver's answer as it appears in the review step. */
 export function shownAnswer(field: AnswerField, value: string): string {
   if (!value) return "Skipped";
