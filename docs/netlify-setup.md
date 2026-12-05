@@ -193,10 +193,13 @@ Filled in from spike 1 and then from real gifts. Credits are each session's `usa
 
 In the order they block work:
 
-1. **Plan and credits (Pim):** Free for now (Dec 4); revisit after spike 1's credits. The allowance ran
-   out on Dec 5 and Pim chose to stay on Free until Jan 2 (lesson 23): production deploys and Agent
-   Runners stay paused until then. The AI Credit
-   Usage Limit is still open, and is needed before any spike run.
+1. **Plan and credits (Pim):** the allowance ran out on Dec 5 (lesson 23), so production deploys and Agent
+   Runners are paused. Pim will move the team to **Personal** once the phases are built (Dec 5), target
+   **Mon Dec 7, 9:00 AM Manila**, and then set the AI Credit Usage Limit below the new balance. The launch
+   after the move, each step with Pim's go-ahead: the template's Drop redeploy (with the CSP `<meta>`
+   tag), the settings in follow-up 4, a production deploy of `unwrap-pim`, the two sample gifts made
+   through the app (about 8 credits), `SAMPLE_GIFT_TOKENS`, and the final production deploy that reads it.
+   Each production deploy costs 15 credits.
 2. **Go-ahead for the spike runs (Pim),** with the agents and models named.
 3. **Create the template project** and deploy it (Pim's go-ahead; steps in "The gift template project"
    above). Done Dec 4, public, with no Drawer setting and 90-day deletion; then set `TEMPLATE_SITE_ID`
@@ -211,6 +214,8 @@ In the order they block work:
    - `CAP_RUNS_PER_DAY`, from the cost plan. It has no default, so no run starts without it.
    - Optional: `GIFT_AGENT`, `GIFT_MODEL`, `GIFT_EFFORT` (default `claude`, `claude-haiku-5-5`, `low`),
      `CAP_GIFTS_PER_VISITOR_PER_DAY` (1), `CAP_QUEUE_LENGTH` (10).
+   - `SAMPLE_GIFT_TOKENS`: the two sample gifts' link tokens, once they are made (Phase 4, task 3). Not
+     secret: the samples are public, and these links can't take them down.
 5. **Claude Code Review:** add the repo in claude.ai so pull requests get the reviewer that reads
    `REVIEW.md`. Branch protection on `main` needs GitHub Pro for a private repo, so for now merging after
    review is a habit, not a rule GitHub enforces.

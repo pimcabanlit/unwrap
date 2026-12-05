@@ -9,6 +9,13 @@
 //   POST /api/reveal/takedown     the link holder takes the gift down: hidden at once, then its photos,
 //                                 answers and link deleted, the run archived and its preview deploys
 //                                 deleted through the Agent Runners module.
+//   GET  /api/samples             the home page's tiangge: the sample gifts listed in SAMPLE_GIFT_TOKENS,
+//                                 each with the box its reveal draws. Their tokens are public by design.
+//
+// A sample's link can't take it down (Pim, Dec 5): every visitor holds it, so one tap would empty the
+// tiangge for everyone, and a sample is fictional, so its takedown protects no one. This is the one place
+// code treats a sample differently, and it reads which links are samples from the setting, never from IDs
+// in code (REVIEW.md, rule 11).
 //
 // Tokens travel in request bodies, never in a function's URL, and are never logged or stored.
 
@@ -28,6 +35,8 @@ export type LinkDeps = {
   now: Date;
   /** The module, or null while the token isn't set: then a takedown hides and deletes, and logs what it couldn't. */
   runner: AgentRunners | null;
+  /** SAMPLE_GIFT_TOKENS, read with `sampleTokens`: the sample gifts' links, which no one can take down. */
+  sampleTokens: readonly string[];
 };
 
 export const LINK_MESSAGES = {
@@ -35,7 +44,25 @@ export const LINK_MESSAGES = {
   wrapped: "This gift is already wrapped. Its link was shown once, when it was wrapped.",
   busy: "Tala is busy with this gift. Try again in a moment.",
   gone: "This gift isn't here any more.",
+  sample: "This is a sample gift that everyone can open, so it stays up for the next visitor.",
 } as const;
+
+/** At most this many sample gifts are read from the setting (the tiangge has two stalls). */
+export const SAMPLES_MAX = 4;
+
+/**
+ * SAMPLE_GIFT_TOKENS as a list: comma-separated, each a well-formed link token, no repeats, at most
+ * SAMPLES_MAX. Anything else in the setting is left out (and never logged: it may be a token).
+ */
+export function sampleTokens(setting: string | undefined): string[] {
+  const out: string[] = [];
+  for (const part of (setting ?? "").split(",")) {
+    const token = part.trim();
+    if (TOKEN.test(token) && !out.includes(token)) out.push(token);
+    if (out.length === SAMPLES_MAX) break;
+  }
+  return out;
+}
 
 /** A link token: 32 bytes as base64url, no padding. */
 export const TOKEN = /^[A-Za-z0-9_-]{43}$/;
@@ -103,23 +130,52 @@ async function giftForToken(deps: LinkDeps, token: unknown): Promise<{ gift: Gif
 
 const gone = (): Response => json(404, { live: false, message: LINK_MESSAGES.gone });
 
+/** What the reveal page draws for a live, wrapped gift. */
+export type RevealedBox = {
+  live: true; palette: GiftRecord["palette"]; wrap: NonNullable<GiftRecord["wrap"]>; to: string; from: string; preview: string; sample: boolean;
+};
+
+/** The box a token opens, or null when it opens nothing: unknown, not live, not wrapped or its answers gone. */
+async function liveBox(deps: LinkDeps, token: unknown): Promise<RevealedBox | null> {
+  const found = await giftForToken(deps, token);
+  if (!found) return null;
+  const { gift } = found;
+  if (!isLive(gift, deps.now) || gift.wrap === null || gift.linkCreatedAt === null || gift.preview === null) return null;
+  const answers = (await deps.answers.get(gift.id, { type: "json" })) as Partial<Answers> | null;
+  if (!answers?.recipientName || !answers.giverName) return null;
+  return {
+    live: true, palette: gift.palette, wrap: gift.wrap, to: answers.recipientName, from: answers.giverName, preview: gift.preview,
+    sample: deps.sampleTokens.includes(token as string),
+  };
+}
+
 /** POST /api/reveal: what the reveal page needs for a live gift. Read-only. */
 export async function revealGift(req: Request, deps: LinkDeps): Promise<Response> {
   if (crossSite(req)) return crossSiteProblem();
   try {
     const body = await readJson(req, BODY_MAX_BYTES);
     if ("response" in body) return body.response;
-    const found = await giftForToken(deps, (body.value as { token?: unknown } | null)?.token);
-    if (!found) return gone();
-    const { gift } = found;
-    if (!isLive(gift, deps.now) || gift.wrap === null || gift.linkCreatedAt === null) return gone();
-    const answers = (await deps.answers.get(gift.id, { type: "json" })) as Partial<Answers> | null;
-    if (!answers?.recipientName || !answers.giverName) return gone();
-    return json(200, {
-      live: true, palette: gift.palette, wrap: gift.wrap, to: answers.recipientName, from: answers.giverName, preview: gift.preview,
-    });
+    const box = await liveBox(deps, (body.value as { token?: unknown } | null)?.token);
+    return box ? json(200, box) : gone();
   } catch (err) {
     return serverError("reveal", err);
+  }
+}
+
+/**
+ * GET /api/samples: the sample gifts that are live, in the setting's order, each with its link and box.
+ * A sample that was never made, or whose retention date passed, is left out, so its stall stays closed.
+ */
+export async function listSamples(deps: LinkDeps): Promise<Response> {
+  try {
+    const samples: Array<RevealedBox & { link: string }> = [];
+    for (const token of deps.sampleTokens) {
+      const box = await liveBox(deps, token);
+      if (box) samples.push({ ...box, link: `/g/${token}` });
+    }
+    return json(200, { samples });
+  } catch (err) {
+    return serverError("samples", err);
   }
 }
 
@@ -135,7 +191,9 @@ export async function takeDown(req: Request, deps: LinkDeps): Promise<Response> 
   try {
     const body = await readJson(req, BODY_MAX_BYTES);
     if ("response" in body) return body.response;
-    const found = await giftForToken(deps, (body.value as { token?: unknown } | null)?.token);
+    const token = (body.value as { token?: unknown } | null)?.token;
+    if (typeof token === "string" && deps.sampleTokens.includes(token)) return problem(403, "sample", LINK_MESSAGES.sample);
+    const found = await giftForToken(deps, token);
     if (!found) return gone();
     const { gift, hash } = found;
     giftId = gift.id;

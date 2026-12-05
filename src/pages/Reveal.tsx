@@ -53,7 +53,7 @@ export function Reveal() {
       return (
         <div className="scene uw-scene">
           <div className="uw-stage gut" role="status">
-            <span className="uw-sub">A gift for you</span>
+            <h1 className="uw-sub uw-h1">A gift for you</h1>
             <div className="uw-hint">Finding your gift…</div>
           </div>
         </div>
@@ -62,7 +62,7 @@ export function Reveal() {
       return (
         <div className="scene uw-scene">
           <div className="uw-stage gut">
-            <span className="uw-sub">A gift for you</span>
+            <h1 className="uw-sub uw-h1">A gift for you</h1>
             <div className="uw-hint">Something went wrong</div>
             <p className="alt-error" role="alert">{phase.message}</p>
             <button type="button" className="big-btn" onClick={() => setRound((n) => n + 1)}>Try again</button>
@@ -199,7 +199,7 @@ function Box({ gift, token, onTakenDown }: { gift: RevealedGift; token: string; 
     <div className={`scene uw-scene gift-pal${open ? " burst" : ""}${open && still ? " fading" : ""}`} style={paletteStyle(gift.palette)}>
       {!still && <div className="rays" aria-hidden="true" />}
       <div className="uw-stage gut">
-        <span className="uw-sub">A gift for you</span>
+        <h1 className="uw-sub uw-h1">A gift for you</h1>
         <div className="uw-hint" aria-live="polite">{hint}</div>
         {still ? (
           <>
@@ -234,7 +234,9 @@ function Box({ gift, token, onTakenDown }: { gift: RevealedGift; token: string; 
             {confetti.map((c) => <i key={c.id} style={{ background: c.c, "--dx": `${c.dx}px`, "--dy": `${c.dy}px`, "--r": `${c.r}deg` } as CSSProperties} />)}
           </div>
         )}
-        {!open && <TakeDown token={token} onTakenDown={onTakenDown} />}
+        {!open && (gift.sample
+          ? <p className="sample-note">A sample gift about people we made up. Everyone can open it, so it stays up for the next visitor.</p>
+          : <TakeDown token={token} onTakenDown={onTakenDown} />)}
       </div>
     </div>
   );

@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { AgentRunners } from "../../netlify/lib/agent-runners.mts";
 import { createDraft, giftLive, type Deps } from "../../netlify/lib/drafts.mts";
 import { readGift, writeGift, type GiftRecord } from "../../netlify/lib/gift-record.mts";
-import { LINK_MESSAGES, makeLink, revealGift, takeDown, tokenHash, TOKEN, type LinkDeps } from "../../netlify/lib/links.mts";
+import { LINK_MESSAGES, listSamples, makeLink, revealGift, SAMPLES_MAX, sampleTokens, takeDown, tokenHash, TOKEN, type LinkDeps } from "../../netlify/lib/links.mts";
 import { tweaksLeft } from "../../netlify/lib/status.mts";
 import { TWEAK_PROMPT } from "../../prompts/prompts.generated.mts";
 import { tweakGift } from "../../netlify/lib/tweak.mts";
@@ -34,7 +34,7 @@ function world(withRunner = true): World {
   const runner = withRunner
     ? new AgentRunners({ token: "test-token-not-a-real-one", siteId: "template-site-id", deployId: "template-deploy-id", agent: "claude", model: "claude-haiku-5-5", effort: "low" }, fake.env())
     : null;
-  const link: LinkDeps = { gifts: base.gifts, answers: base.answers, photos: base.photos, links, caps: base.caps, now: base.now, runner };
+  const link: LinkDeps = { gifts: base.gifts, answers: base.answers, photos: base.photos, links, caps: base.caps, now: base.now, runner, sampleTokens: [] };
   return Object.assign(base, { links, fake, link });
 }
 
@@ -155,7 +155,7 @@ test("the reveal answers a live gift's box, and every miss alike: unknown, malfo
   const live = await reveal(w, token);
   assert.deepEqual(live, {
     status: 200,
-    body: { live: true, palette: "noche-buena", wrap: { paper: "parol", ribbon: "gold" }, to: "Lola Ising", from: "Mara", preview: PREVIEW },
+    body: { live: true, palette: "noche-buena", wrap: { paper: "parol", ribbon: "gold" }, to: "Lola Ising", from: "Mara", preview: PREVIEW, sample: false },
   });
   assert.ok(!JSON.stringify(live.body).includes("bibingka"), "the reveal sends the tag, never the interview's answers");
 
@@ -286,4 +286,65 @@ test("the module never deletes the template's own deploy, and refuses a malforme
   assert.deepEqual(await runner.deleteDeploy("g", "../sites/other"), { ok: false, failure: { kind: "config", status: 0, code: "bad_deploy_id" } });
   assert.deepEqual(await runner.archiveRun("g", "a/b"), { ok: false, failure: { kind: "config", status: 0, code: "bad_run_id" } });
   assert.equal(fake.requests.length, 0);
+});
+
+// The sample gifts (Phase 4, task 3): ordinary gifts whose links are listed in SAMPLE_GIFT_TOKENS.
+
+test("SAMPLE_GIFT_TOKENS is read as well-formed tokens only, no repeats, at most four", () => {
+  const a = "A".repeat(43);
+  const b = "b".repeat(42) + "_";
+  assert.deepEqual(sampleTokens(undefined), []);
+  assert.deepEqual(sampleTokens(""), []);
+  assert.deepEqual(sampleTokens(` ${a} ,${b},${a}`), [a, b]);
+  assert.deepEqual(sampleTokens(`${a}=,/g/${b},short,${"x".repeat(44)}, ${b}`), [b], "a padded, prefixed, short or long token is left out");
+  const many = Array.from({ length: 6 }, (_, i) => String(i).repeat(43)).join(",");
+  assert.equal(sampleTokens(many).length, SAMPLES_MAX);
+});
+
+test("the tiangge lists each live sample with its link and box, in the setting's order, and leaves out the rest", async () => {
+  const w = world();
+  const lolaGift = await readyGift(w);
+  const lolaToken = tokenOf((await wrap(w, lolaGift, { paper: "banig", ribbon: "leaf" })).body.link);
+  const barkada = await readyGift(w, { palette: "parol" });
+  const barkadaToken = tokenOf((await wrap(w, barkada)).body.link);
+  const never = "Z".repeat(43);
+  w.link.sampleTokens = [barkadaToken, never, lolaToken];
+
+  const list = async () => {
+    const res = await listSamples(w.link);
+    assert.equal(res.headers.get("cache-control"), "no-store");
+    return (await res.json()) as { samples: Array<Record<string, unknown>> };
+  };
+  const { samples } = await list();
+  assert.deepEqual(samples.map((s) => s.link), [`/g/${barkadaToken}`, `/g/${lolaToken}`], "a token that opens nothing is left out");
+  assert.deepEqual(samples[1], {
+    live: true, palette: "noche-buena", wrap: { paper: "banig", ribbon: "leaf" }, to: "Lola Ising", from: "Mara", preview: PREVIEW, sample: true, link: `/g/${lolaToken}`,
+  });
+  assert.ok(!JSON.stringify(samples).includes("bibingka"), "the stalls get the tag, never the interview's answers");
+
+  // A sample past the retention date closes its stall like any gift.
+  w.link.now = new Date("2027-02-01T00:00:00.000Z");
+  assert.deepEqual((await list()).samples, []);
+  w.link.now = new Date("2026-12-05T09:30:00.000Z");
+  w.link.sampleTokens = [];
+  assert.deepEqual((await list()).samples, [], "with no setting the stalls stay closed");
+});
+
+test("a sample's link opens it like any gift but can't take it down; other links still can", async () => {
+  const w = world();
+  const sample = await readyGift(w);
+  const sampleToken = tokenOf((await wrap(w, sample)).body.link);
+  const other = await readyGift(w);
+  const otherToken = tokenOf((await wrap(w, other)).body.link);
+  w.link.sampleTokens = [sampleToken];
+
+  assert.equal((await reveal(w, sampleToken)).body.sample, true);
+  assert.equal((await reveal(w, otherToken)).body.sample, false);
+  assert.deepEqual(await down(w, sampleToken), { status: 403, body: { error: { code: "sample", message: LINK_MESSAGES.sample } } });
+  assert.equal((await readGift(w.gifts, sample.giftId))!.state, "ready", "the sample is untouched");
+  assert.equal((await w.photos.keys(`${sample.giftId}/`)).length, 2);
+  assert.equal(w.fake.requests.length, 0, "nothing was archived or deleted at Netlify");
+  assert.equal((await reveal(w, sampleToken)).status, 200);
+
+  assert.deepEqual(await down(w, otherToken), { status: 200, body: { takenDown: true } });
 });

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { STATIONS, StationIcon, TalaAtBench, TalaFace } from "../art/art.tsx";
+import { STATIONS, StationIcon, TalaAtBench, TalaFace, TalaWaiting } from "../art/art.tsx";
 import { CatchParols } from "../components/CatchParols.tsx";
+import { SampleStalls } from "../components/SampleStalls.tsx";
 import { TweakBench } from "../components/TweakBench.tsx";
 import { WrapTable } from "../components/WrapTable.tsx";
 import { useNow, useReducedMotion } from "../components/hooks.ts";
@@ -171,6 +172,7 @@ function GiftWorkshop({ giftId }: { giftId: string }) {
       return (
         <Scene>
           <div className="altstate" role="status">
+            <div className="alt-pose"><TalaWaiting pose="queued" place={status.place} /></div>
             <span className="kicker">Your place in line</span>
             <span className="num">{status.place ?? "…"}</span>
             <h1 className="h-m">{status.place === 1 ? "Your gift is next on the bench" : "Your gift is in line for the bench"}</h1>
@@ -178,7 +180,8 @@ function GiftWorkshop({ giftId }: { giftId: string }) {
               Another gift is being built. Yours starts as soon as a bench is free. Nothing is spent while you wait,
               and your answers are saved. Keep this page open: a place in line is let go after 30 minutes without it.
             </p>
-            <Link href="/#tiangge" className="big-btn">Look at the sample gifts</Link>
+            <span className="kicker">Unwrap a sample while you wait</span>
+            <SampleStalls compact />
           </div>
           {trouble && <p className="alt-error" role="status">{trouble}</p>}
           <CatchParols still={still} />
@@ -188,10 +191,12 @@ function GiftWorkshop({ giftId }: { giftId: string }) {
       return (
         <Scene>
           <div className="altstate">
-            <div className="zzz" aria-hidden="true">Zzz</div>
+            <div className="alt-pose"><TalaWaiting pose="resting" /></div>
             <h1 className="h-m">The elves are resting</h1>
             <p className="lead">{status.message ?? "Tala's elves are resting for a bit. Your draft is saved, so try again later."}</p>
-            <div className="btn-row">{retry}<Link href="/#tiangge" className="big-btn">Look at the sample gifts</Link></div>
+            {retry}
+            <span className="kicker">The sample gifts are open</span>
+            <SampleStalls compact />
           </div>
         </Scene>
       );
@@ -200,7 +205,7 @@ function GiftWorkshop({ giftId }: { giftId: string }) {
       return (
         <Scene>
           <div className="altstate">
-            <div className="alt-face"><TalaFace /></div>
+            <div className="alt-pose"><TalaWaiting pose="help" /></div>
             <h1 className="h-m">Tala needs a hand</h1>
             <p className="lead">{status.message ?? "The elf tripped while building. Try again."}</p>
             {retry}
@@ -310,6 +315,7 @@ function Bench({ still, working, lab, now, started, nowMs = Date.now(), trouble 
   const ran = ranFor(started, nowMs);
   return (
     <div className="mk-top">
+      <h1 className="sr-only">The workshop: {lab.toLowerCase()}</h1>
       <div className="tala-big"><TalaAtBench working={working} still={still} /></div>
       <div className="task-bubble">
         <span className="lab">{lab}</span>

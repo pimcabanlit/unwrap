@@ -499,6 +499,41 @@ test("the queue moves: the first in line starts when its page asks, the next kee
   assert.deepEqual([moved.body.state, moved.body.place], ["queued", 1], "B moved up, and tried for the slot");
 });
 
+test("Phase 4, task 1: a second gift started while a run is active shows its place in line, then starts on its own", async () => {
+  const w = world();
+  // The team's one run slot (Free plan): Netlify refuses a create while another run is active.
+  let active: string | null = null;
+  const SECOND = "6b13a0c1d2e3f4a5b6c7d8ea";
+  w.fake.route = (req) => {
+    const path = new URL(req.url).pathname;
+    if (req.method === "POST" && path.endsWith("/agent_runners")) {
+      if (active) return apiError(429, "concurrency_limit_reached");
+      active = active === null && w.fake.requests.filter((r) => r.method === "POST" && r.url.endsWith("/agent_runners")).length === 1 ? RUN_ID : SECOND;
+      return { status: 201, body: fakeRun({ id: active }) };
+    }
+    if (req.method === "GET" && path.endsWith(`/agent_runners/${RUN_ID}`)) return { status: 200, body: fakeRun({ state: "running", current_task: "Writing the game" }) };
+    return undefined;
+  };
+  const a = await draft(w, "203.0.113.1");
+  assert.equal((await start(w, a)).body.state, "building");
+
+  at(w, "2026-12-05T09:31:00.000Z");
+  const b = await draft(w, "203.0.113.2");
+  const queued = await start(w, b);
+  assert.deepEqual([queued.status, queued.body.state, queued.body.place], [202, "queued", 1], "B waits in line, first");
+  assert.equal((await poll(w, b)).body.place, 1, "while A runs, B's page shows its place");
+  assert.equal((await readGift(w.gifts, b.giftId))?.state, "queued");
+
+  // A's run ends, freeing the slot; B's page asks again and B starts with no click.
+  active = null;
+  at(w, "2026-12-05T09:34:00.000Z");
+  const moved = await poll(w, b);
+  assert.equal(moved.body.state, "building");
+  assert.equal((await readGift(w.gifts, b.giftId))?.runId, SECOND);
+  assert.equal(w.queue.data.size, 0, "B left the line");
+  assert.deepEqual([...w.caps.data.keys()].filter((k) => k.startsWith("day/")).sort(), ["day/2026-12-05/run-1", "day/2026-12-05/run-2"], "each run took one of the day's slots");
+});
+
 test("an ask that read the queued gift before another ask started it neither starts a second run nor puts it back to draft", async () => {
   const w = world();
   w.fake.then(apiError(429, "concurrency_limit_reached"));

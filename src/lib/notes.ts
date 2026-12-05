@@ -16,14 +16,15 @@ export const NOTES: Record<ScreenName, Note> = {
   home: {
     title: "The barrio: the home page as a place",
     what:
-      "One night street instead of a landing page: a swaying parol, a skyline of lit capiz windows, a countdown to Noche Buena, and stalls that will hold two finished gifts to unwrap at once.",
+      "One night street instead of a landing page: a swaying parol, a skyline of lit capiz windows, a countdown to Noche Buena, and stalls that hold two finished gifts to unwrap at once.",
     behind: [
       "The page is a React app built by Vite and served from Netlify's CDN.",
       "The sample gifts are ordinary gifts made earlier by real runs. Opening one starts no run and spends no credits.",
-      "Gifts are never listed. The stalls only ever show the two fictional samples.",
+      "Gifts are never listed. The stalls only ever show the fictional samples, whose links are a setting on the site.",
+      "The workshop sign reads the real line and whether the elves are resting after a credit refusal. It never shows a number it doesn't have.",
     ],
     primitives: [["CDN", "serves the app"], ["Functions", "the API"], ["Blobs", "gift records"]],
-    status: "Being built: the sample stalls open once the samples are made.",
+    status: "Working: each stall opens its sample's reveal. A stall says \"Opening soon\" until its sample has been made by a real run.",
   },
   make: {
     title: "Tell Tala: an interview that feels like a chat",
@@ -60,10 +61,10 @@ export const NOTES: Record<ScreenName, Note> = {
       "A function finds the gift from the private link's hash and serves the reveal page, marked noindex.",
       "With reduced motion on, it opens with one button and a fade.",
       "A wrong link and a taken-down gift show the same plain page.",
-      "\"Take this gift down\" sits under the box and deletes the photos and answers.",
+      "\"Take this gift down\" sits under the box and deletes the photos and answers. A sample gift's link can't take it down, since every visitor holds it.",
     ],
     primitives: [["Functions", "the reveal page"], ["Deploy Previews", "where the gift lives"], ["Blobs", "the link's hash"]],
-    status: "Being built: this box is a placeholder, and no link opens a gift yet.",
+    status: "Built and tested against stand-ins. No real gift has been wrapped yet, so no link opens one until the first run.",
   },
   notFound: {
     title: "A wrong turn in the barrio",

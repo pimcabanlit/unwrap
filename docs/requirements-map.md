@@ -37,11 +37,11 @@ The rules use Pacific Time; Manila is 16 hours ahead.
 | A featured primitive powers a core feature, not just appears in the code | In progress | Every gift is a Netlify Agent Runner run on the template site, started by the app through the Agent Runners API; tweaks are follow-up sessions ([architecture.md](architecture.md)). The start, status and tweak routes, the build check and the module are built and tested against a fake of the API (Dec 5); no gift run has started yet (Pim: hold the credits) | 2, 3 |
 | Deployed on Netlify | In progress | `unwrap-pim` deploys from `main`; the template site `unwrap-gifts-pim` serves `template/` from a Netlify Drop deploy (Dec 4), and two agent runs built gift previews on it | 1 |
 | Publicly accessible through Dec 31 | In progress | The template project's production and previews are public (Dec 4). `unwrap-pim` is still behind team login until Phase 5, task 2 ([netlify-setup.md](netlify-setup.md)) | 5 |
-| Free to use, nothing for judges to pay for or install | In progress | No sign-in, no payment; caps instead of a paywall. Sample gifts need no run | 4 |
+| Free to use, nothing for judges to pay for or install | In progress | No sign-in, no payment; caps instead of a paywall. The tiangge's sample gifts open with one tap and start no run (built Dec 5; the two samples are made by real runs after the move to Personal), and their links can't be taken down, so they stay up for every judge (Pim, Dec 5) | 4 |
 | Test credentials if a login is needed | Not planned | No login | — |
 | Follows Netlify's Terms of Use | In progress | Documented API surfaces only; one Netlify account | — |
-| On a credit-based plan | Implemented | The team is on the credit-based Free plan (checked Dec 3). Moving to Personal is Pim's open decision; it is never required by the rules | — |
-| A credit pause doesn't disqualify; the last production deploy before the deadline is judged | — | Noted. The pause came on Dec 5 (lesson 23): the sites stay up, production deploys and Agent Runners wait until Jan 2 | 4 |
+| On a credit-based plan | Implemented | The team is on the credit-based Free plan (checked Dec 3). Pim will move it to Personal once the phases are built (Dec 5), for the launch's deploys and runs; the rules never require it | — |
+| A credit pause doesn't disqualify; the last production deploy before the deadline is judged | — | Noted. The pause came on Dec 5 (lesson 23): the sites stay up, production deploys and Agent Runners wait for credits. Pim moves to Personal before launch (Dec 5), so the final production deploy lands before the deadline | 4 |
 | Starter kits and AI tools allowed; the app is substantially Pim's own work | Implemented | Pim came up with the idea and design and directs and reviews the build; Claude Code writes code under review | — |
 | No harmful, offensive, adult or misleading content | In progress | A content check on the answers and tweaks before a run (the word list on every answer, again at the start, and on every tweak: built Dec 5); the agent edits a fixed template; private links; one-tap takedown | 2, 3 |
 | Doesn't collect personal data without saying how it's used | Built (Dec 5) | The notice is the first thing on `/make`, before any question: what is stored and where, that Claude (by Anthropic, run by Netlify) reads the answers and never the photos, who can open the gift, the one-tap takedown and deleting the draft, deletion by Jan 31, 2027 at the latest, and the two cookies. It is shown again in short before "Build it, Tala!" | 2 |
@@ -74,7 +74,7 @@ The rules use Pacific Time; Manila is 16 hours ahead.
 
 | Rule | Status | How Unwrap follows it |
 | --- | --- | --- |
-| Judged as of the last production deploy before the deadline | Blocked | Production deploys are paused since Dec 5: the credit allowance ran out (each production deploy costs 15 credits) and Pim chose to stay on Free until Jan 2, so the last production deploy before the pause is what is judged ([netlify-setup.md](netlify-setup.md) lesson 23) |
+| Judged as of the last production deploy before the deadline | Blocked | Production deploys are paused since Dec 5: the credit allowance ran out (each production deploy costs 15 credits). Today the judged deploy would be the Dec 5 one of PR 15, with no reveal and no samples. Pim moves to Personal once the phases are built, target Mon Dec 7, 9:00 AM Manila, so the final production deploy of both projects lands before Tue Dec 8, 3:59 PM ([build-plan.md](build-plan.md), Decisions already made) |
 | No production deploys after the deadline until winners are announced | Not started | Neither project deploys to production from the deadline until Dec 18. Agent runs make Deploy Previews, not production deploys, so gifts keep working; caps and settings are fixed before the deadline |
 
 ## Judging (section 7)
@@ -93,7 +93,7 @@ The rules use Pacific Time; Manila is 16 hours ahead.
 | --- | --- | --- | --- |
 | Creativity | How original and delightful the idea and its execution are, and how well it fits the theme | In progress | The gift is software: a game written for one person, from a memory interview, with a pull-the-ribbon reveal. The whole app is a Filipino barrio on Christmas Eve night with Tala the elf and a game at every wait ([look-and-feel.md](look-and-feel.md)). The judge's walkthrough opens on a sample gift ([build-plan.md](build-plan.md)) |
 | Use of the Netlify primitive | How meaningfully and effectively the app uses the featured primitive | Not started | Runs started by the app through the API, not by a developer; follow-up sessions for tweaks; a build check on the diff and preview; questions skipped automatically; credits measured per session; Netlify Server as a stretch for both primitives |
-| Polish | Design, usability, and how reliably it works | In progress | The gift template is built and checked in a browser at 375px and 1280px, with its loading, taken-down and error states, a broken game and hostile content (Dec 4). The app's frame (tokens, self-hosted fonts, top bar, behind-the-scenes drawer, the barrio home) is built, with the other pages as placeholders, checked at 375px and 1280px with reduced motion (Dec 5). The interview and the making page (Tala's bubble, the stations, the catch-the-parols game, and the queued, resting, failed and checked states) are built and checked in Chromium at 375px and 1280px against mocked answers (Dec 5). One style for every screen, set in [look-and-feel.md](look-and-feel.md) with a clickable mockup; reduced motion and sound off by default; the template keeps every gift looking finished; empty, loading and error states; mobile first; the queue and the resting message instead of errors; sample gifts that always work |
+| Polish | Design, usability, and how reliably it works | In progress | The gift template is built and checked in a browser at 375px and 1280px, with its loading, taken-down and error states, a broken game and hostile content (Dec 4). The app's frame (tokens, self-hosted fonts, top bar, behind-the-scenes drawer, the barrio home) is built, with the other pages as placeholders, checked at 375px and 1280px with reduced motion (Dec 5). The interview and the making page (Tala's bubble, the stations, the catch-the-parols game, and the queued, resting, failed and checked states) are built and checked in Chromium at 375px and 1280px against mocked answers (Dec 5). Phase 4 (Dec 5): every page in every state (34 states: home, interview, workshop, reveal, both not-found pages) is opened by `scripts/check-app.mjs` at 375px and 1280px with reduced motion off and on, with a screenshot, one `h1`, no console error or CSP violation, no sideways scroll and the skip link first; queued, resting and needs-help each have their own Tala. One style for every screen, set in [look-and-feel.md](look-and-feel.md) with a clickable mockup; reduced motion and sound off by default; the template keeps every gift looking finished; empty, loading and error states; mobile first; the queue and the resting message instead of errors; sample gifts that always work |
 
 ## Prizes
 
@@ -111,20 +111,22 @@ Things the judges did not ask for, built because they make a gift safe to send:
 | Photos never sent to the agent or put in a deploy | Not started | [architecture.md](architecture.md), Privacy and takedown |
 | Unguessable private links, stored only as hashes | Built (Dec 5): 32 random bytes as base64url, shown once; only the SHA-256 is stored, in `links`, and the token travels in request bodies, never in a function's URL or a log (Phase 3, task 3). Tested against in-memory stores | [data-dictionary.md](data-dictionary.md), Conventions |
 | One-tap takedown that deletes photos and answers and hides the preview | In progress: built and tested against fakes (Dec 5): one tap (with a confirm) on the reveal page hides the gift at once, deletes the photos, answers and link, archives every run and deletes each session deploy. Spike 7 checks on a real gift that the preview stops serving, once Agent Runners are back (Jan 2) | [architecture.md](architecture.md), Privacy and takedown |
-| Caps, a queue and a credit guard, so the site stays up for everyone | In progress: built and tested against a fake of the API (Dec 5): the visitor's gift, the day's runs, two retries per gift, the queue with its place (moved by the making page's asks), the 10-minute pause after a credit refusal, the run time limit, and at most two skipped questions. No run starts until `CAP_RUNS_PER_DAY` is set | [architecture.md](architecture.md), Caps and the queue |
+| Caps, a queue and a credit guard, so the site stays up for everyone | In progress: built and tested against a fake of the API (Dec 5): the visitor's gift, the day's runs, two retries per gift, the queue with its place (moved by the making page's asks, and a second gift starting on its own once the team's slot frees: Phase 4, task 1), the 10-minute pause after a credit refusal with the samples offered, the run time limit, and at most two skipped questions. The home page's workshop sign shows the real line and the pause. No run starts until `CAP_RUNS_PER_DAY` is set. The AI Credit Usage Limit is set after the move to Personal | [architecture.md](architecture.md), Caps and the queue |
 | Credits measured per gift and shown in the cost plan | Not started | [netlify-setup.md](netlify-setup.md), Observed cost |
 
 ## Gaps to close
 
 In order of risk to the submission:
 
-1. **Credits and the run limit.** The Free plan has 300 credits a month and 1 active run, and one run may
-   use most of the credits. Pim's plan decision and the AI Credit Usage Limit come before any spike run;
-   spike 1 sets the caps.
+1. **Credits and the deadline.** The Free plan's allowance ran out on Dec 5, so production deploys and
+   runs are paused; the judged deploy would be Dec 5's. Pim moves to Personal once the phases are built
+   (target Mon Dec 7, 9:00 AM Manila); then the template's redeploy, the settings, the two sample runs and
+   the final production deploys, with the AI Credit Usage Limit set below the new balance.
 2. **Public access.** Team login protects every deploy today. Production and the template's previews
    must open logged out, with `noindex` on gifts, before launch (Phase 5, task 2).
-3. **The core loop is unbuilt.** Nothing judges can see exists yet. Phase 2 is the critical path; the
-   stretch goals wait until a gift works end to end.
+3. **The core loop has never run for real.** Phases 2 to 4 are built and tested against fakes; no gift
+   has gone through a real run since the Phase 1 spikes. The first real gift after the move is also the
+   measured run the High-tier PRs owe.
 4. **Takedown on a Deploy Preview.** Spike 7 must show that a gift's preview can be made to stop serving.
    If not, the template hides a taken-down gift itself, and the privacy notice says the preview link
    may still load an empty page.

@@ -88,10 +88,22 @@ export const wrapGift = (giftId: string, wrap: Wrap) =>
   call<{ link: string; wrap: Wrap }>(`/api/gifts/${giftId}/link`, jsonInit("POST", wrap));
 
 /** What the reveal page needs for a live gift. Every other answer is a 404: the gift isn't here. */
-export type RevealedGift = { live: true; palette: string | null; wrap: Wrap; to: string; from: string; preview: string };
+export type RevealedGift = {
+  live: true; palette: string | null; wrap: Wrap; to: string; from: string; preview: string;
+  /** A sample gift from the home page's tiangge: everyone can open it, so its link can't take it down. */
+  sample: boolean;
+};
 /** The token goes in the body, never in a function's URL. */
 export const revealGift = (token: string) => call<RevealedGift>("/api/reveal", jsonInit("POST", { token }));
 export const takeDownGift = (token: string) => call<{ takenDown: true }>("/api/reveal/takedown", jsonInit("POST", { token }));
+
+/** The sample gifts on the home page's tiangge (GET /api/samples): each live one with its link and box. */
+export type SampleGift = RevealedGift & { link: string };
+export const sampleGifts = () => call<{ samples: SampleGift[] }>("/api/samples");
+
+/** The home page's workshop sign (GET /api/workshop), from the real queue and credit pause. */
+export type WorkshopSign = { open: boolean; resting: boolean; inLine: number };
+export const workshopSign = () => call<WorkshopSign>("/api/workshop");
 
 /** A blob as base64 text, without the data URL's prefix. */
 function base64(blob: Blob): Promise<string> {
