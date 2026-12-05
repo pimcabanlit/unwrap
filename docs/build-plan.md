@@ -298,7 +298,10 @@ to Personal (Decisions already made). The tasks below say what is left.
 3. **Sample gifts.** Two finished gifts, made by real runs: lola and the burnt rice cake, and one for a
    barkada. They are the two stalls in the home page's tiangge; one tap unwraps one, with no run.
    Done when: logged out, each sample unwraps from the home page in under 5 seconds.
-   **Built (Dec 5); the two runs wait for the move to Personal.** `GET /api/samples`
+   **Made Dec 5.** Both samples were made through the app on production in Pim's Chrome: lola at 2:37 PM
+   Manila (the measured run noted below, then two tweaks) and the barkada at about 2:50 PM (parol paper, gold
+   ribbon), each wrapped, and their two tokens set in `SAMPLE_GIFT_TOKENS` at 3:05 PM; the tiangge shows
+   them from the next production deploy. Done when is checked after that deploy. `GET /api/samples`
    (`netlify/lib/links.mts`, `listSamples`) lists each live gift in `SAMPLE_GIFT_TOKENS` with its link and
    box; the tiangge's stalls (`src/components/SampleStalls.tsx`) open its reveal with one tap and start no
    run, and a stall with no live sample says "Opening soon". A sample's link can't take it down (Decisions
