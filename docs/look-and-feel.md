@@ -220,8 +220,8 @@ only when motion is allowed. Queued shows the sample stalls too, to fill the wai
 **Replay ("Watch a gift being made", `/workshop/replay`).** For a judge who won't start a run: the lola
 sample's whole trip in about a minute, opened by the home page's "See a gift made" and from the workshop
 band. Three acts, named at the top (the current one gold, the others the same quiet shade, done or not): Tala's chat with the sample's fictional answers (her own fixed lines
-from `src/lib/talk.ts`, the drawn photo as a polaroid), the workshop, and "Checked and ready" with "Pull the
-ribbon" on the real sample and "Make your own", both inside Tala's bubble so they are seen at once (Pim, Dec 5). The workshop act is the real run's status answers, recorded on production on
+from `src/lib/talk.ts`, the drawn photo as a polaroid), the workshop, and "Checked and ready" (saying the giver then asked for two small changes and wrapped it, as
+happened) with "Pull the ribbon" on the real sample and "Make your own", both inside Tala's bubble so they are seen at once (Pim, Dec 5). The workshop act is the real run's status answers, recorded on production on
 Dec 5 (asked every 3 seconds), in order and at their real spacing played 3 times faster; the bubble, the
 stations (by the live rules) and a log of each recorded step with its real time (Tala's plain line, the
 recorded words under it) all come from the recording, so the "never a timer" rule holds: the timer only plays back what happened, and the page says

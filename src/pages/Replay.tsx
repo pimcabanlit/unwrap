@@ -193,7 +193,7 @@ function Finished() {
   return (
     <div className="replay-done">
       <p>
-        Then {REPLAY_ANSWERS.giverName} wrapped it and sent one private link. That gift is the sample in the tiangge:
+        Then {REPLAY_ANSWERS.giverName} asked for two small changes in plain words, wrapped it and sent one private link. That gift is the sample in the tiangge:
         open it the way {REPLAY_ANSWERS.recipientName} would.
       </p>
       <div className="btn-row">

@@ -3,7 +3,7 @@
 //
 // Nothing here is invented. The chat is Tala's own fixed lines (src/lib/talk.ts) with the answers the
 // sample was made from, and the workshop is the status answers of the real run that built it, recorded on
-// production on Dec 5, 2026 (12:37 PM Manila) every time they changed, asked every 3 seconds, so each
+// production on Dec 5, 2026 (2:37 PM Manila) every time they changed, asked every 3 seconds, so each
 // line is shown within 3 seconds of when it really changed. The page
 // says it is a replay and plays the workshop part faster than it ran. Pure: no clock, no DOM.
 
@@ -29,24 +29,26 @@ export type RecordedStep = Pick<GiftStatus, "state" | "runState" | "previewState
 
 /**
  * The run that made the lola sample: agent `claude`, model `claude-haiku-5-5`, from "Build it, Tala!" to
- * ready in about 65 seconds, with the build check passing first time. Each line is the Agent Runner's own
+ * ready in about 99 seconds, with the build check passing first time. Mara then asked for two changes
+ * (tweaks) before wrapping it; the replay shows the build, and its end says so. Each line is the Agent Runner's own
  * current task as the status route gave it.
  */
 export const RECORDED_RUN: { at: string; agent: string; model: string; steps: RecordedStep[] } = {
-  at: "2026-12-05T04:37:43.178Z",
+  at: "2026-12-05T06:37:30.135Z",
   agent: "claude",
   model: "claude-haiku-5-5",
   steps: [
     { ms: 0, state: "building", runState: "running", previewState: null, line: "Configuring environment", message: null, tweaksLeft: 0 },
-    { ms: 5096, state: "building", runState: "running", previewState: null, line: "Environment ready", message: null, tweaksLeft: 0 },
-    { ms: 8196, state: "building", runState: "running", previewState: null, line: "Using Claude Code with claude-haiku-5-5", message: null, tweaksLeft: 0 },
-    { ms: 11105, state: "building", runState: "running", previewState: null, line: "Run command `cat tools/check-gift.mjs`", message: null, tweaksLeft: 0 },
-    { ms: 35121, state: "building", runState: "running", previewState: null, line: "Edit file `gift/content.json`", message: null, tweaksLeft: 0 },
-    { ms: 47268, state: "building", runState: "running", previewState: null, line: "Edit file `gift/game.js`", message: null, tweaksLeft: 0 },
-    { ms: 53595, state: "building", runState: "running", previewState: null, line: "Run command `node tools/check-gift.mjs --gift-id 228c72ec-b1c0-4574-b5c4-9ecafb8487c7 --photos 1`", message: null, tweaksLeft: 0 },
-    { ms: 59110, state: "building", runState: "running", previewState: "new", line: "Deploying preview", message: null, tweaksLeft: 0 },
-    { ms: 62089, state: "checking", runState: "done", previewState: "ready", line: "", message: "Done! Unwrap is checking the gift before you see it.", tweaksLeft: 0 },
-    { ms: 65092, state: "ready", runState: "done", previewState: "ready", line: "", message: null, tweaksLeft: 2 },
+    { ms: 9270, state: "building", runState: "running", previewState: null, line: "Using Claude Code with claude-haiku-5-5", message: null, tweaksLeft: 0 },
+    { ms: 12367, state: "building", runState: "running", previewState: null, line: "Run command `ls -la && ls gift tools && cat gift/content.json && cat gift/game.js`", message: null, tweaksLeft: 0 },
+    { ms: 18083, state: "building", runState: "running", previewState: null, line: "Run command `cat tools/check-gift.mjs`", message: null, tweaksLeft: 0 },
+    { ms: 73365, state: "building", runState: "running", previewState: null, line: "Edit file `gift/content.json`", message: null, tweaksLeft: 0 },
+    { ms: 84088, state: "building", runState: "running", previewState: null, line: "Edit file `gift/game.js`", message: null, tweaksLeft: 0 },
+    { ms: 87162, state: "building", runState: "running", previewState: null, line: "Run command `node tools/check-gift.mjs --gift-id 9baabed1-ce44-484a-a9e5-c252069c41ab --photos 1`", message: null, tweaksLeft: 0 },
+    { ms: 90233, state: "building", runState: "running", previewState: null, line: "Edit file `.netlify/results.md`", message: null, tweaksLeft: 0 },
+    { ms: 92999, state: "building", runState: "running", previewState: null, line: "Deploying preview", message: null, tweaksLeft: 0 },
+    { ms: 96376, state: "checking", runState: "done", previewState: "ready", line: "", message: "Done! Unwrap is checking the gift before you see it.", tweaksLeft: 0 },
+    { ms: 99141, state: "ready", runState: "done", previewState: "ready", line: "", message: null, tweaksLeft: 2 },
   ],
 };
 

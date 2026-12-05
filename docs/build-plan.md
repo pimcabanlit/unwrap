@@ -314,8 +314,10 @@ to Personal (Decisions already made). The tasks below say what is left.
    drew green cakes that burnt in 3 seconds: the prompt said "use only `api.palette` colours", so the
    cake took the palette's accent. Pim wrapped it before a change could fix it, and its link was lost, so
    the prompt now gives the joke's things their real colours as fixed values and sets a grandparent's
-   pace (6 seconds or more to save a thing, at most two at once), and the lola sample is made again on
-   Dec 6 as that change's measured run.
+   pace (6 seconds or more to save a thing, at most two at once), and the lola sample was made again
+   on Dec 5 at 2:37 PM as that change's measured run: claude, claude-haiku-5-5, 99 seconds to ready, the
+   build check passed first time, golden cakes. Pim then asked for two tweaks (a faster pace, and the
+   keyboard ring only after an arrow key and only on a cake), and wrapped it.
 4. **States and polish.** Empty, loading and error states on every page, each in the barrio's style
    (queued, resting and needs-help each with its own Tala); mobile first; keyboard reachable; readable
    contrast; sound off until tapped; every animation has a reduced-motion version.
@@ -456,8 +458,9 @@ is Early Access and has never run on this team. The rules for this phase:
    in order from the first answer to ready, the speed, the belt lit by the live rules and the chat built
    from `src/lib/talk.ts`, and `scripts/check-app.mjs` opens the chat, the workshop and the end at 375px
    and 1280px, reduced motion off and on.
-   **Built (Dec 5).** `src/lib/replay.ts` (the recording of the run, Dec 5, 12:37 PM Manila: claude,
-   claude-haiku-5-5, 65 seconds, the build check passed first time), `src/pages/Replay.tsx` at
+   **Built (Dec 5).** `src/lib/replay.ts` (the recording of the run that made the lola sample, Dec 5,
+   2:37 PM Manila: claude, claude-haiku-5-5, 99 seconds, the build check passed first time; the end says
+   Mara asked for two changes before wrapping, as Pim did; the first run, 12:37 PM, stays in the tests), `src/pages/Replay.tsx` at
    `/workshop/replay`, a link under the home page's buttons and in the workshop band, and the cases
    `replay-chat`, `replay-workshop` and `replay-end`.
 

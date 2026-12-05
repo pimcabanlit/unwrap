@@ -9,8 +9,9 @@ export const TALA_SAYS: ReadonlyArray<[RegExp, string]> = [
   [/configur|setting up|preparing|environment|install/, "Tala is rolling up her sleeves and clearing the bench."],
   [/^using\b|claude|codex|gemini|antigravity/, "The AI behind Tala just clocked in."],
   [/deploy|publish|preview/, "Wrapping a test copy so you can play it."],
-  // Reading comes before testing: "cat tools/check-gift.mjs" reads the checker, it doesn't run it.
-  [/\b(cat|head|tail|less|sed|grep|ls|read(ing)?|view(ing)?|open(ing)?|look(ing)? at|inspect(ing)?)\b.*(check|tool|rule)/, "Reading the workshop's rule book first."],
+  // Reading comes before testing: "cat tools/check-gift.mjs" reads the checker, it doesn't run it. Only
+  // what is read itself counts: "ls gift tools && cat gift/content.json" studies the gift (Dec 5, 2:37 PM).
+  [/\b(cat|head|tail|less|sed|grep|ls|read(ing)?|view(ing)?|open(ing)?|look(ing)? at|inspect(ing)?)\s+(the\s+)?\S*(check|tool|rule)/, "Reading the workshop's rule book first."],
   [/check-gift|\btest(s|ing)?\b|\bcheck(s|ing)?\b|verif/, "Playing it through to test every part."],
   // Any other reading comes before what is read: "Read file `gift/game.js`" studies the game, it doesn't build it.
   [/\b(cat|head|tail|less|sed|grep|ls|read(ing)?|view(ing)?|open(ing)?|look(ing)? at|inspect(ing)?)\b/, "Studying the gift's pieces before she starts."],
