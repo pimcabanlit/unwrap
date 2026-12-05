@@ -18,19 +18,17 @@ export function Home() {
     <div className="scene">
       <section className="plaza gut" aria-labelledby="home-title">
         <div className="sky" />
-        <div className="float-parol one"><Parol c1="#FF4D8D" c2="#22CDB8" /></div>
-        <div className="float-parol two"><Parol c1="#22CDB8" c2="#FFC83D" /></div>
         <div className="plaza-copy">
-          <span className="kicker">A gift that's a tiny game, made about one person</span>
           <h1 className="h-xl" id="home-title">Give a gift built <span className="wig">just for them.</span></h1>
-          <p className="lead">Tell Tala a few memories. Watch the workshop build a one-of-a-kind game about them. Wrap it, send a link, and let them unwrap it on their phone.</p>
           <div className="btn-row">
             <Link href="/make" className="big-btn pink">Make a gift {arrow}</Link>
             <Link href="/#tiangge" className="big-btn">Unwrap a sample</Link>
           </div>
-          <div>
-            <div className="parol-string" />
-            <div className="big-parol"><Parol c1="#FFC83D" c2="#FF4D8D" /></div>
+          <div className="parol-hang">
+            <div className="big-parol">
+              <span className="parol-hook" />
+              <Parol c1="#FFC83D" c2="#FF4D8D" />
+            </div>
           </div>
         </div>
         <Skyline still={still} />

@@ -84,7 +84,7 @@ export function WrapTable({ giftId, onBack, onLost }: {
   }
 
   const to = names?.to ?? "";
-  const tag = names && names.to && names.from ? { to: `Para kay ${names.to}`, from: `from ${names.from}` } : undefined;
+  const tag = names && names.to && names.from ? { to: `For ${names.to}`, from: `from ${names.from}` } : undefined;
   const chosen = link !== null;
 
   return (

@@ -104,13 +104,13 @@ const remember = (page) => page.addInitScript((id) => localStorage.setItem("unwr
  * error for each failed request, which is expected there.
  */
 const CASES = [
-  { name: "home-samples", path: "/", api: home, expect: ["Give a gift built", "Para kay Lola Ising", "Para kay the barkada", "2 gifts in line"] },
+  { name: "home-samples", path: "/", api: home, expect: ["Give a gift built", "For Lola Ising", "For the barkada", "2 gifts in line"], absent: ["Para kay", "made about one person", "on their phone"] },
   { name: "home-closed", path: "/", api: { "GET /api/samples": ok({ samples: [] }), "GET /api/workshop": ok({ open: false, resting: false, inLine: 0 }) }, expect: ["Opening soon", "The bench opens soon"] },
-  { name: "home-one-sample", path: "/", api: { "GET /api/samples": ok({ samples: SAMPLES.slice(0, 1) }), "GET /api/workshop": ok({ open: true, resting: false, inLine: 0 }) }, expect: ["Para kay Lola Ising", "Opening soon", "No one in line"] },
+  { name: "home-one-sample", path: "/", api: { "GET /api/samples": ok({ samples: SAMPLES.slice(0, 1) }), "GET /api/workshop": ok({ open: true, resting: false, inLine: 0 }) }, expect: ["For Lola Ising", "Opening soon", "No one in line"] },
   { name: "home-resting", path: "/", api: { ...home, "GET /api/workshop": ok({ open: true, resting: true, inLine: 0 }) }, expect: ["The elves are resting"] },
   { name: "home-api-down", path: "/", api: { "GET /api/samples": fail(500, "server", "x"), "GET /api/workshop": fail(500, "server", "x") }, failing: true, expect: ["Opening soon", "A gift takes a few minutes"] },
 
-  { name: "make-notice", path: "/make", api: {}, expect: ["Sounds good, let's start"] },
+  { name: "make-notice", path: "/make", api: {}, expect: ["Sounds good, let's start", "Head elf"], absent: ["Before we start", "building gifts tonight"] },
   { name: "make-question", path: "/make", api: {}, step: (p) => p.getByRole("button", { name: "Sounds good, let's start" }).click(), expect: ["What do you call them"] },
   { name: "make-review", path: "/make", api: draft, before: remember, expect: ["Build it, Tala!", "Lola Ising"] },
   {
@@ -135,15 +135,15 @@ const CASES = [
   { name: "workshop-live-ended", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/stream": { events: [["status", status({ line: "Painting Lola's title screen" }).body], ["end", { reason: "time" }]] }, "GET /api/gifts/:id/status": status({ line: "Testing the oven game by polling" }) }, expect: ["Testing the oven game by polling"] },
   { name: "workshop-stream-down", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/stream": { status: 502, html: "<h1>Bad gateway</h1>" }, "GET /api/gifts/:id/status": status({ line: "Writing the oven game by polling" }) }, failing: true, expect: ["Writing the oven game by polling"] },
   { name: "workshop-checking", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": status({ state: "checking", runState: "done", previewState: "ready" }) }, expect: ["checking the gift"] },
-  { name: "workshop-queued", path: `/workshop/${GIFT}`, api: { ...home, "GET /api/gifts/:id/status": status({ state: "queued", runState: null, startedAt: null, place: 2 }) }, expect: ["Your place in line", "in line for the bench", "Para kay Lola Ising"] },
-  { name: "workshop-resting", path: `/workshop/${GIFT}`, api: { ...home, "GET /api/gifts/:id/status": status({ state: "resting", runState: null, message: "Tala's elves are resting for a bit. Your draft is saved, so try again later, or unwrap a sample gift." }) }, expect: ["The elves are resting", "Para kay Lola Ising"] },
+  { name: "workshop-queued", path: `/workshop/${GIFT}`, api: { ...home, "GET /api/gifts/:id/status": status({ state: "queued", runState: null, startedAt: null, place: 2 }) }, expect: ["Your place in line", "in line for the bench", "For Lola Ising"] },
+  { name: "workshop-resting", path: `/workshop/${GIFT}`, api: { ...home, "GET /api/gifts/:id/status": status({ state: "resting", runState: null, message: "Tala's elves are resting for a bit. Your draft is saved, so try again later, or unwrap a sample gift." }) }, expect: ["The elves are resting", "For Lola Ising"] },
   { name: "workshop-needs-help", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": status({ state: "needs_help", runState: "done", message: "The gift didn't pass the workshop's check, even after one fix. Try again." }) }, expect: ["Tala needs a hand", "Try again"] },
   { name: "workshop-failed", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": status({ state: "failed", runState: "error", message: "The elf tripped while building. Try again." }) }, expect: ["Tala needs a hand"] },
   { name: "workshop-draft", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": status({ state: "draft", runState: null, message: "Your place in line ran out. Your answers are saved." }) }, expect: ["isn't on the bench"] },
   { name: "workshop-ready", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": status({ state: "ready", runState: "done", previewState: "ready", preview: PREVIEW, tweaksLeft: 2 }) }, expect: ["Wrap it up"] },
   {
     name: "workshop-wrap-table", path: `/workshop/${GIFT}`, api: { ...draft, "GET /api/gifts/:id/status": status({ state: "ready", runState: "done", previewState: "ready", preview: PREVIEW, tweaksLeft: 2 }) },
-    step: (p) => p.getByRole("button", { name: /Wrap it up/ }).click(), expect: ["Para kay Lola Ising"],
+    step: (p) => p.getByRole("button", { name: /Wrap it up/ }).click(), expect: ["For Lola Ising"],
   },
   { name: "workshop-wrapped", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": status({ state: "ready", runState: "done", preview: PREVIEW, wrapped: true }), "GET /api/gifts/:id/note": ok({ note: null }) }, expect: ["Your gift is wrapped"], absent: ["A note back"] },
   {
@@ -156,8 +156,8 @@ const CASES = [
   { name: "workshop-offline", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": { abort: true } }, failing: true, expect: ["can't reach the workshop"] },
 
   { name: "reveal-finding", path: `/g/${TOKEN}`, api: { "POST /api/reveal": { hang: true } }, expect: ["Finding your gift"] },
-  { name: "reveal-live", path: `/g/${TOKEN}`, api: { "POST /api/reveal": ok({ ...SAMPLES[0], sample: false, link: undefined }) }, expect: ["Para kay Lola Ising", "Take this gift down"] },
-  { name: "reveal-sample", path: `/g/${SAMPLE_TOKEN}`, api: { "POST /api/reveal": ok(SAMPLES[1]) }, expect: ["Para kay the barkada", "stays up for the next visitor"], absent: ["Take this gift down", "Write back"] },
+  { name: "reveal-live", path: `/g/${TOKEN}`, api: { "POST /api/reveal": ok({ ...SAMPLES[0], sample: false, link: undefined }) }, expect: ["For Lola Ising", "Take this gift down"], absent: ["Para kay"] },
+  { name: "reveal-sample", path: `/g/${SAMPLE_TOKEN}`, api: { "POST /api/reveal": ok(SAMPLES[1]) }, expect: ["For the barkada", "stays up for the next visitor"], absent: ["Take this gift down", "Write back"] },
   {
     name: "reveal-note", path: `/g/${TOKEN}`, api: { "POST /api/reveal": ok({ ...SAMPLES[0], sample: false }) },
     step: (p) => p.getByRole("button", { name: "Write back to Mara" }).click(), expect: ["A note for Mara", "Only Mara reads this", "0/500"],

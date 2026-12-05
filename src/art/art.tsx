@@ -3,7 +3,7 @@
 // icons. Ported from the mockup (docs/mockup/index.html). With reduced motion, nothing animates.
 
 import { buildSkyline } from "../lib/skyline.ts";
-import { useMemo, type ReactNode } from "react";
+import { useId, useMemo, type ReactNode } from "react";
 import type { StationId } from "../lib/stations.ts";
 
 export function LogoMark() {
@@ -43,38 +43,55 @@ export function Parol({ c1, c2 }: { c1: string; c2: string }) {
 /** `asleep` closes her eyes (resting); `worried` lifts her brows and turns her mouth (needs a hand). */
 type Mood = "glad" | "asleep" | "worried";
 
+const SKIN = "#F1C49B";
+const SKIN_SHADE = "#E0A97F";
+const HAIR = "#4A2A1A";
+const SLEEVE = "#1BB3A0";
+
+/**
+ * Tala's head, drawn back to front so nothing pokes through: her bob, her pointed ears (their bases
+ * tucked under the face), the face, then the hat on top, its band sitting on her forehead and its tip
+ * flopping to one side with the star.
+ */
 function TalaHead({ glow = 0.35, mood = "glad" }: { glow?: number; mood?: Mood }) {
   return (
     <>
-      <path d="M58 70 L100 4 L142 70 Z" fill="#2DA45E" />
-      <path d="M58 70 L100 4 L112 22 L80 70Z" fill="#3DBE6E" />
-      <rect x="52" y="62" width="96" height="16" rx="8" fill="#FFC83D" />
-      <g transform="translate(100 6)">
+      <path d="M60 96 Q46 132 62 150 Q74 156 84 146 L116 146 Q126 156 138 150 Q154 132 140 96 Z" fill={HAIR} />
+      <path d="M68 104 Q52 96 40 80 Q43 102 54 116 Q60 122 68 124 Z" fill={SKIN_SHADE} />
+      <path d="M66 108 Q54 102 46 90 Q49 104 56 113 Q61 117 66 118 Z" fill="#F7B9A6" />
+      <path d="M132 104 Q148 96 160 80 Q157 102 146 116 Q140 122 132 124 Z" fill={SKIN_SHADE} />
+      <path d="M134 108 Q146 102 154 90 Q151 104 144 113 Q139 117 134 118 Z" fill="#F7B9A6" />
+      <circle cx="100" cy="108" r="40" fill={SKIN} />
+      <path d="M64 92 Q70 82 82 80 Q76 90 78 100 Q70 94 64 92 Z M136 92 Q130 82 118 80 Q124 90 122 100 Q130 94 136 92 Z" fill={HAIR} />
+      {mood === "asleep" ? (
+        <path d="M79 106 q7 6 14 0 M107 106 q7 6 14 0" stroke="#1E1440" strokeWidth="4" fill="none" strokeLinecap="round" />
+      ) : (
+        <>
+          <ellipse cx="86" cy="106" rx="5" ry="7" fill="#1E1440" />
+          <ellipse cx="114" cy="106" rx="5" ry="7" fill="#1E1440" />
+          <circle cx="88" cy="103" r="1.8" fill="#fff" />
+          <circle cx="116" cy="103" r="1.8" fill="#fff" />
+        </>
+      )}
+      {mood === "worried" && <path d="M79 95 l12 -4 M121 95 l-12 -4" stroke="#7A2A1E" strokeWidth="3.5" strokeLinecap="round" />}
+      <circle cx="76" cy="121" r="7" fill="#FF8FA8" opacity=".6" />
+      <circle cx="124" cy="121" r="7" fill="#FF8FA8" opacity=".6" />
+      {mood === "worried" ? (
+        <path d="M91 130 q9 -7 18 0" stroke="#7A2A1E" strokeWidth="4" fill="none" strokeLinecap="round" />
+      ) : mood === "asleep" ? (
+        <ellipse cx="100" cy="128" rx="5" ry="4" fill="#7A2A1E" />
+      ) : (
+        <path d="M90 126 q10 10 20 0" stroke="#7A2A1E" strokeWidth="4" fill="none" strokeLinecap="round" />
+      )}
+      <path d="M58 86 C64 50 92 16 140 10 C128 30 136 58 142 86 Z" fill="#2DA45E" />
+      <path d="M58 86 C64 50 92 16 140 10 C110 26 86 52 80 86 Z" fill="#3DBE6E" />
+      <path d="M140 10 C128 30 136 58 142 86 L132 86 C128 60 126 34 140 10 Z" fill="#23864C" />
+      <path d="M54 84 Q100 62 146 84 Q150 94 142 98 Q100 80 58 98 Q50 94 54 84 Z" fill="#FFC83D" />
+      <path d="M58 86 Q100 66 142 86" stroke="#FFE08A" strokeWidth="3" fill="none" strokeLinecap="round" />
+      <g transform="translate(142 10)">
         <circle r="18" fill="#FFC83D" opacity={glow} />
         <polygon points="0,-11 3,-3 11,-3 5,2 7,10 0,5 -7,10 -5,2 -11,-3 -3,-3" fill="#FFF6D6" />
       </g>
-      <path d="M62 100 l-24 -14 6 24z M138 100 l24 -14 -6 24z" fill="#E9B48A" />
-      <circle cx="100" cy="108" r="40" fill="#F1C49B" />
-      {mood === "asleep" ? (
-        <path d="M79 104 q7 6 14 0 M107 104 q7 6 14 0" stroke="#1E1440" strokeWidth="4" fill="none" strokeLinecap="round" />
-      ) : (
-        <>
-          <ellipse cx="86" cy="104" rx="5" ry="7" fill="#1E1440" />
-          <ellipse cx="114" cy="104" rx="5" ry="7" fill="#1E1440" />
-          <circle cx="88" cy="101" r="1.8" fill="#fff" />
-          <circle cx="116" cy="101" r="1.8" fill="#fff" />
-        </>
-      )}
-      {mood === "worried" && <path d="M78 90 l14 -5 M122 90 l-14 -5" stroke="#7A2A1E" strokeWidth="3.5" strokeLinecap="round" />}
-      <circle cx="76" cy="120" r="7" fill="#FF8FA8" opacity=".6" />
-      <circle cx="124" cy="120" r="7" fill="#FF8FA8" opacity=".6" />
-      {mood === "worried" ? (
-        <path d="M91 128 q9 -7 18 0" stroke="#7A2A1E" strokeWidth="4" fill="none" strokeLinecap="round" />
-      ) : mood === "asleep" ? (
-        <ellipse cx="100" cy="126" rx="5" ry="4" fill="#7A2A1E" />
-      ) : (
-        <path d="M90 124 q10 10 20 0" stroke="#7A2A1E" strokeWidth="4" fill="none" strokeLinecap="round" />
-      )}
     </>
   );
 }
@@ -82,9 +99,57 @@ function TalaHead({ glow = 0.35, mood = "glad" }: { glow?: number; mood?: Mood }
 /** Tala's face, for the chat's avatar. */
 export function TalaFace() {
   return (
-    <svg viewBox="30 -8 140 164" role="img" aria-label="Tala the elf" style={{ display: "block", width: "100%", height: "auto" }}>
+    <svg viewBox="22 -10 156 166" role="img" aria-label="Tala the elf" style={{ display: "block", width: "100%", height: "auto" }}>
       <TalaHead />
     </svg>
+  );
+}
+
+/** A hand at (x, y): a palm, a thumb and the line of the fingers, turned by `turn` degrees. */
+function TalaHand({ x, y, turn = 0, open = false }: { x: number; y: number; turn?: number; open?: boolean }) {
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${turn})`}>
+      {open ? (
+        <>
+          <path d="M-8 4 L-11 -12 M-3 2 L-4 -16 M3 2 L4 -15 M8 4 L10 -10" stroke={SKIN} strokeWidth="6" strokeLinecap="round" />
+          <ellipse cx="0" cy="5" rx="10" ry="9" fill={SKIN} />
+          <path d="M-9 8 Q-16 4 -17 -3" stroke={SKIN} strokeWidth="6" strokeLinecap="round" fill="none" />
+        </>
+      ) : (
+        <>
+          <ellipse cx="0" cy="0" rx="10" ry="11" fill={SKIN} />
+          <path d="M-7 -3 h10 M-7 3 h11" stroke={SKIN_SHADE} strokeWidth="2" strokeLinecap="round" />
+          <ellipse cx="7" cy="-5" rx="4" ry="5" fill={SKIN} />
+        </>
+      )}
+    </g>
+  );
+}
+
+/** A sleeve from the shoulder through the elbow to the wrist, with its cuff. */
+function TalaSleeve({ d, cuff }: { d: string; cuff: [number, number] }) {
+  return (
+    <>
+      <path d={d} stroke={SLEEVE} strokeWidth="17" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <circle cx={cuff[0]} cy={cuff[1]} r="9.5" fill="#FFC83D" />
+    </>
+  );
+}
+
+/** Tala's body: her left arm resting at her side (drawn behind), dress, belt, collar, boots, then her head. */
+function TalaBody({ head }: { head: ReactNode }) {
+  return (
+    <>
+      <TalaSleeve d="M88 190 Q70 210 66 238" cuff={[66, 238]} />
+      <TalaHand x={65} y={248} turn={-8} />
+      <rect x="78" y="262" width="26" height="16" rx="8" fill="#5B3A1C" />
+      <rect x="118" y="262" width="26" height="16" rx="8" fill="#5B3A1C" />
+      <path d="M60 270 q-6 -70 50 -110 q56 40 50 110 z" fill="#22CDB8" />
+      <path d="M66 232 h88" stroke="#FFC83D" strokeWidth="10" />
+      <rect x="102" y="226" width="16" height="12" rx="2" fill="none" stroke="#B9852A" strokeWidth="3" />
+      <path d="M78 160 q32 22 64 0 l4 18 q-36 22 -72 0z" fill="#E8392F" />
+      {head}
+    </>
   );
 }
 
@@ -95,37 +160,42 @@ export function TalaFace() {
  */
 export function TalaWaiting({ pose, place }: { pose: "queued" | "resting" | "help"; place?: number | null }) {
   const label = pose === "queued" ? "Tala the elf, holding her ticket for the bench" : pose === "resting" ? "Tala the elf, asleep on a pillow" : "Tala the elf, waving for a hand";
+  const head = (
+    <g transform={pose === "resting" ? "translate(10 52) rotate(-12 100 108)" : "translate(10 44)"}>
+      <TalaHead mood={pose === "resting" ? "asleep" : pose === "help" ? "worried" : "glad"} glow={pose === "resting" ? 0.15 : 0.35} />
+    </g>
+  );
   return (
     <svg viewBox="0 -14 240 300" role="img" aria-label={label} className={`tala-pose ${pose}`}>
       <ellipse cx="110" cy="282" rx="80" ry="10" fill="#000" opacity=".3" />
       {pose === "resting" && <rect x="34" y="246" width="152" height="30" rx="15" fill="#FFF4E0" stroke="#EAD9BD" strokeWidth="4" />}
-      <path d="M60 270 q-6 -70 50 -110 q56 40 50 110 z" fill="#22CDB8" />
-      <path d="M66 232 h88" stroke="#FFC83D" strokeWidth="10" />
-      <path d="M78 160 q32 22 64 0 l4 18 q-36 22 -72 0z" fill="#E8392F" />
-      <g transform={pose === "resting" ? "translate(10 52) rotate(-12 100 108)" : "translate(10 44)"}>
-        <TalaHead mood={pose === "resting" ? "asleep" : pose === "help" ? "worried" : "glad"} glow={pose === "resting" ? 0.15 : 0.35} />
-      </g>
+      <TalaBody head={head} />
+      {pose === "resting" && (
+        <>
+          <TalaSleeve d="M132 192 Q150 214 136 234" cuff={[136, 234]} />
+          <TalaHand x={132} y={242} turn={20} />
+          <g className="zz" fill="#FFC83D" fontFamily="var(--display)">
+            <text x="170" y="96" fontSize="34">Z</text>
+            <text x="196" y="66" fontSize="26">z</text>
+            <text x="214" y="42" fontSize="20">z</text>
+          </g>
+        </>
+      )}
       {pose === "queued" && (
         <g>
-          <path d="M150 210 L178 150" stroke="#F1C49B" strokeWidth="14" strokeLinecap="round" />
+          <TalaSleeve d="M132 194 Q166 202 180 160" cuff={[180, 160]} />
           <g transform="rotate(8 190 120)">
             <rect x="156" y="86" width="68" height="56" rx="8" fill="#FFF4E0" stroke="#FFC83D" strokeWidth="4" />
             <path d="M156 100 h68" stroke="#E8392F" strokeWidth="3" strokeDasharray="5 5" />
             <text x="190" y="134" textAnchor="middle" fontFamily="var(--display)" fontSize="30" fill="#1E1440">{place ? `#${place}` : "#"}</text>
           </g>
-        </g>
-      )}
-      {pose === "resting" && (
-        <g className="zz" fill="#FFC83D" fontFamily="var(--display)">
-          <text x="170" y="96" fontSize="34">Z</text>
-          <text x="196" y="66" fontSize="26">z</text>
-          <text x="214" y="42" fontSize="20">z</text>
+          <TalaHand x={182} y={148} turn={-10} />
         </g>
       )}
       {pose === "help" && (
         <g className="wave">
-          <path d="M152 206 L190 140" stroke="#F1C49B" strokeWidth="14" strokeLinecap="round" />
-          <circle cx="192" cy="134" r="11" fill="#F1C49B" />
+          <TalaSleeve d="M132 194 Q170 196 182 152" cuff={[182, 152]} />
+          <TalaHand x={184} y={136} turn={12} open />
           <path d="M206 112 q8 -10 2 -22 M218 124 q12 -6 12 -20" stroke="#FFC83D" strokeWidth="4" fill="none" strokeLinecap="round" />
         </g>
       )}
@@ -133,24 +203,24 @@ export function TalaWaiting({ pose, place }: { pose: "queued" | "resting" | "hel
   );
 }
 
-/** Tala at the bench with her mallet. `working` animates her (never with reduced motion). */
+/** Tala at the bench with her mallet, gripped in her right hand. `working` animates her (never with reduced motion). */
 export function TalaAtBench({ working, still }: { working: boolean; still: boolean }) {
   return (
     <svg viewBox="0 -14 240 300" role="img" aria-label={working ? "Tala the elf, hammering" : "Tala the elf, waiting at her bench"} className={working && !still ? "" : "tala-still"}>
       <ellipse cx="110" cy="282" rx="80" ry="10" fill="#000" opacity=".3" />
       <g className="tala-bob">
-        <path d="M60 270 q-6 -70 50 -110 q56 40 50 110 z" fill="#22CDB8" />
-        <path d="M66 232 h88" stroke="#FFC83D" strokeWidth="10" />
-        <path d="M78 160 q32 22 64 0 l4 18 q-36 22 -72 0z" fill="#E8392F" />
-        <rect x="78" y="262" width="26" height="16" rx="8" fill="#5B3A1C" />
-        <rect x="118" y="262" width="26" height="16" rx="8" fill="#5B3A1C" />
-        <g transform="translate(10 44)">
-          <TalaHead />
-        </g>
+        <TalaBody head={<g transform="translate(10 44)"><TalaHead /></g>} />
         <g className="tala-tap">
-          <path d="M146 204 L190 172" stroke="#F1C49B" strokeWidth="14" strokeLinecap="round" />
-          <rect x="186" y="128" width="10" height="64" rx="4" fill="#8A5A2B" />
-          <rect x="172" y="116" width="40" height="26" rx="6" fill="#FF4D8D" />
+          <TalaSleeve d="M132 194 Q168 214 182 186" cuff={[182, 186]} />
+          <g transform="translate(188 176) rotate(16)">
+            <rect x="-4.5" y="-74" width="9" height="96" rx="4" fill="#8A5A2B" />
+            <rect x="-2" y="-72" width="3" height="92" rx="1.5" fill="#B07A43" />
+            <rect x="-26" y="-98" width="52" height="28" rx="7" fill="#FF4D8D" />
+            <rect x="-26" y="-98" width="52" height="9" rx="4" fill="#FF8AB4" />
+            <rect x="-26" y="-98" width="7" height="28" rx="3" fill="#D63672" />
+            <rect x="19" y="-98" width="7" height="28" rx="3" fill="#D63672" />
+          </g>
+          <TalaHand x={188} y={176} turn={16} />
         </g>
       </g>
     </svg>
@@ -277,11 +347,17 @@ export function GiftBox({ paper, ribbon, tag, mini, className, children }: {
       <div className={`lid paper-${paper}`} />
       <div className="rh" />
       <div className="rv" />
-      <svg className="bow" viewBox="0 0 130 56" aria-hidden="true">
-        <path d="M65 50C46 2 2 0 10 30c4 15 36 20 55 20zm0 0c19-48 63-50 55-20-4 15-36 20-55 20z" fill="currentColor" />
-        <path d="M65 50C46 2 2 0 10 30" fill="none" stroke="rgba(0,0,0,.18)" strokeWidth="4" />
-        <circle cx="65" cy="47" r="10" fill="currentColor" />
-        <circle cx="65" cy="47" r="10" fill="rgba(0,0,0,.18)" />
+      <svg className="bow" viewBox="0 0 160 100" aria-hidden="true">
+        <path d="M76 54C70 68 62 80 52 94L60 90L62 100C72 86 80 72 86 58Z" fill="currentColor" />
+        <path d="M84 54C92 68 100 80 112 92L104 90L102 100C94 86 84 72 76 58Z" fill="currentColor" />
+        <path d="M84 54C92 68 100 80 112 92L104 90L102 100C94 86 84 72 76 58Z" fill="rgba(0,0,0,.16)" />
+        <path d="M80 52C60 12 14 2 10 30C8 50 50 58 80 52Z" fill="currentColor" />
+        <path d="M78 50C64 28 32 18 26 32C23 44 54 50 78 50Z" fill="rgba(0,0,0,.2)" />
+        <path d="M80 52C100 12 146 2 150 30C152 50 110 58 80 52Z" fill="currentColor" />
+        <path d="M82 50C96 28 128 18 134 32C137 44 106 50 82 50Z" fill="rgba(0,0,0,.2)" />
+        <rect x="69" y="40" width="22" height="24" rx="8" fill="currentColor" />
+        <rect x="69" y="40" width="22" height="24" rx="8" fill="rgba(0,0,0,.14)" />
+        <path d="M75 45q5 7 0 14M85 45q-5 7 0 14" stroke="rgba(0,0,0,.2)" strokeWidth="2" fill="none" strokeLinecap="round" />
       </svg>
       {tag && (
         <div className="tag">
@@ -294,17 +370,66 @@ export function GiftBox({ paper, ribbon, tag, mini, className, children }: {
   );
 }
 
-/** The memory box the interview's answers drop into. */
-export function MemoryBox() {
+/**
+ * Where each memory lands in the box, in the order they drop: the first in front, later ones further back
+ * and higher, so every memory's lower part sinks into the tissue paper. `x` and `y` are the token's
+ * centre in the box's 360 by 330 drawing; `z` keeps a later one behind the ones in front of it.
+ */
+export const MEMORY_SLOTS: Array<{ x: number; y: number; rotate: number; z: number }> = [
+  { x: 180, y: 102, rotate: -6, z: 5 },
+  { x: 120, y: 94, rotate: 9, z: 4 },
+  { x: 240, y: 94, rotate: -8, z: 4 },
+  { x: 150, y: 74, rotate: -12, z: 3 },
+  { x: 212, y: 72, rotate: 7, z: 3 },
+  { x: 84, y: 84, rotate: -4, z: 2 },
+  { x: 276, y: 84, rotate: 11, z: 2 },
+  { x: 118, y: 58, rotate: 6, z: 1 },
+  { x: 244, y: 56, rotate: -9, z: 1 },
+];
+const TOKEN = 62;
+
+/**
+ * The memory box the interview's answers drop into, open at the top: its back flaps and inside, then the
+ * memories, then the tissue paper and the front of the box over their lower halves, so they sit inside.
+ */
+export function MemoryBox({ tokens }: { tokens: MemoryTokenKind[] }) {
+  const clip = useId();
   return (
-    <svg viewBox="0 0 360 330" aria-hidden="true">
-      <path d="M30 110 L180 60 L330 110 L180 160 Z" fill="#3A2B8F" />
-      <path d="M30 110 L180 160 L180 320 L30 270 Z" fill="#FF4D8D" />
-      <path d="M330 110 L180 160 L180 320 L330 270 Z" fill="#D63672" />
-      <path d="M95 132 L115 139 L115 299 L95 292 Z" fill="#FFC83D" opacity=".9" />
-      <path d="M30 110 L-10 60 L140 10 L180 60 Z" fill="#FF77A8" />
-      <path d="M330 110 L370 60 L220 10 L180 60 Z" fill="#E0457F" />
-    </svg>
+    <>
+      <svg className="mb-back" viewBox="0 0 360 330" aria-hidden="true">
+        <defs>
+          <clipPath id={clip}><path d="M30 110 L180 60 L330 110 L180 160 Z" /></clipPath>
+        </defs>
+        <path d="M30 110 L-10 60 L140 10 L180 60 Z" fill="#FF77A8" />
+        <path d="M140 10 L180 60 L30 110 L-10 60 Z" fill="none" stroke="#E0457F" strokeWidth="2" />
+        <path d="M330 110 L370 60 L220 10 L180 60 Z" fill="#E0457F" />
+        <g clipPath={`url(#${clip})`}>
+          <path d="M30 110 L180 60 L330 110 L180 160 Z" fill="#2A1F70" />
+          <path d="M30 110 L180 60 L180 120 L30 170 Z" fill="#B82E63" />
+          <path d="M330 110 L180 60 L180 120 L330 170 Z" fill="#9C2554" />
+        </g>
+      </svg>
+      <div className="tokens" aria-hidden="true">
+        {tokens.map((kind, i) => {
+          const s = MEMORY_SLOTS[i % MEMORY_SLOTS.length]!;
+          return (
+            <div key={`${kind}-${i}`} className="token" style={{
+              left: `${((s.x - TOKEN / 2) / 360) * 100}%`, top: `${((s.y - TOKEN / 2) / 330) * 100}%`, rotate: `${s.rotate}deg`, zIndex: s.z,
+            }}>
+              <MemoryToken kind={kind} />
+            </div>
+          );
+        })}
+      </div>
+      <svg className="mb-front" viewBox="0 0 360 330" aria-hidden="true">
+        <path d="M30 110 Q48 108 66 116 Q84 106 102 116 Q122 106 140 118 Q160 108 180 120 Q200 108 220 118 Q238 106 258 116 Q276 108 294 116 Q312 108 330 110 L180 160 Z" fill="#FFE3A3" />
+        <path d="M102 116 Q110 124 112 136 M180 120 Q176 132 178 146 M258 116 Q250 126 246 136" stroke="#E8C178" strokeWidth="3" fill="none" strokeLinecap="round" />
+        <path d="M30 110 L180 160 L180 320 L30 270 Z" fill="#FF4D8D" />
+        <path d="M330 110 L180 160 L180 320 L330 270 Z" fill="#D63672" />
+        <path d="M95 132 L115 139 L115 299 L95 292 Z" fill="#FFC83D" opacity=".9" />
+        <path d="M30 110 L180 160 L330 110" stroke="#FF8AB4" strokeWidth="4" fill="none" strokeLinejoin="round" />
+      </svg>
+    </>
   );
 }
 

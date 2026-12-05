@@ -93,14 +93,17 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 @keyframes wig { 50% { transform: rotate(-3deg) translateY(-4px); } }
 .big-parol { position: relative; z-index: 2; width: clamp(130px, 18vw, 190px); transform-origin: 50% 0; animation: sway 4s ease-in-out infinite; filter: drop-shadow(0 0 28px rgba(255, 200, 61, .55)); }
 @keyframes sway { 50% { transform: rotate(5deg); } }
-.parol-string { width: 2px; height: 30px; background: #6E62A8; margin: 0 auto -2px; }
+/* The parol hangs from a wire strung across the street: a short cord and a ring from the wire's lowest point. */
+.parol-hang { position: relative; margin-top: 30px; }
+.parol-hang::before, .parol-hang::after { content: ""; position: absolute; top: 0; width: 1600px; height: 2px; background: #6E62A8; pointer-events: none; }
+.parol-hang::before { right: 50%; transform-origin: 100% 50%; rotate: 6deg; }
+.parol-hang::after { left: 50%; transform-origin: 0 50%; rotate: -6deg; }
+.parol-hook { display: block; width: 2px; height: 14px; margin: 0 auto; background: #8E82C8; position: relative; }
+.parol-hook::after { content: ""; position: absolute; left: 50%; bottom: -8px; width: 10px; height: 10px; margin-left: -6px; border: 2px solid #C9BEF0; border-radius: 50%; }
 .skyline { position: relative; z-index: 1; width: 100%; height: 280px; margin-top: -120px; display: block; }
 .street { height: 60px; background: #0E0A28; position: relative; z-index: 1; align-self: stretch; justify-self: stretch; margin-left: calc(-1 * max(16px, env(safe-area-inset-left, 0px))); margin-right: calc(-1 * max(16px, env(safe-area-inset-right, 0px))); }
 .street::after { content: ""; position: absolute; left: 0; right: 0; top: 28px; height: 4px; background: repeating-linear-gradient(90deg, var(--gold) 0 40px, transparent 40px 80px); opacity: .5; }
-.float-parol { position: absolute; z-index: 1; width: 64px; transform-origin: 50% 0; animation: sway 5s ease-in-out infinite; filter: drop-shadow(0 0 16px rgba(255, 77, 141, .6)); }
-.float-parol.one { left: 6%; top: 110px; }
-.float-parol.two { right: 7%; top: 170px; animation-delay: -2s; }
-@media (max-width: 640px) { .float-parol { display: none; } .skyline { height: 200px; margin-top: -70px; } }
+@media (max-width: 640px) { .skyline { height: 200px; margin-top: -70px; } }
 
 .band { position: relative; padding-block: 64px; }
 .band-inner { max-width: 1120px; margin: 0 auto; display: grid; gap: 28px; }
@@ -211,7 +214,6 @@ a.stall:hover, a.stall:focus-visible { transform: translateY(-3px); }
 .notice-card, .pledge-card { background: var(--capiz); color: var(--night); border-radius: 18px; padding: 16px; display: grid; gap: 8px; font-size: 14.5px; }
 .notice-card b, .pledge-card b { font: 400 19px var(--display); color: var(--plum); }
 .notice-card ul, .pledge-card ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
-.notice-card .kicker { color: #B0245C; }
 .notice-card .big-btn { justify-self: start; }
 .review { background: var(--capiz); color: var(--night); border-radius: 18px; padding: 14px 16px; display: grid; gap: 10px; align-self: stretch; }
 .review h3 { margin: 0; font: 400 20px var(--display); color: var(--plum); }
@@ -222,7 +224,8 @@ a.stall:hover, a.stall:focus-visible { transform: translateY(-3px); }
 .review dd.skipped { color: #6A5E92; font-style: italic; }
 .review dd.flag { color: #B0245C; font-weight: 800; }
 .review .link-btn { color: #5A4F7E; }
-.chat-head .link-btn { white-space: nowrap; }
+.chat-head .link-btn { white-space: nowrap; text-decoration: none; border: 2px solid rgba(255, 255, 255, .25); border-radius: 999px; padding: 6px 14px; }
+.chat-head .link-btn:hover { border-color: rgba(255, 255, 255, .55); color: var(--ink); }
 .review .change { grid-column: 2; grid-row: 1 / span 2; color: #5A4F7E; min-height: 44px; }
 .review .edit { grid-column: 1 / -1; display: grid; gap: 8px; }
 .review .edit input, .review .edit textarea { font: 600 16px var(--body); color: var(--night); background: #fff; border: 2px solid #D8CDAE; border-radius: 12px; padding: 10px 12px; width: 100%; resize: vertical; }
@@ -239,8 +242,8 @@ a.stall:hover, a.stall:focus-visible { transform: translateY(-3px); }
 .build-row { display: grid; gap: 8px; }
 .build-row .big-btn { justify-content: center; }
 .build-row .big-btn:disabled { opacity: .6; transform: none; }
-.tokens { position: absolute; left: 14%; right: 14%; top: 24%; bottom: 34%; }
-.token { position: absolute; width: 24%; aspect-ratio: 1; animation: drop .7s cubic-bezier(.3, 1.4, .5, 1) both; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, .35)); }
+.tokens { position: absolute; inset: 0; z-index: 1; }
+.token { position: absolute; width: 17.2%; aspect-ratio: 1; animation: drop .7s cubic-bezier(.3, 1.4, .5, 1) both; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, .35)); }
 .token svg { width: 100%; height: 100%; display: block; }
 @keyframes drop { from { translate: 0 -260px; opacity: 0; } }
 .send { width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--magenta); color: #fff; display: grid; place-items: center; box-shadow: 0 4px 0 #A8235A; flex: 0 0 auto; }
@@ -249,7 +252,8 @@ a.stall:hover, a.stall:focus-visible { transform: translateY(-3px); }
 .meta-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; font: 700 12px var(--mono); color: var(--dim); }
 .boxcol { display: grid; gap: 14px; justify-items: center; text-align: center; position: sticky; top: calc(var(--top) + 10px); }
 .memorybox { position: relative; width: min(360px, 100%); aspect-ratio: 1 / .92; }
-.memorybox svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.memorybox > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.memorybox .mb-front { z-index: 2; pointer-events: none; }
 .boxcount { font: 400 22px var(--display); color: var(--gold); }
 @media (max-width: 880px) { .boxcol { position: static; grid-template-columns: 130px minmax(0, 1fr); text-align: left; align-items: center; width: 100%; } .memorybox { width: 130px; } }
 
@@ -262,7 +266,7 @@ a.stall:hover, a.stall:focus-visible { transform: translateY(-3px); }
 .tala-big svg { width: 100%; height: auto; overflow: visible; }
 .tala-bob { transform-origin: 110px 270px; animation: talabob 1.1s ease-in-out infinite alternate; }
 @keyframes talabob { to { transform: translateY(4px) scaleY(.98); } }
-.tala-tap { transform-origin: 152px 200px; animation: talatap .5s ease-in-out infinite alternate; }
+.tala-tap { transform-origin: 132px 194px; animation: talatap .5s ease-in-out infinite alternate; }
 @keyframes talatap { from { transform: rotate(-30deg); } to { transform: rotate(16deg); } }
 .tala-still .tala-bob, .tala-still .tala-tap { animation: none; }
 /* Tala's waiting pictures (TalaWaiting): the Zzz drifts and the wave rocks, only for visitors who allow motion. */
@@ -270,7 +274,7 @@ a.stall:hover, a.stall:focus-visible { transform: translateY(-3px); }
 .tala-pose { display: block; width: 100%; height: auto; }
 @media (prefers-reduced-motion: no-preference) {
   .tala-pose .zz { animation: zzdrift 2.4s ease-in-out infinite alternate; }
-  .tala-pose .wave { transform-origin: 152px 206px; animation: wave .7s ease-in-out infinite alternate; }
+  .tala-pose .wave { transform-origin: 132px 194px; animation: wave .7s ease-in-out infinite alternate; }
 }
 @keyframes zzdrift { to { transform: translate(4px, -6px); opacity: .7; } }
 @keyframes wave { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
@@ -323,12 +327,16 @@ a.stall:hover, a.stall:focus-visible { transform: translateY(-3px); }
 .gbox .base, .gbox .lid { position: absolute; left: 0; right: 0; border-radius: 8px; }
 .gbox .base { top: 70px; bottom: 0; margin: 0 14px; box-shadow: inset 0 -16px 0 rgba(0, 0, 0, .18); z-index: 1; }
 .gbox .lid { top: 40px; height: 46px; z-index: 3; box-shadow: 0 8px 0 rgba(0, 0, 0, .25); }
-.gbox .rv { position: absolute; left: 50%; width: 30px; margin-left: -15px; top: 40px; bottom: 0; background: var(--rib); z-index: 4; box-shadow: inset -6px 0 0 rgba(0, 0, 0, .15); }
-.gbox .rh { position: absolute; left: 14px; right: 14px; top: 140px; height: 28px; background: var(--rib); z-index: 2; box-shadow: inset 0 -6px 0 rgba(0, 0, 0, .15); }
-.gbox .bow { position: absolute; left: 50%; top: 0; width: 130px; height: 56px; margin-left: -65px; z-index: 5; color: var(--rib); }
+.gbox .rv { position: absolute; left: 50%; width: 28px; margin-left: -14px; top: 40px; bottom: 0; z-index: 4;
+  background: linear-gradient(180deg, transparent 46px, rgba(0, 0, 0, .25) 46px 54px, transparent 54px), linear-gradient(90deg, rgba(0, 0, 0, .14) 0 3px, transparent 3px 7px, rgba(255, 255, 255, .26) 7px 11px, transparent 11px calc(100% - 4px), rgba(0, 0, 0, .2) calc(100% - 4px)), var(--rib); }
+.gbox .rh { position: absolute; left: 14px; right: 14px; top: 140px; height: 26px; z-index: 2;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .26) 3px 7px, transparent 7px calc(100% - 4px), rgba(0, 0, 0, .2) calc(100% - 4px)), var(--rib); }
+.gbox .bow { position: absolute; left: 50%; top: -12px; width: 160px; height: 100px; margin-left: -80px; z-index: 5; color: var(--rib); filter: drop-shadow(0 3px 2px rgba(0, 0, 0, .25)); }
 .gbox .tag { position: absolute; right: -66px; top: 100px; z-index: 6; width: 136px; background: var(--capiz); color: #7A2A1E; border-radius: 10px; padding: 10px 12px; font: 700 22px/1 var(--hand); transform: rotate(9deg); box-shadow: 0 5px 12px rgba(0, 0, 0, .35); text-align: left; }
 .gbox .tag::before { content: ""; position: absolute; left: 8px; top: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--night); }
 .gbox .tag span { display: block; padding-left: 12px; overflow-wrap: anywhere; }
+/* The tag's string, from its hole up to the knot. */
+.gbox .tag::after { content: ""; position: absolute; left: 12px; top: 12px; width: 92px; height: 2px; border-radius: 1px; background: rgba(255, 244, 224, .9); transform-origin: 0 50%; transform: rotate(-146deg); z-index: -1; }
 .gbox .inside { position: absolute; inset: 70px 14px 0; border-radius: 8px; background: radial-gradient(circle at 50% 30%, #FFF2C6, #F2C14E 60%, #B97A12); z-index: 0; }
 .gbox.mini { transform: scale(.43); transform-origin: 0 0; }
 @media (max-width: 420px) { .uw-stage .gbox { transform: scale(.8); } .gbox .tag { right: -40px; } }
@@ -347,7 +355,9 @@ a.stall:hover, a.stall:focus-visible { transform: translateY(-3px); }
 .gbox .tag { transition: transform .7s ease-in, opacity .5s; }
 .uw-hold { width: max-content; max-width: 100%; margin: 0 auto; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; border-radius: 18px; padding: 8px; }
 .uw-hold:focus-visible { outline: 4px solid var(--gold); outline-offset: 4px; }
-.gbox .pull { position: absolute; left: calc(50% + 46px); top: 22px; z-index: 7; width: 70px; height: 28px; border-radius: 14px; background: var(--rib); border: 3px dashed rgba(255, 255, 255, .8); animation: tug 1s ease-in-out infinite; }
+/* The ribbon's loose end, which the recipient pulls: it comes out from under the bow with a notched end. */
+.gbox .pull { position: absolute; left: calc(50% + 34px); top: 40px; z-index: 4; width: 92px; height: 22px; rotate: 26deg; transform-origin: 0 50%; clip-path: polygon(0 0, 100% 0, 86% 50%, 100% 100%, 0 100%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .3) 3px 7px, transparent 7px calc(100% - 4px), rgba(0, 0, 0, .22) calc(100% - 4px)), var(--rib); animation: tug 1s ease-in-out infinite; }
 @keyframes tug { 50% { translate: 12px 0; } }
 .gbox.untied .bow { transform: translate(180px, -220px) rotate(70deg) scale(.5); opacity: 0; }
 .gbox.untied .rv { transform: scaleY(0); opacity: 0; }

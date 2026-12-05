@@ -45,7 +45,7 @@ export function SampleStalls({ compact = false }: { compact?: boolean }) {
           <div className="stall-body">
             <div className="stall-gift"><GiftBox paper={s.wrap.paper} ribbon={s.wrap.ribbon} mini /></div>
             <div>
-              <h3>Para kay {s.to}</h3>
+              <h3>For {s.to}</h3>
               <p>from {s.from}. A finished gift, made by the workshop.</p>
               <span className="open-tag">Unwrap it</span>
             </div>
