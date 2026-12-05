@@ -515,3 +515,26 @@ a.stall:hover, a.stall:focus-visible { transform: translateY(-3px); }
 .tw-note { background: var(--capiz); color: var(--night); border-radius: 16px; padding: 12px 14px; font-weight: 700; margin: 0; box-shadow: 0 4px 0 #B9AE8E; }
 .runner { font: 700 14px var(--mono); color: var(--gold); margin: 0; }
 @media (prefers-reduced-motion: reduce) { .coin { transition: none; } }
+
+/* ---------- Replay: "Watch a gift being made" (src/pages/Replay.tsx) ---------- */
+.watch-link { display: inline-block; margin-top: 14px; color: var(--ink); font-weight: 800; text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 4px; min-height: 44px; padding-block: 10px; }
+.watch-link::before { content: "▶ "; color: var(--gold); }
+.workshop-band .big-btn.teal { justify-self: start; margin-top: 6px; }
+.replay-head { display: grid; gap: 10px; text-align: center; justify-items: center; max-width: 760px; margin: 0 auto; }
+.replay-head .lead { margin: 0; color: var(--dim); }
+.replay-acts { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.replay-acts li { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 999px; background: #241A5C; color: var(--dim); font-weight: 800; font-size: 14px; }
+.replay-acts li span { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #2F2484; font: 700 13px var(--mono); }
+.replay-acts li.cur { background: var(--gold); color: var(--night); }
+.replay-acts li.cur span { background: var(--night); color: var(--gold); }
+.replay-acts li.done { background: #2C6B5C; color: #DFFCF6; }
+.replay-controls { min-height: 44px; }
+.replay-controls .link-btn { min-height: 44px; }
+.replay-chat { max-width: 720px; width: 100%; margin: 0 auto; grid-template-rows: auto minmax(0, 1fr); height: min(560px, calc(100dvh - var(--top) - 220px)); min-height: 420px; }
+.run-log { background: #1C1450; border: 2px solid #2D2275; border-radius: 26px; padding: 18px 20px; display: grid; gap: 10px; }
+.run-log ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.run-log li { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 10px; font: 400 14px/1.45 var(--mono); color: var(--dim); overflow-wrap: anywhere; }
+.run-log li time { color: var(--teal); font-weight: 700; }
+.run-log li.cur { color: var(--ink); }
+.replay-done .btn-row { justify-content: center; }
+@media (prefers-reduced-motion: reduce) { .replay-chat { height: auto; max-height: none; } .replay-chat .chat { overflow: visible; } }

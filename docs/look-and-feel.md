@@ -205,6 +205,18 @@ the real place; resting, she sleeps on a pillow under a drifting Zzz, with "Try 
 stalls; needs-help, she waves for a hand with a worried face, with "Try again". The Zzz and the wave move
 only when motion is allowed. Queued shows the sample stalls too, to fill the wait.
 
+**Replay ("Watch a gift being made", `/workshop/replay`).** For a judge who won't start a run: the lola
+sample's whole trip in about a minute, linked under the home page's two buttons and from the workshop
+band. Three acts, named at the top: Tala's chat with the sample's fictional answers (her own fixed lines
+from `src/lib/talk.ts`, the drawn photo as a polaroid), the workshop, and "Checked and ready" with "Pull the
+ribbon" on the real sample. The workshop act is the real run's status answers, recorded on production on
+Dec 5 (asked every 3 seconds), in order and at their real spacing played 3 times faster; the bubble, the
+stations (by the live rules) and a log of each recorded line with its real time all come from the
+recording, so the "never a timer" rule holds: the timer only plays back what happened, and the page says
+so ("A replay of a real run · 3× faster"). "Skip to the workshop", "Skip to the end" and "Watch again" are
+text buttons. With reduced motion everything shows at once. Built Dec 5 (`src/pages/Replay.tsx`,
+`src/lib/replay.ts`).
+
 **Preview and tweaks.** The gift on the easel, a picture of its Deploy Preview (a preview can't be framed;
 "Play the whole gift" opens it). Two coins for the two
 tweaks; spending one starts a follow-up session and Tala goes back to work. Ideas to tap ("make it snow",

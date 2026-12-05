@@ -155,6 +155,11 @@ const CASES = [
   { name: "workshop-other-browser", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": fail(403, "not_yours", "This browser didn't make that gift.") }, failing: true, expect: ["isn't on this browser's bench"] },
   { name: "workshop-offline", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": { abort: true } }, failing: true, expect: ["can't reach the workshop"] },
 
+  // The replay (src/pages/Replay.tsx) moves on by itself; with reduced motion it shows the whole story at once, with no skip buttons.
+  { name: "replay-chat", path: "/workshop/replay", api: home, expect: ["Watch a gift being made", "3× faster", "what do you call them"] },
+  { name: "replay-workshop", path: "/workshop/replay", api: home, step: (p) => skipTo(p, ["Skip to the workshop"]), expect: ["Configuring environment", "What the run reported"] },
+  { name: "replay-end", path: "/workshop/replay", api: home, step: (p) => skipTo(p, ["Skip to the workshop", "Skip to the end"]), expect: ["Checked and ready in about a minute", "Pull the ribbon", "The real run took 65 seconds", "Deploying preview"] },
+
   { name: "reveal-finding", path: `/g/${TOKEN}`, api: { "POST /api/reveal": { hang: true } }, expect: ["Finding your gift"] },
   { name: "reveal-live", path: `/g/${TOKEN}`, api: { "POST /api/reveal": ok({ ...SAMPLES[0], sample: false, link: undefined }) }, expect: ["For Lola Ising", "Take this gift down"], absent: ["Para kay"] },
   { name: "reveal-sample", path: `/g/${SAMPLE_TOKEN}`, api: { "POST /api/reveal": ok(SAMPLES[1]) }, expect: ["For the barkada", "stays up for the next visitor"], absent: ["Take this gift down", "Write back"] },
@@ -200,6 +205,14 @@ const CASES = [
 ];
 
 // ---------- The checks ----------
+
+/** Clicks each replay skip button that is there; with reduced motion there are none. */
+async function skipTo(page, names) {
+  for (const name of names) {
+    const button = page.getByRole("button", { name });
+    if (await button.count()) await button.click();
+  }
+}
 
 const VIEWPORTS = [{ name: "375", width: 375, height: 812 }, { name: "1280", width: 1280, height: 800 }];
 const MOTIONS = ["no-preference", "reduce"];

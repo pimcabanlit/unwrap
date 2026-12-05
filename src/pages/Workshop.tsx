@@ -354,20 +354,22 @@ function ranFor(startedAt: string | null | undefined, nowMs: number): string | n
   return minutes < 1 ? "Started just now" : `Working for ${minutes} min`;
 }
 
-function Bench({ still, working, lab, now, started, nowMs = Date.now(), trouble }: {
+/** Tala at the bench with her bubble. The replay passes `aside` in place of the usual time note, and its own heading. */
+export function Bench({ still, working, lab, now, started, nowMs = Date.now(), trouble, aside, titled = true }: {
   still: boolean; working: boolean; lab: string; now: string; started?: string | null; nowMs?: number; trouble: string | null;
+  aside?: string; titled?: boolean;
 }) {
   const ran = ranFor(started, nowMs);
   return (
     <div className="mk-top">
-      <h1 className="sr-only">The workshop: {lab.toLowerCase()}</h1>
+      {titled && <h1 className="sr-only">The workshop: {lab.toLowerCase()}</h1>}
       <div className="tala-big"><TalaAtBench working={working} still={still} /></div>
       <div className="task-bubble">
         <span className="lab">{lab}</span>
         <span className="now" role="status" aria-live="polite">{now}</span>
         <div className="meta">
           {ran && <span>{ran}</span>}
-          <span>A gift usually takes a few minutes</span>
+          <span>{aside ?? "A gift usually takes a few minutes"}</span>
         </div>
         {trouble && <span className="bubble-trouble" role="status">{trouble} Tala keeps trying.</span>}
       </div>
@@ -375,7 +377,7 @@ function Bench({ still, working, lab, now, started, nowMs = Date.now(), trouble 
   );
 }
 
-function StationBelt({ belt }: { belt: Belt }) {
+export function StationBelt({ belt }: { belt: Belt }) {
   const lit = new Set(belt.lit);
   const done = STATIONS.filter((s) => lit.has(s.id) && s.id !== belt.current).map((s) => s.label);
   const at = STATIONS.find((s) => s.id === belt.current)?.label;
@@ -419,7 +421,7 @@ function NoteBack({ giftId }: { giftId: string }) {
   );
 }
 
-function Scene({ children }: { children: ReactNode }) {
+export function Scene({ children }: { children: ReactNode }) {
   return (
     <div className="scene mk-scene">
       <div className="mk-wrap gut">{children}</div>

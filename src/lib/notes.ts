@@ -52,7 +52,20 @@ export const NOTES: Record<ScreenName, Note> = {
       "If the agent stops to ask a question, the workshop answers \"decide yourself\", never with the giver's words, so the run doesn't hold the bench.",
     ],
     primitives: [["Agent Runners", "builds every gift"], ["Netlify Server", "streams the elf's progress"], ["Functions", "start the run, and follow it if the stream drops"], ["Blobs", "the gift record"]],
-    status: "Built and tested against a stand-in for the Agent Runners API. No real gift has been on the bench yet, so nothing here moves forward until the first run.",
+    status: "Working on production since Dec 5: the first real gift went from \"Build it, Tala!\" to checked and ready in about a minute.",
+  },
+  replay: {
+    title: "Watch a gift being made: a replay of a real run",
+    what:
+      "The whole trip for the lola sample, from Tala's questions to the ribbon, with no run started and no credits spent. The workshop part is the real run that made the sample, played back faster.",
+    behind: [
+      "The chat is Tala's own fixed lines with the fictional answers the sample was made from.",
+      "Every line in Tala's bubble is what the Agent Runner was really doing, recorded from the status route on production on Dec 5 (asked every 3 seconds), in order and with its real spacing. The page says how much faster it plays.",
+      "The stations light by the same rules as a live gift, from the recorded answers.",
+      "The last step opens the real sample gift, which an agent run built and the build check passed.",
+    ],
+    primitives: [["Agent Runners", "made the run being replayed"], ["CDN", "serves the recording with the app"], ["Functions", "list the sample gift to open"]],
+    status: "Working: a replay of the run that made the lola sample.",
   },
   reveal: {
     title: "Unwrap: the recipient pulls the ribbon",
@@ -65,7 +78,7 @@ export const NOTES: Record<ScreenName, Note> = {
       "\"Take this gift down\" sits under the box and deletes the photos and answers. A sample gift's link can't take it down, since every visitor holds it.",
     ],
     primitives: [["Functions", "the reveal page"], ["Deploy Previews", "where the gift lives"], ["Blobs", "the link's hash"]],
-    status: "Built and tested against stand-ins. No real gift has been wrapped yet, so no link opens one until the first run.",
+    status: "Working on production since Dec 5: the lola sample was wrapped from a real run, and its link opens it.",
   },
   notFound: {
     title: "A wrong turn in the barrio",

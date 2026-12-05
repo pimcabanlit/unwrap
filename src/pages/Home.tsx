@@ -29,6 +29,7 @@ export function Home() {
             <Link href="/make" className="big-btn pink">Make a gift {arrow}</Link>
             <Link href="/#tiangge" className="big-btn">Unwrap a sample</Link>
           </div>
+          <Link href="/workshop/replay" className="watch-link">Watch a gift being made, in a minute</Link>
           <div className="parol-hang">
             <WireLights side="left" />
             <WireLights side="right" />
@@ -62,6 +63,7 @@ export function Home() {
             <h2 className="h-l" id="workshop-title">A real AI agent builds every gift. You watch.</h2>
             <p className="lead">Tala's speech bubble shows what the agent is doing right now, step by step. When the benches are full, your gift waits in line instead of failing.</p>
             <BenchSign />
+            <Link href="/workshop/replay" className="big-btn teal">Watch a gift being made</Link>
           </div>
         </div>
       </section>

@@ -5,6 +5,7 @@ import { titleFor } from "./lib/routes.ts";
 import { Home } from "./pages/Home.tsx";
 import { Interview } from "./pages/Interview.tsx";
 import { NotFound } from "./pages/NotFound.tsx";
+import { Replay } from "./pages/Replay.tsx";
 import { Reveal } from "./pages/Reveal.tsx";
 import { Workshop } from "./pages/Workshop.tsx";
 import { useNav } from "./router.tsx";
@@ -27,6 +28,7 @@ export function App() {
     case "home": page = <Home />; break;
     case "make": page = <Interview />; break;
     case "workshop": page = <Workshop />; break;
+    case "replay": page = <Replay />; break;
     case "reveal": page = <Reveal />; break;
     case "notFound": page = <NotFound />; break;
   }

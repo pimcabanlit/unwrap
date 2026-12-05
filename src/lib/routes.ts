@@ -5,6 +5,7 @@ export type Route =
   | { name: "home" }
   | { name: "make" }
   | { name: "workshop"; giftId: string | null }
+  | { name: "replay" }
   | { name: "reveal"; token: string }
   | { name: "notFound" };
 
@@ -20,6 +21,8 @@ export function matchRoute(pathname: string): Route {
   if (path === "/" || path === "") return { name: "home" };
   if (path === "/make") return { name: "make" };
   if (path === "/workshop") return { name: "workshop", giftId: null };
+  // The replay of a real run (src/lib/replay.ts) sits under /workshop/*, which netlify.toml already serves.
+  if (path === "/workshop/replay") return { name: "replay" };
   const parts = path.split("/").filter(Boolean);
   if (parts.length === 2 && parts[0] === "workshop" && GIFT_ID.test(parts[1] ?? "")) {
     return { name: "workshop", giftId: parts[1] ?? null };
@@ -35,6 +38,7 @@ export function titleFor(route: Route): string {
     case "home": return "Unwrap: give a gift built for someone you love";
     case "make": return "Tell Tala · Unwrap";
     case "workshop": return "The workshop · Unwrap";
+    case "replay": return "Watch a gift being made · Unwrap";
     case "reveal": return "A gift for you";
     case "notFound": return "Not in the barrio · Unwrap";
   }
