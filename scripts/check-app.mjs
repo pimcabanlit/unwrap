@@ -97,6 +97,9 @@ const OPEN_SIGN = ok({ open: true, resting: false, inLine: 2 });
 const home = { "GET /api/samples": ok({ samples: SAMPLES }), "GET /api/workshop": OPEN_SIGN };
 const draft = { "GET /api/gifts/:id/draft": ok({ giftId: GIFT, state: "draft", answers: ANSWERS, photos: [] }) };
 const remember = (page) => page.addInitScript((id) => localStorage.setItem("unwrap.draft", id), GIFT);
+/** The giver has opened this version of the gift, so "Wrap it up" is open (TweakBench). */
+const played = (page) => page.addInitScript(([id, preview]) => localStorage.setItem(`unwrap.played.${id}`, preview), [GIFT, PREVIEW]);
+const READY = status({ state: "ready", runState: "done", previewState: "ready", preview: PREVIEW, tweaksLeft: 2 });
 
 /**
  * Each case: a path, the API's answers, an optional step before the check, and the words that prove the
@@ -114,6 +117,11 @@ const CASES = [
   { name: "make-question", path: "/make", api: {}, step: (p) => p.getByRole("button", { name: "Sounds good, let's start" }).click(), expect: ["What do you call them"] },
   { name: "make-review", path: "/make", api: draft, before: remember, expect: ["Build it, Tala!", "Lola Ising"] },
   {
+    name: "make-after-wrapped", path: "/make", before: remember,
+    api: { "GET /api/gifts/:id/draft": ok({ giftId: GIFT, state: "ready", answers: ANSWERS, photos: [] }), "GET /api/gifts/:id/status": status({ state: "ready", runState: "done", preview: PREVIEW, wrapped: true }) },
+    expect: ["Your last gift is wrapped", "Sounds good, let's start"], absent: ["Your gift is wrapped"],
+  },
+  {
     name: "make-review-resting", path: "/make", before: remember, failing: true,
     api: { ...draft, "POST /api/gifts/:id/start": fail(503, "resting", "Tala's elves are resting for a bit. Your draft is saved, so try again later, or unwrap a sample gift.") },
     step: (p) => p.getByRole("button", { name: "Build it, Tala!" }).click(),
@@ -128,7 +136,7 @@ const CASES = [
 
   { name: "workshop-empty", path: "/workshop", api: {}, expect: ["No gift on the bench yet"] },
   { name: "workshop-finding", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": { hang: true } }, expect: ["finding your gift"] },
-  { name: "workshop-building", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": status({ line: "Writing the oven game in gift/game.js" }) }, expect: ["Writing the oven game"] },
+  { name: "workshop-building", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": status({ line: "Writing the oven game in gift/game.js" }) }, expect: ["Writing the oven game", "Play while you wait", "Catch the parols"] },
   // The live elf (Phase 5, task 2): the stream's answers show with no poll; when it ends or fails, polling takes over.
   { name: "workshop-live", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/stream": { events: [["status", status({ line: "Painting Lola's title screen" }).body]] }, "GET /api/gifts/:id/status": { hang: true } }, expect: ["Painting Lola's title screen"] },
   { name: "workshop-live-ready", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/stream": { events: [["status", status({ line: "Writing the oven game" }).body], ["status", status({ state: "ready", runState: "done", previewState: "ready", preview: PREVIEW, tweaksLeft: 2 }).body], ["end", { reason: "settled" }]] }, "GET /api/gifts/:id/status": { hang: true } }, expect: ["Wrap it up"] },
@@ -140,12 +148,26 @@ const CASES = [
   { name: "workshop-needs-help", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": status({ state: "needs_help", runState: "done", message: "The gift didn't pass the workshop's check, even after one fix. Try again." }) }, expect: ["Tala needs a hand", "Try again"] },
   { name: "workshop-failed", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": status({ state: "failed", runState: "error", message: "The elf tripped while building. Try again." }) }, expect: ["Tala needs a hand"] },
   { name: "workshop-draft", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": status({ state: "draft", runState: null, message: "Your place in line ran out. Your answers are saved." }) }, expect: ["isn't on the bench"] },
-  { name: "workshop-ready", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": status({ state: "ready", runState: "done", previewState: "ready", preview: PREVIEW, tweaksLeft: 2 }) }, expect: ["Wrap it up"] },
+  // Until the giver has played this version of the gift, "Wrap it up" stays shut (Pim, Dec 5).
   {
-    name: "workshop-wrap-table", path: `/workshop/${GIFT}`, api: { ...draft, "GET /api/gifts/:id/status": status({ state: "ready", runState: "done", previewState: "ready", preview: PREVIEW, tweaksLeft: 2 }) },
+    name: "workshop-ready", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": READY }, expect: ["Change anything", "Play the whole gift first"],
+    absent: ["The tweak bench", "Only you can see this", "Your change"],
+    step: async (p) => { if (!(await p.getByRole("button", { name: /Wrap it up/ }).isDisabled())) throw new Error("Wrap it up is open before the gift was played"); },
+  },
+  {
+    name: "workshop-play-note", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": READY },
+    step: (p) => p.getByRole("button", { name: "Play the whole gift" }).click(), expect: ["Your gift opens in a new tab", "come back to this tab", "Open the gift"],
+  },
+  {
+    name: "workshop-played", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": READY }, before: played, absent: ["Play the whole gift first"],
+    step: async (p) => { if (await p.getByRole("button", { name: /Wrap it up/ }).isDisabled()) throw new Error("Wrap it up is still shut after the gift was played"); },
+    expect: ["Change anything"],
+  },
+  {
+    name: "workshop-wrap-table", path: `/workshop/${GIFT}`, api: { ...draft, "GET /api/gifts/:id/status": READY }, before: played,
     step: (p) => p.getByRole("button", { name: /Wrap it up/ }).click(), expect: ["For Lola Ising"],
   },
-  { name: "workshop-wrapped", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": status({ state: "ready", runState: "done", preview: PREVIEW, wrapped: true }), "GET /api/gifts/:id/note": ok({ note: null }) }, expect: ["Your gift is wrapped"], absent: ["A note back"] },
+  { name: "workshop-wrapped", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": status({ state: "ready", runState: "done", preview: PREVIEW, wrapped: true }), "GET /api/gifts/:id/note": ok({ note: null }) }, expect: ["Your gift is wrapped", "Make another gift"], absent: ["A note back"] },
   {
     name: "workshop-wrapped-note", path: `/workshop/${GIFT}`,
     api: { "GET /api/gifts/:id/status": status({ state: "ready", runState: "done", preview: PREVIEW, wrapped: true }), "GET /api/gifts/:id/note": ok({ note: { text: NOTE, at: "2026-12-24T22:15:00.000Z" } }) },

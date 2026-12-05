@@ -142,7 +142,7 @@ function Workbench({ still, shown, done, times }: { still: boolean; shown: numbe
   return (
     <>
       <Bench still={still || done} working={!done && status?.state === "building"} lab={lab} now={now} trouble={null} aside={aside} titled={false} />
-      <StationBelt belt={done ? beltAfter(RECORDED_RUN.steps.length) : beltAfter(shown)} />
+      <StationBelt belt={done ? beltAfter(RECORDED_RUN.steps.length) : beltAfter(shown)} still={still} working={!done && status?.state === "building"} />
       <section className="run-log" aria-label="The run's recorded steps">
         <span className="kicker">What the run reported, recorded Dec 5</span>
         <ol>

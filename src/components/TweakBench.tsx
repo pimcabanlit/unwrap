@@ -4,7 +4,7 @@
 // (POST /api/gifts/{id}/tweak) and the workshop goes back to the bench. "Wrap it up" opens the wrapping table. The coins and every message come
 // from the status answer and the route's answer, never from a guess on the page.
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError, tweakGift, type GiftStatus } from "../lib/api.ts";
 import { play } from "../lib/sound.ts";
 
@@ -29,6 +29,9 @@ export function TweakBench({ giftId, status, onTweaked, onRefresh, onWrap }: {
   const left = Math.max(0, Math.min(COINS, status.tweaksLeft));
   const length = [...text].length;
   const open = left > 0 && status.message === null;
+  const [asking, setAsking] = useState(false);
+  const [played, setPlayed] = useState(() => hasPlayed(giftId, status.preview));
+  useEffect(() => setPlayed(hasPlayed(giftId, status.preview)), [giftId, status.preview]);
 
   async function send(event: FormEvent) {
     event.preventDefault();
@@ -70,8 +73,7 @@ export function TweakBench({ giftId, status, onTweaked, onRefresh, onWrap }: {
       </div>
       <div className="tw-side">
         <div className="band-head">
-          <span className="kicker">The tweak bench</span>
-          <h1 className="h-l">Only you can see this. Change anything.</h1>
+          <h1 className="h-l">Change anything</h1>
           <p className="lead">Say it like you'd say it to a friend. Tala does the rest, and the workshop checks it again.</p>
         </div>
         <div className="coins" role="img" aria-label={`${left} of ${COINS} changes left`}>
@@ -88,10 +90,10 @@ export function TweakBench({ giftId, status, onTweaked, onRefresh, onWrap }: {
                 <button key={idea} type="button" className="chip" onClick={() => setText(idea)} disabled={sending}>{idea}</button>
               ))}
             </div>
-            <label className="tw-label" htmlFor="tweak">Your change</label>
             <div className="row">
               <input
                 id="tweak"
+                aria-label="Your change, in your own words"
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 maxLength={MAX * 2}
@@ -114,11 +116,58 @@ export function TweakBench({ giftId, status, onTweaked, onRefresh, onWrap }: {
         )}
         <div className="btn-row">
           {status.preview && (
-            <a className="big-btn teal" href={status.preview} target="_blank" rel="noopener noreferrer">Play the whole gift</a>
+            <button type="button" className="big-btn teal" onClick={() => setAsking(true)}>Play the whole gift</button>
           )}
-          <button type="button" className="big-btn pink" onClick={onWrap} disabled={sending}>Wrap it up →</button>
+          <button type="button" className="big-btn pink" onClick={onWrap} disabled={sending || !played} aria-describedby={played ? undefined : "wrap-lock"}>Wrap it up →</button>
         </div>
+        {!played && <p className="tw-lock" id="wrap-lock">Play the whole gift first. Then you can wrap it.</p>}
       </div>
+      {status.preview && asking && (
+        <PlayNote preview={status.preview} onOpen={() => { markPlayed(giftId, status.preview!); setPlayed(true); }} onClose={() => setAsking(false)} />
+      )}
     </div>
+  );
+}
+
+// "Wrap it up" opens once the giver has opened this version of the gift: a tweak makes a new preview, so
+// it asks again. Kept per gift in this browser; with storage off it opens after this visit's first play.
+const playedKey = (giftId: string) => `unwrap.played.${giftId}`;
+function hasPlayed(giftId: string, preview: string | null): boolean {
+  if (!preview) return true;
+  try {
+    return localStorage.getItem(playedKey(giftId)) === preview;
+  } catch {
+    return false;
+  }
+}
+function markPlayed(giftId: string, preview: string): void {
+  try {
+    localStorage.setItem(playedKey(giftId), preview);
+  } catch {
+    /* storage is off: this visit remembers it */
+  }
+}
+
+/** Before the gift opens in a new tab: what to do there, and to come back here to wrap it. */
+function PlayNote({ preview, onOpen, onClose }: { preview: string; onOpen: () => void; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (!dialog.open) dialog.showModal?.();
+    const onCancel = () => onClose();
+    dialog.addEventListener("close", onCancel);
+    return () => dialog.removeEventListener("close", onCancel);
+  }, [onClose]);
+  return (
+    <dialog ref={ref} className="play-note" aria-labelledby="play-note-title">
+      <h2 id="play-note-title">Your gift opens in a new tab</h2>
+      <p>Play it all the way through, the way they will. Nobody else can see it yet.</p>
+      <p><b>Then come back to this tab</b> and press <b>Wrap it up</b>. Wrapping makes the private link you send.</p>
+      <div className="btn-row">
+        <a className="big-btn teal" href={preview} target="_blank" rel="noopener noreferrer" onClick={() => { onOpen(); ref.current?.close(); }}>Open the gift</a>
+        <button type="button" className="link-btn" onClick={() => ref.current?.close()}>Not now</button>
+      </div>
+    </dialog>
   );
 }

@@ -327,7 +327,7 @@ a.stall:hover, a.stall:focus-visible { transform: translateY(-3px); }
 .station.done::after { content: "✓"; position: absolute; top: -8px; right: -6px; width: 24px; height: 24px; border-radius: 50%; background: var(--teal); color: var(--night); display: grid; place-items: center; font-weight: 900; font-size: 13px; }
 .station { transition: background .3s, transform .3s; }
 .task-bubble .bubble-trouble { font-size: 13px; font-weight: 700; color: #8A1F4A; }
-.stamp { justify-self: center; display: grid; gap: 14px; justify-items: center; text-align: center; }
+.stamp { justify-self: center; display: grid; gap: 34px; justify-items: center; text-align: center; }
 .stamp .ink { font: 400 clamp(34px, 6vw, 56px)/1 var(--display); color: var(--magenta); border: 6px solid var(--magenta); border-radius: 18px; padding: 8px 22px; transform: rotate(-7deg); animation: thump .5s cubic-bezier(.2,1.8,.5,1); }
 @keyframes thump { from { transform: rotate(-7deg) scale(2.4); opacity: 0; } }
 .stamp ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; font-weight: 800; color: var(--teal); }
@@ -538,3 +538,34 @@ a.stall:hover, a.stall:focus-visible { transform: translateY(-3px); }
 .run-log li.cur { color: var(--ink); }
 .replay-done .btn-row { justify-content: center; }
 @media (prefers-reduced-motion: reduce) { .replay-chat { height: auto; max-height: none; } .replay-chat .chat { overflow: visible; } }
+
+/* ---------- Before the gift opens in a new tab (TweakBench's PlayNote) ---------- */
+.play-note { border: 0; border-radius: 26px; padding: 26px 24px; max-width: min(480px, calc(100% - 32px)); background: var(--capiz); color: var(--night); box-shadow: 0 8px 0 #B9AE8E, 0 30px 80px rgba(0, 0, 0, .55); }
+.play-note::backdrop { background: rgba(10, 6, 30, .72); }
+.play-note h2 { margin: 0 0 10px; font: 400 26px/1.15 var(--display); color: var(--plum); }
+.play-note p { margin: 0 0 10px; font-size: 16px; color: #3A2F5E; }
+.play-note b { color: var(--night); }
+.play-note .btn-row { margin-top: 16px; align-items: center; }
+.play-note .link-btn { color: #5A4F7E; min-height: 44px; }
+@media (prefers-reduced-motion: no-preference) { .play-note[open] { animation: pop .3s cubic-bezier(.3, 1.6, .5, 1); } }
+.tw-lock { margin: 0; color: var(--dim); font-size: 14px; font-weight: 700; }
+.big-btn.pink:disabled { box-shadow: 0 6px 0 #5E2A52; }
+.notice-last { margin: 0 0 4px; padding: 10px 12px; border-radius: 12px; background: #E9F9F5; color: #1E5C50; font-size: 14.5px; }
+.notice-last a { color: #0F6B5B; font-weight: 800; }
+
+/* ---------- Tala on the conveyor (StationBelt) and the waiting game's invitation ---------- */
+.belt { padding-bottom: 78px; }
+.belt-walker { position: absolute; bottom: 16px; width: 50px; left: calc(12px + (100% - 24px) * (var(--i) + .5) / 8 - 25px); transition: left .9s ease-in-out; }
+.belt-walker svg { display: block; width: 100%; height: auto; overflow: visible; }
+@media (max-width: 860px) { .belt-walker { left: calc(12px + (100% - 24px) * (var(--col4) + .5) / 4 - 25px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .belt-walker.walking { animation: walkhop .42s ease-in-out infinite alternate; }
+}
+@media (prefers-reduced-motion: reduce) { .belt-walker { transition: none; } }
+@keyframes walkhop { from { transform: translateY(0) rotate(-4deg); } to { transform: translateY(-5px) rotate(4deg); } }
+.play-wait { justify-self: start; margin-top: 2px; border: 0; border-radius: 999px; padding: 8px 16px; min-height: 40px; background: var(--magenta); color: #fff; font: 900 14px var(--body); box-shadow: 0 4px 0 #A8235A; }
+@media (max-width: 760px) { .play-wait { justify-self: center; } }
+@media (prefers-reduced-motion: no-preference) { .play-wait { animation: nudge 1.6s ease-in-out infinite; } }
+@keyframes nudge { 0%, 70%, 100% { transform: none; } 80% { transform: translateY(3px); } 90% { transform: translateY(-1px); } }
+.waitgame { border-color: var(--gold); box-shadow: 0 0 0 4px rgba(255, 200, 61, .12), 0 0 40px rgba(255, 200, 61, .18); scroll-margin: 90px; }
+.waitgame .kicker { display: block; margin-bottom: 2px; color: var(--magenta); }

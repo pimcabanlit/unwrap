@@ -5,8 +5,10 @@
 //    says yes, so a taken-down gift stays hidden even while its preview exists.
 // 3. Load the gift's photos from Unwrap by the gift's ID (never from this site).
 // 4. Put every string on the page as plain text (textContent only).
-// 5. Start gift/game.js on a canvas with a small API. A game that fails leaves
-//    the rest of the gift working, with the letter open.
+// 5. Show two choices, "Play the game" and "Open the message", each opening a
+//    panel over the gift with Back to return. gift/game.js starts on a canvas
+//    with a small API the first time its panel opens. A game that fails leaves
+//    the rest of the gift working, and the message is always one tap away.
 //
 // docs/architecture.md ("The template's fence") and docs/data-dictionary.md
 // ("The template's editable files", "What the gift asks Unwrap") are the contract.
@@ -187,7 +189,6 @@ function render(content, photos) {
   const captions = Array.isArray(content.captions) ? content.captions : [];
 
   document.title = `${title} · for ${recipient}`;
-  setText("g-kick", `For ${recipient} · from ${from}`);
   setText("g-title", title);
   setText("g-sub", text(content.subtitle, TEXT_SLOTS.subtitle));
   $("g-sub").hidden = !$("g-sub").textContent;
@@ -221,34 +222,43 @@ function render(content, photos) {
   setText("game-how", text(game.howToPlay, GAME_SLOTS.howToPlay, "Tap or press space to play."));
   $("gamebox").setAttribute("aria-label", `${$("game-title").textContent}. ${$("game-how").textContent}`);
 
-  setText("letter-lock", `Play to unfold ${from}'s letter, or open it now.`);
+  setText("letter-title", `A message from ${from}`);
   setText("g-message", text(content.message, TEXT_SLOTS.message, "Merry Christmas."));
   setText("g-from", from);
   const song = text(content.song, TEXT_SLOTS.song);
   setText("g-song", song);
   $("g-song-row").hidden = !song;
   setText("g-foot", `Made for ${recipient} with Unwrap. Private, and hidden from search.`);
-  setLetterOpen(false);
   return { winText: text(game.winText, GAME_SLOTS.winText, "You won!") };
 }
 
-// ---------- The letter ----------
+// ---------- The two panels: the game and the message ----------
 
-let letterOpen = false;
+// One panel shows at a time, over the gift, which is inert behind it. Back (or
+// Escape) returns to the gift and to the button that opened the panel.
+let openPanel = null;
+let opener = null;
 
-function setLetterOpen(open, { lockLine, scroll = false } = {}) {
-  letterOpen = open;
-  const letter = $("letter");
-  letter.dataset.open = String(open);
-  const body = $("letter-body");
-  body.inert = !open;
-  if (open) body.removeAttribute("aria-hidden");
-  else body.setAttribute("aria-hidden", "true");
-  if (lockLine !== undefined) setText("letter-lock", lockLine);
-  $("open-letter").hidden = open;
-  if (open && scroll) {
-    setTimeout(() => letter.scrollIntoView({ behavior: reducedMotionQuery.matches ? "auto" : "smooth", block: "center" }), reducedMotionQuery.matches ? 0 : 700);
-  }
+function showPanel(id, from) {
+  if (openPanel && openPanel !== id) $(openPanel).hidden = true;
+  else opener = from ?? document.activeElement;
+  openPanel = id;
+  const panel = $(id);
+  panel.hidden = false;
+  panel.scrollTop = 0;
+  $("gift").inert = true;
+  document.documentElement.dataset.panel = id;
+  panel.querySelector(".back").focus({ preventScroll: true });
+}
+
+function closePanel() {
+  if (!openPanel) return;
+  $(openPanel).hidden = true;
+  openPanel = null;
+  $("gift").inert = false;
+  delete document.documentElement.dataset.panel;
+  (opener instanceof HTMLElement ? opener : $("play-game")).focus({ preventScroll: true });
+  opener = null;
 }
 
 // ---------- Confetti (only for a real win, once) ----------
@@ -383,8 +393,8 @@ async function startGame({ content, photos, palette, winText }) {
     }
     detach();
     box.hidden = true;
+    $("game-how").hidden = true;
     $("game-note").hidden = false;
-    setLetterOpen(true);
   };
 
   // An error thrown later, inside the game's own animation frames or handlers.
@@ -394,7 +404,9 @@ async function startGame({ content, photos, palette, winText }) {
 
   const onWon = () => {
     if (failed) return;
-    setLetterOpen(true, { lockLine: winText, scroll: true });
+    setText("game-won", winText);
+    $("game-won").hidden = false;
+    $("game-to-letter").classList.add("ready");
     confetti(palette);
   };
   const made = gameApi({ stage, width, height, pixelRatio, photos, palette, content, onWon });
@@ -432,7 +444,13 @@ async function open() {
     const palette = applyPalette(content.palette);
     const { winText } = render(content, photos);
     show("gift");
-    await startGame({ content, photos: photos.filter((p) => p.image).map((p) => p.image), palette, winText });
+    // The game starts the first time its panel opens, when its box has a width.
+    let started = false;
+    startOnce = () => {
+      if (started) return;
+      started = true;
+      void startGame({ content, photos: photos.filter((p) => p.image).map((p) => p.image), palette, winText });
+    };
   } catch (err) {
     if (err instanceof GiftError) {
       console.warn(`[gift] ${err.message}`);
@@ -444,6 +462,19 @@ async function open() {
   }
 }
 
-$("open-letter").addEventListener("click", () => setLetterOpen(true, { scroll: true }));
+let startOnce = () => {};
+const playGame = (from) => {
+  showPanel("game-panel", from);
+  startOnce();
+};
+$("play-game").addEventListener("click", (e) => playGame(e.currentTarget));
+$("open-letter").addEventListener("click", (e) => showPanel("letter-panel", e.currentTarget));
+$("game-to-letter").addEventListener("click", () => showPanel("letter-panel"));
+$("letter-to-game").addEventListener("click", () => playGame());
+$("game-back").addEventListener("click", closePanel);
+$("letter-back").addEventListener("click", closePanel);
+addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && openPanel) closePanel();
+});
 $("retry").addEventListener("click", () => open());
 open();

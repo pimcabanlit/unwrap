@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { STATIONS, StationIcon, TalaAtBench, TalaFace, TalaWaiting } from "../art/art.tsx";
 import { CatchParols } from "../components/CatchParols.tsx";
 import { SampleStalls } from "../components/SampleStalls.tsx";
@@ -280,7 +280,10 @@ function GiftWorkshop({ giftId }: { giftId: string }) {
                 Its link was shown once, when you wrapped it: Unwrap keeps only a scrambled version, so it can't show it
                 again. Whoever has the link can open the gift, take it down with one tap, or write back with a note, which shows here.
               </p>
-              {status.preview && <a className="big-btn teal" href={status.preview} target="_blank" rel="noopener noreferrer">Play the whole gift</a>}
+              <div className="btn-row">
+                {status.preview && <a className="big-btn teal" href={status.preview} target="_blank" rel="noopener noreferrer">Play the whole gift</a>}
+                <Link href="/make" className="big-btn">Make another gift</Link>
+              </div>
               <NoteBack giftId={giftId} />
             </div>
           </Scene>
@@ -340,8 +343,9 @@ function OnBench({ status, belt, still, trouble }: { status: GiftStatus; belt: B
         started={status.startedAt}
         nowMs={now}
         trouble={trouble}
+        play={!checking}
       />
-      <StationBelt belt={belt} />
+      <StationBelt belt={belt} still={still} working={working} />
       <CatchParols still={still} />
     </Scene>
   );
@@ -355,9 +359,11 @@ function ranFor(startedAt: string | null | undefined, nowMs: number): string | n
 }
 
 /** Tala at the bench with her bubble. The replay passes `aside` in place of the usual time note, and its own heading. */
-export function Bench({ still, working, lab, now, started, nowMs = Date.now(), trouble, aside, titled = true }: {
+export function Bench({ still, working, lab, now, started, nowMs = Date.now(), trouble, aside, titled = true, play = false }: {
   still: boolean; working: boolean; lab: string; now: string; started?: string | null; nowMs?: number; trouble: string | null;
   aside?: string; titled?: boolean;
+  /** Offer the waiting game under the belt. */
+  play?: boolean;
 }) {
   const ran = ranFor(started, nowMs);
   return (
@@ -372,17 +378,30 @@ export function Bench({ still, working, lab, now, started, nowMs = Date.now(), t
           <span>{aside ?? "A gift usually takes a few minutes"}</span>
         </div>
         {trouble && <span className="bubble-trouble" role="status">{trouble} Tala keeps trying.</span>}
+        {play && (
+          <button type="button" className="play-wait" onClick={() => {
+            const game = document.getElementById("waitgame");
+            game?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "center" });
+            game?.querySelector("canvas")?.focus({ preventScroll: true });
+          }}>Play while you wait ↓</button>
+        )}
       </div>
     </div>
   );
 }
 
-export function StationBelt({ belt }: { belt: Belt }) {
+/**
+ * The stations, with a small Tala on the conveyor under the one she's at: she walks there when a real
+ * signal lights it (src/lib/stations.ts), or stands by the last one lit between tasks.
+ */
+export function StationBelt({ belt, still = false, working = false }: { belt: Belt; still?: boolean; working?: boolean }) {
   const lit = new Set(belt.lit);
+  const at = belt.current ?? belt.lit.at(-1) ?? null;
+  const index = at ? STATIONS.findIndex((s) => s.id === at) : 0;
   const done = STATIONS.filter((s) => lit.has(s.id) && s.id !== belt.current).map((s) => s.label);
-  const at = STATIONS.find((s) => s.id === belt.current)?.label;
+  const now = STATIONS.find((s) => s.id === belt.current)?.label;
   const label = lit.size === 0 ? "The workshop's stations. None has started." :
-    `The workshop's stations. ${done.length ? `Done: ${done.join(", ")}.` : ""}${at ? ` Now: ${at}.` : ""}`;
+    `The workshop's stations. ${done.length ? `Done: ${done.join(", ")}.` : ""}${now ? ` Now: ${now}.` : ""}`;
   return (
     <section className="belt" aria-label={label.trim()}>
       <ol className="stations">
@@ -396,6 +415,10 @@ export function StationBelt({ belt }: { belt: Belt }) {
           );
         })}
       </ol>
+      <div className={`belt-walker${working && !still ? " walking" : ""}`} aria-hidden="true"
+        style={{ "--i": Math.max(0, index), "--col4": Math.max(0, index) % 4 } as CSSProperties}>
+        <TalaAtBench working={working} still={still || !working} />
+      </div>
     </section>
   );
 }

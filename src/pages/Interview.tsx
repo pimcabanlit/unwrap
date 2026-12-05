@@ -27,9 +27,12 @@ const sendIcon = (
 );
 
 /** The privacy notice, before Tala asks anything (docs/look-and-feel.md, Interview). */
-function Notice({ onStart }: { onStart: () => void }) {
+function Notice({ onStart, wrappedId }: { onStart: () => void; wrappedId: string | null }) {
   return (
     <section className="notice-card" aria-labelledby="notice-title">
+      {wrappedId && (
+        <p className="notice-last">Your last gift is wrapped. <Link href={`/workshop/${wrappedId}`}>See it, and any note back</Link>. This one is a new gift.</p>
+      )}
       <b id="notice-title">What happens to your answers</b>
       <ul>
         <li>Your answers and up to three photos are saved in Unwrap's storage on Netlify, under a random gift ID. No account, no email.</li>
@@ -109,6 +112,11 @@ export function Interview() {
   const [stage, setStage] = useState<Stage>({ kind: "loading" });
   const [answers, setAnswers] = useState<Partial<Answers>>({});
   const [giftId, setGiftId] = useState<string | null>(null);
+  /** The last gift this browser wrapped, linked from the notice. */
+  const [wrappedId, setWrappedId] = useState<string | null>(() => {
+    const id = api.rememberedWrapped();
+    return id && GIFT_ID.test(id) ? id : null;
+  });
   const [photos, setPhotos] = useState<api.DraftPhoto[]>([]);
   const [photoVersion, setPhotoVersion] = useState(0);
   const [tokens, setTokens] = useState<MemoryTokenKind[]>([]);
@@ -175,8 +183,20 @@ export function Interview() {
       async (draft) => {
         if (cancelled) return;
         if (draft.state !== "draft" && draft.state !== "resting") {
-          // Tala has started on it: the workshop follows it from here.
-          navigate(`/workshop/${draft.giftId}`);
+          // A gift that's wrapped or taken down is finished: "Make a gift" starts a new one, and the
+          // wrapped one stays a link on the notice. Any other gift Tala has started, the workshop follows.
+          const finished = draft.state === "taken_down" || (draft.state === "ready" && (await api.giftStatus(draft.giftId).then((s) => s.wrapped, () => false)));
+          if (cancelled) return;
+          if (!finished) {
+            navigate(`/workshop/${draft.giftId}`);
+            return;
+          }
+          api.rememberDraft(null);
+          if (draft.state === "ready") {
+            api.rememberWrapped(draft.giftId);
+            setWrappedId(draft.giftId);
+          }
+          setStage({ kind: "notice" });
           return;
         }
         setGiftId(draft.giftId);
@@ -381,7 +401,7 @@ export function Interview() {
             )}
           </div>
           <div className="chat" ref={chatRef} aria-live="polite" aria-busy={typing}>
-            {stage.kind === "notice" && <Notice onStart={start} />}
+            {stage.kind === "notice" && <Notice onStart={start} wrappedId={wrappedId} />}
             {msgs.map((m) => (
               <div key={m.id} className={`msg ${m.from}${m.skip ? " skip" : ""}`}>
                 {m.photo ? <span className="pola"><img src={m.photo} alt={m.text} /></span> : m.text}

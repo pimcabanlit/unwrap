@@ -55,7 +55,7 @@ spaces at the start or end of a string. Lengths are in characters.
 | `captions` | A list of exactly {{PHOTO_COUNT}} captions, one per photo, each 1 to 80 (an empty list when there are no photos) |
 | `song` | `songTitle`, or `""` |
 | `palette` | One of `noche-buena` (deep red and gold), `parol` (indigo and gold), `snowfall` (light blue), `sunny` (warm yellow), `midnight` (navy and light blue). Suggested: cozy: `noche-buena` or `sunny`; funny: `parol` or `sunny`; sentimental: `midnight` or `snowfall`; festive: `parol` or `noche-buena` |
-| `game` | An object with exactly `title` (1 to 40), `howToPlay` (1 to 160, mention both tap and keyboard) and `winText` (1 to 120, shown when the game is won) |
+| `game` | An object with exactly `title` (1 to 40), `howToPlay` (1 to 160, mention both tap and keyboard; the page shows it above the game) and `winText` (1 to 120, shown when the game is won) |
 
 ## Step 2: write `gift/game.js`
 
@@ -83,7 +83,7 @@ export function start(stage, api) {
   //   (pointer and touch, x and y in CSS pixels) or "key" and "keyup" (key is "ArrowLeft",
   //   "ArrowRight", "ArrowUp", "ArrowDown", " " or "Enter"; x and y are null)
   // api.won(): call once, when the player wins. The template then shows game.winText and
-  //   unfolds the giver's letter.
+  //   offers the giver's message.
   // Return a stop() function that cancels your animation frame and timers.
 }
 ```
@@ -95,6 +95,12 @@ The game must:
 - Be playable with touch, mouse and keyboard alone, and winnable in 30 to 60 seconds by a
   grandparent on a phone. Show progress toward the win (for example "4/10").
 - Call `api.won()` exactly once, then show a win screen that can be replayed.
+- Draw the things in the joke so the recipient names them at a glance: the right shape, colour and
+  one telling detail, big enough to tap (40 px or more). For example, a rice cake is a round,
+  golden-brown cake with a few darker toasted spots, on a circle of green banana leaf; as it burns it
+  turns dark brown, then black. A plain rectangle is not a rice cake.
+- Show no control instructions during play (no "← →", "SPACE" or "tap" text in a corner): the page
+  shows `howToPlay` above the game. The title screen may say how to start.
 - Look finished without photos too, and use only `api.palette` colours plus shades of them.
 - Draw everything with canvas shapes and text. No image files, fonts, sounds or libraries.
 - Run on one `requestAnimationFrame` loop with the time step capped (for example at 0.05 seconds).
