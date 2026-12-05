@@ -34,10 +34,10 @@ The rules use Pacific Time; Manila is 16 hours ahead.
 | --- | --- | --- | --- |
 | New, created on or after Dec 1, 2026 | Implemented | Repo `pimcabanlit/unwrap` and project `unwrap-pim` created Dec 3; the commit history shows it | — |
 | Fits the track's theme (Gifting or holiday games) | In progress | A gift made for one person, opened with an unwrapping animation, often as a small holiday game ([concept.md](concept.md)) | — |
-| A featured primitive powers a core feature, not just appears in the code | In progress | Every gift is a Netlify Agent Runner run on the template site, started by the app through the Agent Runners API; tweaks are follow-up sessions ([architecture.md](architecture.md)). The start, status and tweak routes, the build check and the module are built and tested against a fake of the API (Dec 5); no gift run has started yet (Pim: hold the credits) | 2, 3 |
+| A featured primitive powers a core feature, not just appears in the code | In progress | Every gift is a Netlify Agent Runner run on the template site, started by the app through the Agent Runners API; tweaks are follow-up sessions ([architecture.md](architecture.md)). The start, status and tweak routes, the build check and the module are built and tested against a fake of the API (Dec 5); on Dec 5 the two samples and a fresh-visitor gift were made by real runs on production, with tweaks (Phase 6, task 1) | 2, 3 |
 | Deployed on Netlify | In progress | `unwrap-pim` deploys from `main`; the template site `unwrap-gifts-pim` serves `template/` from a Netlify Drop deploy (Dec 4), and two agent runs built gift previews on it | 1 |
-| Publicly accessible through Dec 31 | In progress | The template project's production and previews are public (Dec 4). `unwrap-pim` is still behind team login until Phase 6, task 2 ([netlify-setup.md](netlify-setup.md)) | 5 |
-| Free to use, nothing for judges to pay for or install | In progress | No sign-in, no payment; caps instead of a paywall. The tiangge's sample gifts open with one tap and start no run (built Dec 5; the two samples are made by real runs after the move to Personal), and their links can't be taken down, so they stay up for every judge (Pim, Dec 5). "Watch a gift being made" replays the real run that made the lola sample, so a judge sees the agent at work without starting a run (Dec 5) | 4 |
+| Publicly accessible through Dec 31 | Implemented | The template project's production and previews are public (Dec 4). `unwrap-pim` is public too: Netlify reports no password or team login on it, and Pim's phone opened the home page, a sample, the replay and a whole gift logged out on mobile data (Dec 5, Phase 6, task 1) ([netlify-setup.md](netlify-setup.md)) | 5 |
+| Free to use, nothing for judges to pay for or install | In progress | No sign-in, no payment; caps instead of a paywall. The tiangge's sample gifts open with one tap and start no run (built Dec 5; both samples made by real runs on Dec 5 and listed from `SAMPLE_GIFT_TOKENS`), and their links can't be taken down, so they stay up for every judge (Pim, Dec 5). "Watch a gift being made" replays the real run that made the lola sample, so a judge sees the agent at work without starting a run (Dec 5) | 4 |
 | Test credentials if a login is needed | Not planned | No login | — |
 | Follows Netlify's Terms of Use | In progress | Documented API surfaces only; one Netlify account | — |
 | On a credit-based plan | Implemented | The team is on the credit-based Free plan (checked Dec 3). Pim will move it to Personal once the phases are built (Dec 5), for the launch's deploys and runs; the rules never require it | — |
@@ -112,7 +112,7 @@ Things the judges did not ask for, built because they make a gift safe to send:
 | Unguessable private links, stored only as hashes | Built (Dec 5): 32 random bytes as base64url, shown once; only the SHA-256 is stored, in `links`, and the token travels in request bodies, never in a function's URL or a log (Phase 3, task 3). Tested against in-memory stores | [data-dictionary.md](data-dictionary.md), Conventions |
 | One-tap takedown that deletes photos and answers and hides the preview | In progress: built and tested against fakes (Dec 5): one tap (with a confirm) on the reveal page hides the gift at once, deletes the photos, answers, thank-you note and link, archives every run and deletes each session deploy. Spike 7 checks on a real gift that the preview stops serving, once Agent Runners are back (Jan 2) | [architecture.md](architecture.md), Privacy and takedown |
 | Caps, a queue and a credit guard, so the site stays up for everyone | In progress: built and tested against a fake of the API (Dec 5): the visitor's gift, the day's runs, two retries per gift, the queue with its place (moved by the making page's asks, and a second gift starting on its own once the team's slot frees: Phase 4, task 1), the 10-minute pause after a credit refusal with the samples offered, the run time limit, and at most two skipped questions. The home page's workshop sign shows the real line and the pause. No run starts until `CAP_RUNS_PER_DAY` is set. The AI Credit Usage Limit is set after the move to Personal | [architecture.md](architecture.md), Caps and the queue |
-| Credits measured per gift and shown in the cost plan | Not started | [netlify-setup.md](netlify-setup.md), Observed cost |
+| Credits measured per gift and shown in the cost plan | Implemented (Dec 5): the lola sample's run cost 3 credits to build and 1 per tweak, so about 5 a gift; the launch caps follow from it | [architecture.md](architecture.md), Cost plan |
 
 ## Gaps to close
 
@@ -122,11 +122,11 @@ In order of risk to the submission:
    runs are paused; the judged deploy would be Dec 5's. Pim moves to Personal once the phases are built
    (target Mon Dec 7, 9:00 AM Manila); then the template's redeploy, the settings, the two sample runs and
    the final production deploys, with the AI Credit Usage Limit set below the new balance.
-2. **Public access.** Team login protects every deploy today. Production and the template's previews
-   must open logged out, with `noindex` on gifts, before launch (Phase 6, task 2).
-3. **The core loop has never run for real.** Phases 2 to 4 are built and tested against fakes; no gift
-   has gone through a real run since the Phase 1 spikes. The first real gift after the move is also the
-   measured run the High-tier PRs owe.
+2. **Public access.** Closed Dec 5: production and the template's previews open logged out, with
+   `noindex` on gifts (Phase 6, task 1).
+3. **The core loop has never run for real.** Closed Dec 5: the fresh-visitor test made a gift on a
+   logged-out phone (the live bubble, a tweak, the wrap), unwrapped it on a laptop and read the
+   recipient's note on the giver's page.
 4. **Takedown on a Deploy Preview.** Spike 7 must show that a gift's preview can be made to stop serving.
    If not, the template hides a taken-down gift itself, and the privacy notice says the preview link
    may still load an empty page.

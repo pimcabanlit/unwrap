@@ -478,12 +478,26 @@ is Early Access and has never run on this team. The rules for this phase:
    owes: Tala's bubble live over the stream from start to ready, and a thank-you note sent from its link
    and read on the giver's page.
    Done when: every step works with no help, and each problem found is fixed or written down.
+   **Done (Dec 5, 3:10 to 3:25 PM Manila), on production after PR 34.** On Pim's phone, logged out on mobile
+   data: the home page, a tiangge sample and the replay to "Pull the ribbon"; then a real gift for a made-up
+   "Tito Ben" with no photo ("Tito Ben and the Midnight Liempo"): Tala's bubble changed on its own over
+   the stream from start to ready, one tweak in plain words worked, and the gift was wrapped. On the laptop
+   at 1280px: the link unwrapped (ribbon, paper, then the gift's two panels), a thank-you note was sent from
+   it and showed on the giver's page on the phone, the home page has one `h1`, no sideways scroll and no
+   console error, and a gift link answers with `X-Robots-Tag: noindex` and the gift's share card, which a
+   link checker drew. No problem found. Pim's own chat app showed no preview for the link; the card is
+   checked with a crawler instead.
 2. **Make it public.** Production of both projects and the template's previews are public; team login is
    off for them (Pim). The template project is public since Dec 4.
    Done when: both production URLs and a gift preview open logged out, and a gift link pasted into a
    chat previews with the share card (Phase 5, task 3).
+   **Done (Dec 5).** `unwrap-pim` reports no password or team login, and the fresh-visitor test opened
+   it, a gift link and the gift's preview logged out; the share card is served to crawlers (task 1).
 3. **Production deploy.** With Pim's go-ahead, the final production deploy of both projects.
    Done when: both are live, and the walkthrough below works on them.
+   **Done (Dec 5).** `unwrap-pim` from PR 34's merge (3:05 PM Manila) and the template's Drop deploy
+   `6b13a3f2f5bb17a916f33e4f` (1:41 PM) are live, and task 1 walked them. They are the judged deploys
+   unless a fix needs one more before Tue Dec 8, 3:59 PM.
 4. **Submit.** The form at netlify.com/unwrapped/submit, filled from the checklist below.
    Done when: the submission is confirmed, by Mon Dec 7, 10:00 PM Manila as the target.
 
