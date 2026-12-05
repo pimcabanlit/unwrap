@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Bulbs, Jeep, Parol, Skyline, WorkshopWindow } from "../art/art.tsx";
 import { useReducedMotion } from "../components/hooks.ts";
+import { onSoundChange, soundOn, startMusic, stopMusic } from "../lib/sound.ts";
 import { SampleStalls } from "../components/SampleStalls.tsx";
 import { workshopSign, type WorkshopSign } from "../lib/api.ts";
 import { Link } from "../router.tsx";
@@ -14,10 +15,18 @@ const arrow = (
 /** The plaza at night, the tiangge, the workshop window, the jeepney route and the promise. */
 export function Home() {
   const still = useReducedMotion();
+  // The maracas loop plays on the plaza while sound is on, and stops when the visitor leaves or mutes it.
+  useEffect(() => {
+    if (soundOn()) startMusic();
+    const off = onSoundChange((now) => (now ? startMusic() : stopMusic()));
+    return () => { off(); stopMusic(); };
+  }, []);
   return (
-    <div className="scene">
+    <div className="scene home">
       <section className="plaza gut" aria-labelledby="home-title">
         <div className="sky" />
+        <div className="sky far" />
+        <NightSky />
         <div className="plaza-copy">
           <h1 className="h-xl" id="home-title">Give a gift built <span className="wig">just for them.</span></h1>
           <div className="btn-row">
@@ -88,6 +97,31 @@ export function Home() {
         </div>
       </section>
       <p className="home-foot gut">Made for Netlify Unwrapped. The sample gifts are about fictional people, drawn, never photographed.</p>
+    </div>
+  );
+}
+
+/** Four-point sparkles, a crescent moon, two shooting stars and drifting fireflies over the plaza; all still with reduced motion. */
+const SPARKLES: Array<[left: number, top: number, size: number, delay: number]> = [
+  [5, 40, 18, 0], [16, 30, 12, 1.4], [9, 60, 10, 2.2], [24, 52, 14, 0.7], [3, 78, 12, 3.1],
+  [92, 14, 20, 0.4], [84, 30, 12, 1.8], [96, 44, 14, 2.6], [78, 50, 10, 1.1], [88, 66, 16, 3.4], [73, 18, 10, 2.9],
+];
+const FIREFLIES: Array<[left: number, delay: number, seconds: number]> = [[12, 0, 14], [28, 5, 17], [70, 2, 15], [86, 8, 19], [46, 11, 16], [60, 6, 18]];
+
+function NightSky() {
+  return (
+    <div className="nightsky" aria-hidden="true">
+      <div className="moon" />
+      {SPARKLES.map(([left, top, size, delay], i) => (
+        <svg key={i} className="sparkle" viewBox="-10 -10 20 20" style={{ left: `${left}%`, top: `${top}%`, width: size, height: size, animationDelay: `${delay}s` }}>
+          <path d="M0 -10 Q1.2 -1.2 10 0 Q1.2 1.2 0 10 Q-1.2 1.2 -10 0 Q-1.2 -1.2 0 -10Z" fill="#FFF1C2" />
+        </svg>
+      ))}
+      <i className="shoot one" />
+      <i className="shoot two" />
+      {FIREFLIES.map(([left, delay, seconds], i) => (
+        <i key={i} className="firefly" style={{ left: `${left}%`, animationDelay: `${delay}s`, animationDuration: `${seconds}s` }} />
+      ))}
     </div>
   );
 }

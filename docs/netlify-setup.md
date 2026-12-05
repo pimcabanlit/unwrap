@@ -105,9 +105,9 @@ The template runs and checks locally with no Netlify account:
 
 ```
 node scripts/serve-template.mjs                          # http://127.0.0.1:8788/, the starter gift
-node scripts/serve-template.mjs --sample lola-bibingka   # a sample gift (--photos 0-3, --state live|gone|trouble)
+node scripts/serve-template.mjs --sample lola-rice-cake   # a sample gift (--photos 0-3, --state live|gone|trouble)
 node scripts/check-template.mjs --shots <dir>            # every browser check, with screenshots
-node scripts/fill-gift-prompt.mjs prompts/examples/lola-bibingka.json   # the filled gift prompt
+node scripts/fill-gift-prompt.mjs prompts/examples/lola-rice-cake.json   # the filled gift prompt
 ```
 
 ### 6. Settings and the token (Phase 1, task 4, and Phase 2)

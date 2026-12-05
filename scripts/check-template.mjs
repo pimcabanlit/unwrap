@@ -86,7 +86,7 @@ async function shot(page, name) {
 }
 
 // Presses space on the focused game until the letter opens (the sample's game
-// saves the most-cooked bibingka on each press), or gives up after 60 seconds.
+// saves the most-cooked rice cake on each press), or gives up after 60 seconds.
 async function playByKeyboard(page) {
   await page.focus("#gamebox");
   await page.keyboard.press(" ");
@@ -102,10 +102,10 @@ async function playByKeyboard(page) {
 try {
   browser = await chromium.launch();
 
-  // 1. The sample gift, Lola's Bibingka Rescue, at both widths, played to a win.
+  // 1. The sample gift, Lola's Rice Cake Rescue, at both widths, played to a win.
   for (const [label, viewport] of [["375", PHONE], ["1280", LAPTOP]]) {
     const problems = [];
-    const { page, log, close } = await open({ sample: "lola-bibingka" }, viewport);
+    const { page, log, close } = await open({ sample: "lola-rice-cake" }, viewport);
     try {
       await waitState(page, "gift");
       const got = await page.evaluate(() => ({
@@ -120,7 +120,7 @@ try {
         canvas: (() => { const c = document.getElementById("stage"); return [c.width, c.height]; })(),
         docTitle: document.title,
       }));
-      if (got.title !== "Lola's Bibingka Rescue") problems.push(`title is "${got.title}"`);
+      if (got.title !== "Lola's Rice Cake Rescue") problems.push(`title is "${got.title}"`);
       if (got.kick !== "For Lola Ising · from Mara") problems.push(`kicker is "${got.kick}"`);
       if (got.caption !== "The head chef of Malolos") problems.push(`caption is "${got.caption}"`);
       if (!got.photo) problems.push("Lola's photo didn't load into the ring");
@@ -152,7 +152,7 @@ try {
   // 2. Touch: a tap on the canvas starts the sample's game (the phone path).
   {
     const problems = [];
-    const { page, log, close } = await open({ sample: "lola-bibingka" }, PHONE);
+    const { page, log, close } = await open({ sample: "lola-rice-cake" }, PHONE);
     try {
       await waitState(page, "gift");
       const box = await page.locator("#stage").boundingBox();
@@ -320,7 +320,7 @@ try {
   // 8. Taken down (Unwrap answers 404): nothing of the gift reaches the page.
   {
     const problems = [];
-    const { page, log, close } = await open({ sample: "lola-bibingka", state: "gone" }, PHONE);
+    const { page, log, close } = await open({ sample: "lola-rice-cake", state: "gone" }, PHONE);
     try {
       await waitState(page, "gone");
       const got = await page.evaluate(() => ({
@@ -329,7 +329,7 @@ try {
         imgs: document.querySelectorAll("img").length,
       }));
       if (got.giftVisible) problems.push("the gift is visible");
-      for (const leak of ["Lola", "Mara", "Bibingka", "Salamat"]) if (got.text.includes(leak)) problems.push(`"${leak}" is on the page`);
+      for (const leak of ["Lola", "Mara", "Rice Cake", "Salamat"]) if (got.text.includes(leak)) problems.push(`"${leak}" is on the page`);
       if (got.imgs) problems.push("a photo is on the page");
       await shot(page, "gone-375");
     } catch (err) {
@@ -344,7 +344,7 @@ try {
   // 9. Unwrap unreachable (503): a retry, and no gift shown.
   {
     const problems = [];
-    const { page, log, close } = await open({ sample: "lola-bibingka", state: "trouble" }, PHONE);
+    const { page, log, close } = await open({ sample: "lola-rice-cake", state: "trouble" }, PHONE);
     try {
       await waitState(page, "trouble");
       if (!(await page.isVisible("#retry"))) problems.push("no Try again button");
@@ -362,7 +362,7 @@ try {
   // 10. The fence: the content security policy blocks a network call from the page.
   {
     const problems = [];
-    const { page, log, close } = await open({ sample: "lola-bibingka" }, PHONE);
+    const { page, log, close } = await open({ sample: "lola-rice-cake" }, PHONE);
     try {
       await waitState(page, "gift");
       const blocked = await page.evaluate(async () => {
@@ -389,7 +389,7 @@ try {
   // <meta> policy alone must still block another origin, while the gift itself shows as usual.
   {
     const problems = [];
-    const { page, log, close } = await open({ sample: "lola-bibingka", preview: true }, PHONE);
+    const { page, log, close } = await open({ sample: "lola-rice-cake", preview: true }, PHONE);
     try {
       await waitState(page, "gift");
       const blocked = await page.evaluate(async () => {

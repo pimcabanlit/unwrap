@@ -15,9 +15,9 @@ const SITE = "https://unwrap-pim.netlify.app";
 const b64 = (bytes: Uint8Array): string => Buffer.from(bytes).toString("base64");
 const lola = {
   recipientName: "Lola Ising", giverName: "Mara", relationship: "lola",
-  insideJoke: "Every Christmas she burns the bibingka and says it's the smoky kind on purpose.",
+  insideJoke: "Every Christmas she burns the rice cake and says it's the smoky kind on purpose.",
   place: "Her kitchen in Malolos", songTitle: "Silent Night", feel: "funny",
-  message: "Salamat, La, for every smoky bibingka.",
+  message: "Salamat, La, for every smoky rice cake.",
 };
 
 function post(body: unknown, headers: Record<string, string> = {}): Request {

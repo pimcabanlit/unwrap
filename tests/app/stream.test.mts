@@ -19,7 +19,7 @@ const PREVIEW = "https://6b13d2e4f5a6b7c8d9e0f1a1--unwrap-gifts-pim.netlify.app"
 const SECOND = "6b13a0c1d2e3f4a5b6c7d8ea";
 const lola = {
   recipientName: "Lola Ising", giverName: "Mara", relationship: "lola",
-  insideJoke: "Every Christmas she burns the bibingka and says it's the smoky kind on purpose.",
+  insideJoke: "Every Christmas she burns the rice cake and says it's the smoky kind on purpose.",
   place: "", songTitle: "", feel: "funny", message: "",
 };
 

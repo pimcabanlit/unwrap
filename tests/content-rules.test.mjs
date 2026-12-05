@@ -9,14 +9,14 @@ import {
 import { PALETTE_NAMES } from "../template/assets/palettes.js";
 
 const read = (p) => readFile(new URL(`../${p}`, import.meta.url), "utf8");
-const lola = async () => JSON.parse(await read("template-samples/lola-bibingka/content.json"));
+const lola = async () => JSON.parse(await read("template-samples/lola-rice-cake/content.json"));
 const LOLA_ID = "3f0c8a2e-5b7d-4c1a-9e6f-2d4b8a7c1e90";
 const paths = (r) => r.failures.map((f) => f.path);
 
 test("the starter gift and the Lola sample pass", async () => {
   assert.deepEqual(checkContent(JSON.parse(await read("template/gift/content.json")), { photoCount: 0 }).failures, []);
   assert.deepEqual(checkContent(await lola(), { giftId: LOLA_ID, photoCount: 1 }).failures, []);
-  for (const f of ["template/gift/game.js", "template-samples/lola-bibingka/game.js", "template-samples/test-hostile-content/game.js"]) {
+  for (const f of ["template/gift/game.js", "template-samples/lola-rice-cake/game.js", "template-samples/test-hostile-content/game.js"]) {
     assert.deepEqual(checkGameSource(await read(f)).failures, [], f);
   }
 });

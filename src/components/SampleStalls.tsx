@@ -9,7 +9,7 @@ import { Link } from "../router.tsx";
 
 /** The tiangge has two stalls; a closed one shows what it will hold. */
 const PLANNED: Array<{ paper: Paper; ribbon: Ribbon; title: string; blurb: string }> = [
-  { paper: "banig", ribbon: "leaf", title: "Lola's Bibingka Rescue", blurb: "For a lola who burns the bibingka every Christmas. On purpose, she says." },
+  { paper: "banig", ribbon: "leaf", title: "Lola's Rice Cake Rescue", blurb: "For a lola who burns the rice cake every Christmas. On purpose, she says." },
   { paper: "parol", ribbon: "gold", title: "A barkada's gift", blurb: "For a group of friends, with a different game and palette." },
 ];
 const COLOURS = ["red", "teal"] as const;

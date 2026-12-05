@@ -22,7 +22,7 @@ The gift is software: an Agent Runner builds a one-of-a-kind microsite or mini-g
 
 The whole app is one world, a Filipino barrio on Christmas Eve night: Tala the head elf runs the interview as a chat and works in the workshop while the giver plays a small game, the giver wraps the gift, and the recipient pulls the ribbon to open it. Everything that looks like progress comes from the run's real state, never a timer (`docs/look-and-feel.md`).
 
-Demo moment: the giver types "she always burns the bibingka" and a few minutes later opens a tiny game where lola rescues bibingka from the oven, with her photo on the title screen.
+Demo moment: the giver types "she always burns the rice cake" and a few minutes later opens a tiny game where lola rescues rice cakes from the oven, with her photo on the title screen.
 
 ## Two Netlify projects
 
@@ -79,12 +79,12 @@ npm ci                                       # install exact versions from packa
 UNWRAP_HASH_KEY=$(openssl rand -hex 32) npm run dev   # the app at http://localhost:5173/ with Functions and Blobs emulated (local Blobs, never production's); drafts need the key. The Vite plugin doesn't run Netlify Server, so the making page polls (netlify dev runs both)
 npm run check                                # types (tsc), every test, then the production build, as the Deploy Preview builds it
 npm test                                     # node --test: the template's content rules, palettes, CSP tag, gift, fix and tweak prompts, and the app's routes, countdown, stores, gift record, interview rules, word list, draft and photo routes, the Agent Runners module, the start, status and tweak routes and the build check with its fix request, the wrap and its link, the reveal and the takedown, the thank-you notes, the sample gifts and the workshop sign, the live elf's stream and its read claim (against fakes of the API and of a preview, no credits), the share cards' tags and pictures, the workshop's stations, held to docs/data-dictionary.md
-node scripts/serve-template.mjs              # the template at http://127.0.0.1:8788/, Unwrap's two routes faked (--sample lola-bibingka, --photos 0-3, --state live|gone|trouble, --preview: a run preview's CSP header)
+node scripts/serve-template.mjs              # the template at http://127.0.0.1:8788/, Unwrap's two routes faked (--sample lola-rice-cake, --photos 0-3, --state live|gone|trouble, --preview: a run preview's CSP header)
 node scripts/check-template.mjs --shots <dir>   # every browser check of the template in Chromium (Playwright), with screenshots
 npm run build && node scripts/check-app.mjs --shots <dir>   # every page of the app in every state (mocked API) at 375px and 1280px, reduced motion off and on, with screenshots (--only <name>)
 npm run build && node scripts/make-share-cards.mjs   # after changing the art or the cards' words: redraws public/share/home.jpg and gift.jpg (1200x630, under 300 KB); commit them
 node scripts/art-lab.mjs <out.png>             # after changing src/art/art.tsx: Tala, the memory box and the gift boxes on one sheet (plus <out>-gifts.png at 2x), to check a drawing by eye
-node scripts/fill-gift-prompt.mjs prompts/examples/lola-bibingka.json   # prompts/gift.md filled with one gift's answers
+node scripts/fill-gift-prompt.mjs prompts/examples/lola-rice-cake.json   # prompts/gift.md filled with one gift's answers
 npm run embed:prompt                         # after changing a prompt in prompts/ (gift.md, fix.md, tweak.md): rewrites prompts/prompts.generated.mts, which the functions send (a test fails while they differ)
 node template/tools/check-gift.mjs --gift-id <id> --photos <n>          # the agent's own check of template/gift/ (the agent runs it as tools/check-gift.mjs)
 ```

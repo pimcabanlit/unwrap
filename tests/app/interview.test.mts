@@ -15,11 +15,11 @@ const lola = {
   recipientName: "Lola Ising",
   giverName: "Mara",
   relationship: "lola",
-  insideJoke: "Every Christmas she burns the bibingka and says it's the smoky kind on purpose.",
+  insideJoke: "Every Christmas she burns the rice cake and says it's the smoky kind on purpose.",
   place: "Her kitchen in Malolos",
   songTitle: "Silent Night",
   feel: "funny",
-  message: "Salamat, La, for every smoky bibingka. Miss you. See you on Noche Buena.",
+  message: "Salamat, La, for every smoky rice cake. Miss you. See you on Noche Buena.",
 };
 
 test("the fields, required flags and caps are the data dictionary's", () => {

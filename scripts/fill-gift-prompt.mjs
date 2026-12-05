@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Print prompts/gift.md filled with one gift's answers, for a spike run or a review.
 //
-//   node scripts/fill-gift-prompt.mjs prompts/examples/lola-bibingka.json > /tmp/prompt.md
+//   node scripts/fill-gift-prompt.mjs prompts/examples/lola-rice-cake.json > /tmp/prompt.md
 //
 // The input file holds { giftId, photoCount, answers } (fictional people only).
 // The app fills the prompt with the same function (prompts/fill-gift-prompt.mjs).

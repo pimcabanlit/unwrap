@@ -15,10 +15,10 @@ const SITE = "https://unwrap-pim.netlify.app";
 const PREVIEW = "https://6b13d2e4f5a6b7c8d9e0f1a1--unwrap-gifts-pim.netlify.app/";
 const lola = {
   recipientName: "Lola Ising", giverName: "Mara", relationship: "lola",
-  insideJoke: "Every Christmas she burns the bibingka and says it's the smoky kind on purpose.",
+  insideJoke: "Every Christmas she burns the rice cake and says it's the smoky kind on purpose.",
   place: "", songTitle: "", feel: "funny", message: "",
 };
-const NOTE = "Salamat, apo! I laughed so hard at the bibingka. Come home soon.";
+const NOTE = "Salamat, apo! I laughed so hard at the rice cake. Come home soon.";
 
 type World = ReturnType<typeof memoryDeps> & { links: MemoryJsonStore; notes: MemoryJsonStore; link: LinkDeps };
 

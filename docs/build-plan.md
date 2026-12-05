@@ -295,7 +295,7 @@ to Personal (Decisions already made). The tasks below say what is left.
    simulated refusal (`scripts/check-app.mjs`: `workshop-resting`, `make-review-resting`); the samples
    open from there once they exist (task 3). The AI Credit Usage Limit is Pim's setting, set after the
    move, below the new balance.
-3. **Sample gifts.** Two finished gifts, made by real runs: lola and the burnt bibingka, and one for a
+3. **Sample gifts.** Two finished gifts, made by real runs: lola and the burnt rice cake, and one for a
    barkada. They are the two stalls in the home page's tiangge; one tap unwraps one, with no run.
    Done when: logged out, each sample unwraps from the home page in under 5 seconds.
    **Built (Dec 5); the two runs wait for the move to Personal.** `GET /api/samples`
@@ -304,9 +304,13 @@ to Personal (Decisions already made). The tasks below say what is left.
    run, and a stall with no live sample says "Opening soon". A sample's link can't take it down (Decisions
    already made). Tested against in-memory stores and checked in Chromium. To make them, after the move:
    the template's Drop redeploy and the settings (Phase 2, task 3), a production deploy, then the two
-   gifts made through the app from fictional answers (`prompts/examples/lola-bibingka.json` and a barkada
+   gifts made through the app from fictional answers (`prompts/examples/lola-rice-cake.json` and a barkada
    one) with drawn "photos", wrapped, and their tokens set in `SAMPLE_GIFT_TOKENS`, then one more
-   production deploy so the setting is read (about 8 credits for the runs and 15 a deploy).
+   production deploy so the setting is read (about 8 credits for the runs and 15 a deploy). Pim asked on
+   Dec 5 for "rice cake" in place of "bibingka" everywhere, so judges read it at once; everything but
+   `prompts/gift.md` changed then. The prompt's one example still says bibingka because a prompt change
+   is High tier and needs a measured run: change it in the same PR as the first measured run after the
+   move, before the sample runs.
 4. **States and polish.** Empty, loading and error states on every page, each in the barrio's style
    (queued, resting and needs-help each with its own Tala); mobile first; keyboard reachable; readable
    contrast; sound off until tapped; every animation has a reduced-motion version.
@@ -494,7 +498,7 @@ This is the path the home page leads a judge through.
 | Time | What the judge sees | What it proves |
 | --- | --- | --- |
 | 0:00–0:15 | The barrio at night: "Give a gift built just for them.", the countdown to Noche Buena, two sample gifts on the tiangge's stalls and "Make a gift" | The idea in one line, and a world worth staying in |
-| 0:15–0:40 | They unwrap a sample: pull the ribbon, tear the paper, then lola rescuing bibingka from the oven, with her photo on the title screen and the letter unfolding on a win | It delights before it asks for anything |
+| 0:15–0:40 | They unwrap a sample: pull the ribbon, tear the paper, then lola rescuing rice cakes from the oven, with her photo on the title screen and the letter unfolding on a win | It delights before it asks for anything |
 | 0:40–1:10 | "Make a gift": Tala's chat, a few short questions and a photo, filling the memory box | Anyone can do it, with no prompting skill |
 | 1:10–2:00 | The workshop: Tala's bubble shows the agent's real current task, the stations light as it works, and the catch-the-parols game fills the wait. A run takes minutes (spike 1 gives the number), so the page says how long and lets them keep exploring the samples. With Netlify Server (Phase 5), the bubble changes as the run does, over a stream. The ⓘ drawer names the primitive behind each screen | An Agent Runner is the core feature, live, with Week 1's second primitive behind the elf |
 | When it's done | Their gift's preview on the tweak bench, a tweak in plain words, the wrapping, and the private link that opens on the wrapped box | Review before sending, and the recipient's view |

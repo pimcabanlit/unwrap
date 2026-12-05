@@ -79,15 +79,15 @@ if (![TOKEN, SAMPLE_TOKEN].every((t) => /^[A-Za-z0-9_-]{43}$/.test(t))) throw ne
 const PREVIEW = "https://6b13d2e4f5a6b7c8d9e0f1a1--unwrap-gifts-pim.netlify.app/";
 const ANSWERS = {
   recipientName: "Lola Ising", giverName: "Mara", relationship: "lola",
-  insideJoke: "Every Christmas she burns the bibingka and says it's the smoky kind on purpose.",
-  place: "Her kitchen in Malolos", songTitle: "Silent Night", feel: "funny", message: "Salamat, La, for every smoky bibingka.",
+  insideJoke: "Every Christmas she burns the rice cake and says it's the smoky kind on purpose.",
+  place: "Her kitchen in Malolos", songTitle: "Silent Night", feel: "funny", message: "Salamat, La, for every smoky rice cake.",
 };
 const SAMPLES = [
   { live: true, palette: "noche-buena", wrap: { paper: "banig", ribbon: "leaf" }, to: "Lola Ising", from: "Mara", preview: PREVIEW, sample: true, link: `/g/${TOKEN}` },
   { live: true, palette: "parol", wrap: { paper: "parol", ribbon: "gold" }, to: "the barkada", from: "Jun", preview: PREVIEW, sample: true, link: `/g/${SAMPLE_TOKEN}` },
 ];
 const ok = (body) => ({ status: 200, body });
-const NOTE = "Salamat, apo! I laughed so hard at the bibingka. Come home soon.";
+const NOTE = "Salamat, apo! I laughed so hard at the rice cake. Come home soon.";
 const fail = (status, code, message) => ({ status, body: { error: { code, message } } });
 const status = (over) => ok({
   state: "building", line: null, runState: "running", previewState: null, startedAt: "2026-12-05T09:30:01.000Z", preview: null,
@@ -149,7 +149,7 @@ const CASES = [
   {
     name: "workshop-wrapped-note", path: `/workshop/${GIFT}`,
     api: { "GET /api/gifts/:id/status": status({ state: "ready", runState: "done", preview: PREVIEW, wrapped: true }), "GET /api/gifts/:id/note": ok({ note: { text: NOTE, at: "2026-12-24T22:15:00.000Z" } }) },
-    expect: ["Your gift is wrapped", "A note back", "I laughed so hard at the bibingka"],
+    expect: ["Your gift is wrapped", "A note back", "I laughed so hard at the rice cake"],
   },
   { name: "workshop-taken-down", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": status({ state: "taken_down", runState: null }) }, expect: ["This gift was taken down"] },
   { name: "workshop-other-browser", path: `/workshop/${GIFT}`, api: { "GET /api/gifts/:id/status": fail(403, "not_yours", "This browser didn't make that gift.") }, failing: true, expect: ["isn't on this browser's bench"] },

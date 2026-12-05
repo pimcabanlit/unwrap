@@ -3,7 +3,7 @@
 // Unwrap's two routes faked on the same origin. No dependencies.
 //
 //   node scripts/serve-template.mjs                         the template as deployed (its starter gift)
-//   node scripts/serve-template.mjs --sample lola-bibingka   a sample gift from template-samples/
+//   node scripts/serve-template.mjs --sample lola-rice-cake   a sample gift from template-samples/
 //   options: --port 8788  --photos <0-3>  --state live|gone|trouble  --preview
 //
 // What it fakes (docs/data-dictionary.md, "What the gift asks Unwrap"):
