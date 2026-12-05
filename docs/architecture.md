@@ -476,8 +476,10 @@ daily cap from them before launch.
 
 ## Stretch: Netlify Server for the elf
 
-If the core loop is done early: a Netlify Server route holds the polling loop and streams the run's
-progress to the making page over server-sent events, so the entry uses both Week 1 primitives. It calls
-the same module, keeps the same 3-second read limit, and ends the stream when the run reaches a final
-state or after 15 minutes. Netlify Server is Early Access, has one instance on Free and Personal, and
+Planned as Phase 5, tasks 1 and 2 ([build-plan.md](build-plan.md)), after spike 8: a Netlify Server
+route, `GET /api/gifts/{id}/stream`, holds the polling loop and streams the run's progress to the making
+page over server-sent events, so the entry uses both Week 1 primitives. It runs the same status code as
+the polling function (so the build check, the fix request and the queue's start work the same), keeps
+the same 3-second read limit, and ends the stream when the run reaches a final state or after 15
+minutes. The server needs Node.js 24 for the build. Netlify Server is Early Access, has one instance on Free and Personal, and
 sleeps after a few idle minutes, so the polling function stays as the fallback.

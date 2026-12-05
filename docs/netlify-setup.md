@@ -121,7 +121,7 @@ contains one. The list is in [data-dictionary.md](data-dictionary.md), Settings.
 - Values are fixed per deploy: redeploy after a change.
 - Rotate the token after Dec 31, or at once if it may have leaked.
 
-### 7. Before launch (Phase 5)
+### 7. Before launch (Phase 6)
 
 1. **Credits:** set the AI Credit Usage Limit below the balance (Netlify docs: Manage AI features). It
    stops new agent runs, not the sites.
@@ -219,6 +219,6 @@ In the order they block work:
 5. **Claude Code Review:** add the repo in claude.ai so pull requests get the reviewer that reads
    `REVIEW.md`. Branch protection on `main` needs GitHub Pro for a private repo, so for now merging after
    review is a habit, not a rule GitHub enforces.
-6. **Make `unwrap-pim` public** before launch (Phase 5, task 2); the template project is public since Dec 4.
+6. **Make `unwrap-pim` public** before launch (Phase 6, task 2); the template project is public since Dec 4.
 7. **After Dec 31:** rotate or delete the token, and decide when to delete the gifts (the privacy notice
    says when).

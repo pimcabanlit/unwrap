@@ -36,7 +36,7 @@ The rules use Pacific Time; Manila is 16 hours ahead.
 | Fits the track's theme (Gifting or holiday games) | In progress | A gift made for one person, opened with an unwrapping animation, often as a small holiday game ([concept.md](concept.md)) | — |
 | A featured primitive powers a core feature, not just appears in the code | In progress | Every gift is a Netlify Agent Runner run on the template site, started by the app through the Agent Runners API; tweaks are follow-up sessions ([architecture.md](architecture.md)). The start, status and tweak routes, the build check and the module are built and tested against a fake of the API (Dec 5); no gift run has started yet (Pim: hold the credits) | 2, 3 |
 | Deployed on Netlify | In progress | `unwrap-pim` deploys from `main`; the template site `unwrap-gifts-pim` serves `template/` from a Netlify Drop deploy (Dec 4), and two agent runs built gift previews on it | 1 |
-| Publicly accessible through Dec 31 | In progress | The template project's production and previews are public (Dec 4). `unwrap-pim` is still behind team login until Phase 5, task 2 ([netlify-setup.md](netlify-setup.md)) | 5 |
+| Publicly accessible through Dec 31 | In progress | The template project's production and previews are public (Dec 4). `unwrap-pim` is still behind team login until Phase 6, task 2 ([netlify-setup.md](netlify-setup.md)) | 5 |
 | Free to use, nothing for judges to pay for or install | In progress | No sign-in, no payment; caps instead of a paywall. The tiangge's sample gifts open with one tap and start no run (built Dec 5; the two samples are made by real runs after the move to Personal), and their links can't be taken down, so they stay up for every judge (Pim, Dec 5) | 4 |
 | Test credentials if a login is needed | Not planned | No login | — |
 | Follows Netlify's Terms of Use | In progress | Documented API surfaces only; one Netlify account | — |
@@ -68,7 +68,7 @@ The rules use Pacific Time; Manila is 16 hours ahead.
 | App name and one-line description | Not started | Unwrap: "A gift that was built just for them: a short memory interview becomes a one-of-a-kind mini-game, made live by a Netlify Agent Runner." |
 | Code link (optional) | Not started | This repo, or shared within 5 business days if Netlify asks |
 | Entry in English | In progress | App, docs and submission in English |
-| Submitted at netlify.com/unwrapped/submit | Not started | Phase 5, task 4 |
+| Submitted at netlify.com/unwrapped/submit | Not started | Phase 6, task 4 |
 
 ## Deadlines and changes (section 6)
 
@@ -92,7 +92,7 @@ The rules use Pacific Time; Manila is 16 hours ahead.
 | Criterion | What the rules ask | Status | How Unwrap answers it |
 | --- | --- | --- | --- |
 | Creativity | How original and delightful the idea and its execution are, and how well it fits the theme | In progress | The gift is software: a game written for one person, from a memory interview, with a pull-the-ribbon reveal. The whole app is a Filipino barrio on Christmas Eve night with Tala the elf and a game at every wait ([look-and-feel.md](look-and-feel.md)). The judge's walkthrough opens on a sample gift ([build-plan.md](build-plan.md)) |
-| Use of the Netlify primitive | How meaningfully and effectively the app uses the featured primitive | Not started | Runs started by the app through the API, not by a developer; follow-up sessions for tweaks; a build check on the diff and preview; questions skipped automatically; credits measured per session; Netlify Server as a stretch for both primitives |
+| Use of the Netlify primitive | How meaningfully and effectively the app uses the featured primitive | Not started | Runs started by the app through the API, not by a developer; follow-up sessions for tweaks; a build check on the diff and preview; questions skipped automatically; credits measured per session; Netlify Server streaming the elf for both Week 1 primitives (Phase 5, tasks 1 and 2: planned Dec 5, polling stays as the fallback) |
 | Polish | Design, usability, and how reliably it works | In progress | The gift template is built and checked in a browser at 375px and 1280px, with its loading, taken-down and error states, a broken game and hostile content (Dec 4). The app's frame (tokens, self-hosted fonts, top bar, behind-the-scenes drawer, the barrio home) is built, with the other pages as placeholders, checked at 375px and 1280px with reduced motion (Dec 5). The interview and the making page (Tala's bubble, the stations, the catch-the-parols game, and the queued, resting, failed and checked states) are built and checked in Chromium at 375px and 1280px against mocked answers (Dec 5). Phase 4 (Dec 5): every page in every state (34 states: home, interview, workshop, reveal, both not-found pages) is opened by `scripts/check-app.mjs` at 375px and 1280px with reduced motion off and on, with a screenshot, one `h1`, no console error or CSP violation, no sideways scroll and the skip link first; queued, resting and needs-help each have their own Tala. One style for every screen, set in [look-and-feel.md](look-and-feel.md) with a clickable mockup; reduced motion and sound off by default; the template keeps every gift looking finished; empty, loading and error states; mobile first; the queue and the resting message instead of errors; sample gifts that always work |
 
 ## Prizes
@@ -123,7 +123,7 @@ In order of risk to the submission:
    (target Mon Dec 7, 9:00 AM Manila); then the template's redeploy, the settings, the two sample runs and
    the final production deploys, with the AI Credit Usage Limit set below the new balance.
 2. **Public access.** Team login protects every deploy today. Production and the template's previews
-   must open logged out, with `noindex` on gifts, before launch (Phase 5, task 2).
+   must open logged out, with `noindex` on gifts, before launch (Phase 6, task 2).
 3. **The core loop has never run for real.** Phases 2 to 4 are built and tested against fakes; no gift
    has gone through a real run since the Phase 1 spikes. The first real gift after the move is also the
    measured run the High-tier PRs owe.
