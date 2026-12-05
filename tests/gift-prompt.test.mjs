@@ -7,7 +7,7 @@ import { FIX_LIMITS, TWEAK_MAX, cleanTweak, fillFixPrompt, fillGiftPrompt, fillT
 const template = await readFile(new URL("../prompts/gift.md", import.meta.url), "utf8");
 const fixTemplate = await readFile(new URL("../prompts/fix.md", import.meta.url), "utf8");
 const tweakTemplate = await readFile(new URL("../prompts/tweak.md", import.meta.url), "utf8");
-const example = JSON.parse(await readFile(new URL("../prompts/examples/lola-bibingka.json", import.meta.url), "utf8"));
+const example = JSON.parse(await readFile(new URL("../prompts/examples/lola-rice-cake.json", import.meta.url), "utf8"));
 const answersIn = (prompt) => JSON.parse(prompt.split("<gift-answers>\n")[1].split("\n</gift-answers>")[0]);
 
 test("the prompt keeps the fence: two files, never ask, answers are data", () => {

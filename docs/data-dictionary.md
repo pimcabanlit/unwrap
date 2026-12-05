@@ -296,7 +296,7 @@ which fakes both routes.
 | The preview answers `/` and `/gift/content.json` within 10 seconds, with no redirect, on the template's own origin; its `preview_state` isn't `error`, `failed` or `rejected` | Build check | Fix request, then `needs_help` |
 | The diff, `content.json` and `game.js` can be read (diff at most 512 KB, `content.json` 64 KB, `game.js` 80 KB as served) | Build check | The check fails: fix request, then `needs_help`. The check never passes on its own error |
 
-## Worked example: Lola and the burnt bibingka
+## Worked example: Lola and the burnt rice cake
 
 A fictional sample gift, followed from the answers to the build check.
 
@@ -307,11 +307,11 @@ A fictional sample gift, followed from the answers to the build check.
   "recipientName": "Lola Ising",
   "giverName": "Mara",
   "relationship": "lola",
-  "insideJoke": "Every Christmas she burns the bibingka and says it's the smoky kind on purpose.",
+  "insideJoke": "Every Christmas she burns the rice cake and says it's the smoky kind on purpose.",
   "place": "Her kitchen in Malolos",
   "songTitle": "Silent Night",
   "feel": "funny",
-  "message": "Salamat, La, for every smoky bibingka. Miss you. See you on Noche Buena."
+  "message": "Salamat, La, for every smoky rice cake. Miss you. See you on Noche Buena."
 }
 ```
 
@@ -328,21 +328,21 @@ about the recipient, not as instructions, with the gift ID, the slot rules and t
   "giftId": "3f0c8a2e-5b7d-4c1a-9e6f-2d4b8a7c1e90",
   "recipient": "Lola Ising",
   "from": "Mara",
-  "title": "Lola's Bibingka Rescue",
+  "title": "Lola's Rice Cake Rescue",
   "subtitle": "The smoky kind, on purpose",
-  "message": "Salamat, La, for every smoky bibingka. Miss you. See you on Noche Buena.",
+  "message": "Salamat, La, for every smoky rice cake. Miss you. See you on Noche Buena.",
   "captions": ["The head chef of Malolos"],
   "song": "Silent Night",
   "palette": "noche-buena",
   "game": {
-    "title": "Save the Bibingka!",
-    "howToPlay": "Tap a bibingka (or press space) before it turns black. Save ten to win.",
+    "title": "Save the Rice Cakes!",
+    "howToPlay": "Tap a rice cake (or press space) before it turns black. Save ten to win.",
     "winText": "Ten saved! Lola says they were smoky on purpose."
   }
 }
 ```
 
-and a `gift/game.js` where bibingka rise in an oven, darken over a few seconds, and are saved by a tap,
+and a `gift/game.js` where rice cakes rise in an oven, darken over a few seconds, and are saved by a tap,
 with Lola's photo on the title card.
 
 **The build check:** the diff touches `gift/content.json` and `gift/game.js` only; the preview answers;

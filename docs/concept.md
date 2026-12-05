@@ -53,8 +53,8 @@ rules that keep it honest, are in [look-and-feel.md](look-and-feel.md).
 
 ### Example
 
-> The giver types "she always burns the bibingka" and adds a photo of her grandmother. A few minutes
-> later they open a tiny game where Lola rescues bibingka from the oven, with her photo on the title
+> The giver types "she always burns the rice cake" and adds a photo of her grandmother. A few minutes
+> later they open a tiny game where Lola rescues rice cakes from the oven, with her photo on the title
 > screen and the giver's message at the end.
 
 The worked example in [data-dictionary.md](data-dictionary.md) follows this gift from the answers to

@@ -1,4 +1,4 @@
-// Sample gift/game.js: "Save the Bibingka!" for Lola Ising (fictional), the worked
+// Sample gift/game.js: "Save the Rice Cakes!" for Lola Ising (fictional), the worked
 // example in docs/data-dictionary.md. Written by hand as a fixture for the
 // template's local checks; real gifts' games are written by agent runs.
 
@@ -133,7 +133,7 @@ export function start(stage, api) {
       ctx.textAlign = "center";
       ctx.fillStyle = P.primary;
       ctx.font = `400 30px ${F.display}`;
-      ctx.fillText(won ? "Ten saved!" : "Save the Bibingka!", cx, 252, W - 24);
+      ctx.fillText(won ? "Ten saved!" : "Save the Rice Cakes!", cx, 252, W - 24);
       ctx.fillStyle = P.text;
       ctx.font = `700 15px ${F.body}`;
       ctx.fillText(won ? "Lola says they were smoky on purpose." : "Lola's oven is on. Tap to start.", cx, 282, W - 24);
@@ -258,7 +258,7 @@ export function start(stage, api) {
     for (let i = 0; i < (perfect ? 22 : 10); i++) {
       game.fx.push({ x: p.x, y: p.y, vx: (Math.random() - 0.5) * 260, vy: -Math.random() * 260, life: 1, c: [P.primary, P.text, "#FF4D8D"][i % 3] });
     }
-    if (perfect && Math.random() < 0.5) lolaSays(["Golden! Just like mine.", "Ay, perfect!", "Now that's bibingka."][Math.floor(Math.random() * 3)]);
+    if (perfect && Math.random() < 0.5) lolaSays(["Golden! Just like mine.", "Ay, perfect!", "Now that's a rice cake."][Math.floor(Math.random() * 3)]);
     if (game.saved >= GOAL) {
       game.phase = "won";
       api.won();

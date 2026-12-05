@@ -454,7 +454,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
         <div class="stalls">
           <button class="stall" data-go="unwrap" style="--c1:#E8392F;--c2:#F5EEDB">
             <div class="awning"></div>
-            <div class="stall-body"><div class="stall-gift" data-minibox="banig"></div><div><h3>Lola's Bibingka Rescue</h3><p>For a lola who burns the bibingka every Christmas. On purpose, she says.</p><span class="cta">Unwrap it →</span></div></div>
+            <div class="stall-body"><div class="stall-gift" data-minibox="banig"></div><div><h3>Lola's Rice Cake Rescue</h3><p>For a lola who burns the rice cake every Christmas. On purpose, she says.</p><span class="cta">Unwrap it →</span></div></div>
           </button>
           <button class="stall" id="stall2" style="--c1:#22CDB8;--c2:#F5EEDB">
             <div class="awning"></div>
@@ -587,7 +587,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
           <div class="mini-gift" id="mini-gift">
             <div class="snowlayer" id="snowlayer"></div>
             <span class="g-kick" id="mini-for">For Lola Ising</span>
-            <div class="t">Lola's Bibingka Rescue</div>
+            <div class="t">Lola's Rice Cake Rescue</div>
             <div class="por" data-portrait="1"></div>
             <div style="font-size:15px;opacity:.85">The smoky kind, on purpose</div>
           </div>
@@ -597,7 +597,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
         <div class="band-head"><span class="kicker">The tweak bench</span><h2 class="h-l">Only you can see this. Change anything.</h2><p class="lead">Say it like you'd say it to a friend. Tala does the rest.</p></div>
         <div class="coins"><span class="coin" id="coin1">✦</span><span class="coin" id="coin2">✦</span><span style="font-weight:800;color:var(--dim)" id="coins-left">2 changes left</span></div>
         <div class="wishbox">
-          <div class="chips" id="wish-ideas"><button class="chip">make it snow</button><button class="chip">call her La</button><button class="chip">slower bibingka</button></div>
+          <div class="chips" id="wish-ideas"><button class="chip">make it snow</button><button class="chip">call her La</button><button class="chip">slower rice cake</button></div>
           <div class="row"><input id="wish" maxlength="200" value="make it snow" aria-label="Your change"><button class="send" id="wish-go" aria-label="Send to Tala"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
           <div class="runner" id="runner"></div>
           <ul class="wishlog" id="wishlog"></ul>
@@ -647,18 +647,18 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     <div id="gift-live" class="gift-col gut">
       <div class="g-hero">
         <span class="g-kick" id="g-kick">For Lola Ising · from Mara</span>
-        <h2 class="g-title">Lola's Bibingka Rescue</h2>
+        <h2 class="g-title">Lola's Rice Cake Rescue</h2>
         <p class="g-sub">The smoky kind, on purpose</p>
         <figure class="g-photo"><div class="ring" data-portrait="1"></div><figcaption>The head chef of Malolos</figcaption></figure>
       </div>
       <div class="g-game">
-        <h3>Save the Bibingka!</h3>
-        <p>Tap a bibingka (or press space) before it turns black. Save ten to win.</p>
-        <div class="gamebox" id="gamebox" tabindex="0" aria-label="Save the Bibingka. Tap or press space."><canvas id="game"></canvas></div>
+        <h3>Save the Rice Cakes!</h3>
+        <p>Tap a rice cake (or press space) before it turns black. Save ten to win.</p>
+        <div class="gamebox" id="gamebox" tabindex="0" aria-label="Save the Rice Cake. Tap or press space."><canvas id="game"></canvas></div>
       </div>
       <div class="letter locked" id="letter">
-        <span class="lockmsg" id="lockmsg">Save ten bibingka to open Mara's message.</span>
-        <p>Salamat, La, for every smoky bibingka. Miss you. See you on Noche Buena.</p>
+        <span class="lockmsg" id="lockmsg">Save ten rice cake to open Mara's message.</span>
+        <p>Salamat, La, for every smoky rice cake. Miss you. See you on Noche Buena.</p>
         <span class="sig">Mara</span>
       </div>
       <div class="song"><span class="disc"></span><span>A song for you: <b>Silent Night</b></span></div>
@@ -888,7 +888,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     unwrap: { t: "Unwrap: Lola pulls the ribbon", walk: "Recipient's view", what: "No sign-in. Lola drags the ribbon off, taps the paper to tear it, and the lid pops in a burst of light. Turn the sound on for the full effect.",
       b: ["A function finds the gift from the link and serves the reveal page, marked noindex.", "With reduced motion on, it opens with a simple fade.", "A wrong link and a taken-down gift show the same plain page."],
       p: [["Functions", "the reveal page"], ["Edge Functions", "an option for the reveal"]], nw: "Pull-the-ribbon and tear-the-paper are new; the plan had a single tap." },
-    gift: { t: "The gift: a tiny game only she would get", walk: "Judge 0:15 to 0:40", what: "The template's layout is fixed; the words and the game are the agent's. Save ten bibingka to unfold Mara's message. Catch one while it's golden for a \"Perfect!\". The takedown is at the bottom.",
+    gift: { t: "The gift: a tiny game only she would get", walk: "Judge 0:15 to 0:40", what: "The template's layout is fixed; the words and the game are the agent's. Save ten rice cake to unfold Mara's message. Catch one while it's golden for a \"Perfect!\". The takedown is at the bottom.",
       b: ["Title, caption, message, song title and palette come from gift/content.json, shown as plain text.", "The game is gift/game.js: one module under 40 KB that draws only on its canvas, works by touch and keyboard, winnable in under a minute.", "Lola's photo is loaded from Unwrap by the gift's ID.", "\"Take this gift down\" deletes the photos and answers, archives the run and deletes its previews. No login."],
       p: [["Deploy Previews", "the gift itself"], ["Agent Runners", "wrote both files"], ["Blobs", "the photo"]] },
   };
@@ -969,11 +969,11 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     { ask: "Hi! I'm Tala, and I'll be building the gift. First things first: what do you call them?", type: "text", max: 40, val: "Lola Ising", tok: "tag", react: v => `${v}. Love it. I'm writing that on the tag.` },
     { ask: "Who are they to you?", type: "chips", opts: ["Lola", "Best friend", "Partner", "Kuya", "Other"], val: "Lola", tok: "heart", react: v => v === "Lola" ? "A lola gift. My favourite kind to make." : "Got it." },
     { ask: "And how should the gift sign off from you?", type: "text", max: 40, val: "Mara", tok: "sign", react: v => `Hi, ${v}!` },
-    { ask: "Now the good part. Tell me a story or an inside joke only you two get.", type: "area", max: 300, val: "Every Christmas she burns the bibingka and says it's the smoky kind on purpose.", tok: "bubble", react: () => "Smoky on purpose. Oh, I can work with that." },
+    { ask: "Now the good part. Tell me a story or an inside joke only you two get.", type: "area", max: 300, val: "Every Christmas she burns the rice cake and says it's the smoky kind on purpose.", tok: "bubble", react: () => "Smoky on purpose. Oh, I can work with that." },
     { ask: "A place that matters to you both? You can skip this one.", type: "text", max: 120, val: "Her kitchen in Malolos", tok: "pin", optional: true, react: v => v ? "One kitchen, one oven. Noted." : "No problem." },
     { ask: "A song that reminds you of her? Just the title. The gift shows the name and never plays it.", type: "text", max: 80, val: "Silent Night", tok: "note", optional: true, react: v => v ? "A carol. Perfect for Noche Buena." : "We'll go without." },
     { ask: "How should the gift feel?", type: "chips", opts: ["Cozy", "Funny", "Sentimental", "Festive"], val: "Funny", tok: "star", react: () => "Funny it is. I'm already thinking of a game." },
-    { ask: "Anything you want to say to her at the end? I'll keep it word for word.", type: "area", max: 400, val: "Salamat, La, for every smoky bibingka. Miss you. See you on Noche Buena.", tok: "letter", optional: true, react: () => "That goes at the very end. She'll love it." },
+    { ask: "Anything you want to say to her at the end? I'll keep it word for word.", type: "area", max: 400, val: "Salamat, La, for every smoky rice cake. Miss you. See you on Noche Buena.", tok: "letter", optional: true, react: () => "That goes at the very end. She'll love it." },
     { ask: "Last one: up to three photos. They stay with Unwrap. I never see them; the gift loads them itself.", type: "photo", tok: "pola", optional: true, react: () => "That smile! The box is full. Here's what happens next." },
   ];
   let qi = 0, ivBusy = false, tokCount = 0, ivStarted = false;
@@ -1057,8 +1057,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     ["paint", "Palette", "Choosing the noche-buena palette for a funny gift"],
     ["words", "Words", "Writing the title, subtitle and caption in content.json"],
     ["letter", "Message", "Keeping Mara's message word for word"],
-    ["oven", "Oven", "Writing game.js: bibingka that rise in Lola's oven"],
-    ["cake", "Bibingka", "Making each bibingka darken over a few seconds"],
+    ["oven", "Oven", "Writing game.js: rice cake that rise in Lola's oven"],
+    ["cake", "Rice Cake", "Making each rice cake darken over a few seconds"],
     ["pad", "Controls", "Adding tap and space-bar controls, ten saves to win"],
     ["check", "Check", "Checking content.json against every slot"],
   ];
@@ -1215,7 +1215,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     else if (e.target.id === "td-keep") resetTD();
     else if (e.target.id === "td-yes") { stopGame(); $("#gift-live").hidden = true; $("#gift-gone").hidden = false; sfx.thud(); window.scrollTo(0, 0); }
   });
-  $("#td-reset").addEventListener("click", () => { $("#gift-live").hidden = false; $("#gift-gone").hidden = true; resetTD(); game = null; $("#letter").classList.add("locked"); $("#lockmsg").textContent = "Save ten bibingka to open Mara's message."; go("home"); });
+  $("#td-reset").addEventListener("click", () => { $("#gift-live").hidden = false; $("#gift-gone").hidden = true; resetTD(); game = null; $("#letter").classList.add("locked"); $("#lockmsg").textContent = "Save ten rice cake to open Mara's message."; go("home"); });
 
   // ================= THE GAME: roughly what the agent's gift/game.js does =================
   const canvas = $("#game"), box = $("#gamebox"), ctx = canvas.getContext("2d");
@@ -1254,7 +1254,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
       ctx.save(); ctx.beginPath(); ctx.arc(cx, 130, 76, 0, 7); ctx.clip(); if (lolaImg.complete) ctx.drawImage(lolaImg, cx - 76, 54, 152, 152); ctx.restore();
       ctx.strokeStyle = P.primary; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(cx, 130, 76, 0, 7); ctx.stroke();
       ctx.textAlign = "center"; ctx.fillStyle = P.primary; ctx.font = "400 30px 'Bagel Fat One', sans-serif";
-      ctx.fillText(won ? "Ten saved!" : "Save the Bibingka!", cx, 252);
+      ctx.fillText(won ? "Ten saved!" : "Save the Rice Cakes!", cx, 252);
       ctx.fillStyle = P.text; ctx.font = "700 15px Nunito, sans-serif";
       ctx.fillText(won ? "Lola says they were smoky on purpose." : "Lola's oven is on. Tap to start.", cx, 282);
       if (won) ctx.fillText(`Best streak: ${game.best} · Smoky ones: ${game.smoky}`, cx, 306);
@@ -1291,7 +1291,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     s.label = perfect ? "Perfect!" : "+1"; s.pop = .6; s.t = -(0.5 + Math.random() * 1.1); s.cook = 0; game.saved++; game.combo++; game.best = Math.max(game.best, game.combo);
     for (let i = 0; i < (perfect ? 22 : 10); i++) game.fx.push({ x: p.x, y: p.y, vx: (Math.random() - .5) * 260, vy: -Math.random() * 260, life: 1, c: ["#F2C14E", "#FFF4E0", "#FF4D8D"][i % 3] });
     perfect ? sfx.chime() : sfx.pop();
-    if (perfect && Math.random() < .5) lolaSays(["Golden! Just like mine.", "Ay, perfect!", "Now that's bibingka."][Math.floor(Math.random() * 3)]);
+    if (perfect && Math.random() < .5) lolaSays(["Golden! Just like mine.", "Ay, perfect!", "Now that's a rice cake."][Math.floor(Math.random() * 3)]);
     if (game.saved >= 10) win();
   }
   function win() {

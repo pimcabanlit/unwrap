@@ -21,7 +21,7 @@ const EARLIER_RUN = "6b13a0c1d2e3f4a5b6c7d8aa";
 const EARLIER_DEPLOY = "6b13d2e4f5a6b7c8d9e0f1a0";
 const lola = {
   recipientName: "Lola Ising", giverName: "Mara", relationship: "lola",
-  insideJoke: "Every Christmas she burns the bibingka and says it's the smoky kind on purpose.",
+  insideJoke: "Every Christmas she burns the rice cake and says it's the smoky kind on purpose.",
   place: "", songTitle: "", feel: "funny", message: "",
 };
 
@@ -157,7 +157,7 @@ test("the reveal answers a live gift's box, and every miss alike: unknown, malfo
     status: 200,
     body: { live: true, palette: "noche-buena", wrap: { paper: "parol", ribbon: "gold" }, to: "Lola Ising", from: "Mara", preview: PREVIEW, sample: false },
   });
-  assert.ok(!JSON.stringify(live.body).includes("bibingka"), "the reveal sends the tag, never the interview's answers");
+  assert.ok(!JSON.stringify(live.body).includes("rice cake"), "the reveal sends the tag, never the interview's answers");
 
   const forged = token.slice(0, -1) + (token.endsWith("A") ? "B" : "A");
   for (const bad of [forged, "", "x".repeat(43), `${token}=`, 42, null, { token }, "../" + token.slice(3)]) {
@@ -320,7 +320,7 @@ test("the tiangge lists each live sample with its link and box, in the setting's
   assert.deepEqual(samples[1], {
     live: true, palette: "noche-buena", wrap: { paper: "banig", ribbon: "leaf" }, to: "Lola Ising", from: "Mara", preview: PREVIEW, sample: true, link: `/g/${lolaToken}`,
   });
-  assert.ok(!JSON.stringify(samples).includes("bibingka"), "the stalls get the tag, never the interview's answers");
+  assert.ok(!JSON.stringify(samples).includes("rice cake"), "the stalls get the tag, never the interview's answers");
 
   // A sample past the retention date closes its stall like any gift.
   w.link.now = new Date("2027-02-01T00:00:00.000Z");

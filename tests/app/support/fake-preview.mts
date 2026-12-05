@@ -1,10 +1,10 @@
 // A stand-in for a gift's Deploy Preview on the template's origin, for the build check: it serves the
-// gift's page, content.json and game.js (from template-samples/lola-bibingka by default, made to name the
+// gift's page, content.json and game.js (from template-samples/lola-rice-cake by default, made to name the
 // gift being checked) and records each request. Any file can be replaced, or answered with a status.
 
 import { readFileSync } from "node:fs";
 
-const sample = (file: string) => readFileSync(new URL(`../../../template-samples/lola-bibingka/${file}`, import.meta.url), "utf8");
+const sample = (file: string) => readFileSync(new URL(`../../../template-samples/lola-rice-cake/${file}`, import.meta.url), "utf8");
 
 export type PreviewFile = { status: number; body: string } | { network: "fail" | "timeout" };
 

@@ -16,9 +16,9 @@ import { MemoryListStore, memoryDeps } from "./support/memory-stores.mts";
 const SITE = "https://unwrap-pim.netlify.app";
 const lola = {
   recipientName: "Lola Ising", giverName: "Mara", relationship: "lola",
-  insideJoke: "Every Christmas she burns the bibingka and says it's the smoky kind on purpose.",
+  insideJoke: "Every Christmas she burns the rice cake and says it's the smoky kind on purpose.",
   place: "Her kitchen in Malolos", songTitle: "Silent Night", feel: "funny",
-  message: "Salamat, La, for every smoky bibingka.",
+  message: "Salamat, La, for every smoky rice cake.",
 };
 
 type World = ReturnType<typeof memoryDeps> & { fake: FakeAgentRunners; start: StartDeps };
@@ -73,7 +73,7 @@ test("Build it: one run starts with the filled prompt, and the gift holds its ru
   const body = w.fake.requests[0]!.body as { prompt: string; deploy_id: string };
   assert.equal(body.deploy_id, "template-deploy-id");
   assert.ok(body.prompt.includes(d.giftId), "the prompt carries the gift's ID");
-  assert.ok(body.prompt.includes("burns the bibingka"), "and the answers, quoted");
+  assert.ok(body.prompt.includes("burns the rice cake"), "and the answers, quoted");
   assert.equal(body.prompt.includes("{{"), false, "no placeholder is left");
   const gift = await readGift(w.gifts, d.giftId);
   assert.equal(gift?.state, "building");

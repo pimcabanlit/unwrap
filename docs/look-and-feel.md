@@ -21,7 +21,7 @@ The inspiration is Google's Santa Tracker, for what keeps people there: one worl
 countdown, characters at work, small games at every turn, and sound. **Only those ideas are borrowed.**
 Its art, characters, names, layout and sounds are never copied, traced or imitated, and nothing from it
 is in this repo (hackathon rules; `REVIEW.md`, rule 10). The look is ours: parols, capiz windows, bahay
-na bato, a jeepney, banig, bibingka, Noche Buena.
+na bato, a jeepney, banig, rice cakes, Noche Buena.
 
 | Screen | Where it is in the barrio | What makes it a place |
 | --- | --- | --- |
@@ -131,7 +131,11 @@ blocks outside fonts, and the agent never picks a font.
 
 - **Off by default.** A sound button in the top bar turns it on; nothing plays before a tap.
 - Short sounds made in the browser with the Web Audio API: a chime, a pop, a blip, a rip, a fanfare.
-  No audio files, no music, no third-party sounds. The gift's song is a title only.
+  No audio files and no third-party sounds or music. The gift's song is a title only.
+- On the home page, once sound is on, a quiet loop of our own plays (Pim, Dec 5: maracas music):
+  maracas on every eighth note, sleigh bells on two and four, a soft bass and a plucked tune in C major
+  pentatonic, made with Web Audio (`LOOP` in `src/lib/sound.ts`). It fades in, and stops when the
+  visitor mutes or leaves the page.
 - Sound adds to a moment, never carries it: everything works muted.
 
 ## The top bar
@@ -149,8 +153,13 @@ On every screen of `unwrap-pim`, fixed at the top:
 ## Screen by screen
 
 **Home.** The headline "Give a gift built just for them." with "Make a gift" and "Unwrap a sample", and
-under them one parol hanging from a wire strung across the street, swaying from its ring (Pim, Dec 5: no
-kicker or lead line above or below the headline, and no small parols at the sides). Below: the tiangge with the two sample gifts as stalls (one tap unwraps one, no run), the workshop window
+under them one parol hanging from a thin, faded wire strung across the street, swaying from its ring
+(Pim, Dec 5: no kicker or lead line above or below the headline, no small parols at the sides, and a wire
+that doesn't pull the eye). The night around it moves slowly: a crescent moon that glows (not on a phone, where it would crowd the headline), four-point
+sparkles that twinkle at the sides, a shooting star now and then, fireflies drifting up from the street,
+and two layers of stars drifting at different speeds; a sparse starfield drifts behind the rest of the
+page too. None of it moves with reduced motion. The route's three stops put each title beside its
+number, with the line under both. Below: the tiangge with the two sample gifts as stalls (one tap unwraps one, no run), the workshop window
 with its real sign, the jeepney route with the three stops (tell Tala, watch it get built, wrap and
 send), and the privacy promise on capiz. Built Dec 5: a stall with a live sample behind it is a link with
 "For {recipient}", "from {giver}" and "Unwrap it", in the sample's own paper and ribbon; one with none

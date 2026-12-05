@@ -3,15 +3,15 @@
   "giftId": "3f0c8a2e-5b7d-4c1a-9e6f-2d4b8a7c1e90",
   "recipient": "Lola Ising",
   "from": "Mara",
-  "title": "Lola's Bibingka Rescue",
+  "title": "Lola's Rice Cake Rescue",
   "subtitle": "The smoky kind, on purpose",
-  "message": "Salamat, La, for every smoky bibingka. Miss you. See you on Noche Buena.",
+  "message": "Salamat, La, for every smoky rice cake. Miss you. See you on Noche Buena.",
   "captions": ["The head chef of Malolos"],
   "song": "Silent Night",
   "palette": "noche-buena",
   "game": {
-    "title": "Save the Bibingka!",
-    "howToPlay": "Tap a bibingka (or press space) before it turns black. Save ten to win.",
+    "title": "Save the Rice Cakes!",
+    "howToPlay": "Tap a rice cake (or press space) before it turns black. Save ten to win.",
     "winText": "Ten saved! Lola says they were smoky on purpose."
   }
 }
