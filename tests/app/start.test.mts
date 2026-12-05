@@ -222,6 +222,16 @@ test("a gift already started, or being started by another click, isn't started a
   assert.equal(w.fake.requests.length, 1);
 });
 
+test("a start lock left behind by a stopped function stops blocking the gift after a minute", async () => {
+  const w = world();
+  const d = await draft(w);
+  const gift = await readGift(w.gifts, d.giftId);
+  await w.caps.setJSON(`gift/${d.giftId}/start/${gift!.updatedAt}`, { at: "2026-12-05T09:29:30.000Z" });
+  assert.equal((await start(w, d)).body.error?.code, "starting", "30 seconds old: another start may still be running");
+  assert.equal((await start(w, d, new Date("2026-12-05T09:30:31.000Z"))).status, 202);
+  assert.equal(w.fake.requests.length, 1);
+});
+
 test("the prompt the function sends is prompts/gift.md as committed (npm run embed:prompt after changing it)", async () => {
   assert.equal(GIFT_PROMPT, await readFile("prompts/gift.md", "utf8"));
 });

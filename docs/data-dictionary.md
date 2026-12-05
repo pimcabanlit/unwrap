@@ -50,7 +50,7 @@ Caps and the queue).
 | `caps` | `visitor/{ipKey}/{date}/draft-{n}` | `{ giftId, at }` | `POST /api/gifts`; `n` is 1 to `CAP_DRAFTS_PER_VISITOR_PER_DAY` | Never (a day's keys simply stop mattering) |
 | `caps` | `visitor/{visitorKey}/{date}/gift-{n}` | `{ giftId, at }` | Start, under both visitor keys | When that start is refused before a run exists (not when Netlify didn't answer: the run may exist). A queued gift keeps it |
 | `caps` | `day/{date}/run-{n}` | `{ giftId, at }` | Start, retry, fix-and-retry | When that start is refused before a run exists, or the gift is queued (claimed again when it starts) |
-| `caps` | `gift/{giftId}/start/{updatedAt}` | `{ at }` | Start: one start at a time per gift | When that start ends |
+| `caps` | `gift/{giftId}/start/{updatedAt}` | `{ at }` | Start: one start at a time per gift | When that start ends, or by the next start once it is a minute old (a function stopped mid-start) |
 | `caps` | `gift/{giftId}/tweak-{n}` | `{ at }` | Tweak | When that tweak fails before a session exists |
 | `caps` | `gift/{giftId}/session/{sessionId}/fix` | `{ at }` | Build check | Never |
 | `caps` | `resting` | `{ until, reason }` (a credit refusal; starts pause for 10 minutes, until `until`) | The start function, on the module's credit refusal | Read as expired after `until` |

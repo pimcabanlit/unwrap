@@ -91,8 +91,7 @@ export async function startGift(req: Request, deps: StartDeps, giftId: string): 
     // One start at a time per gift: two clicks (or two tabs) can't both start a run. The claim is keyed
     // on the record's last change and given back when this start ends.
     const key = `gift/${giftId}/start/${gift.updatedAt}`;
-    const lock = await deps.caps.setJSON(key, { at: deps.now.toISOString() }, { onlyIfNew: true });
-    if (!lock.modified) return problem(409, "starting", MESSAGES.starting);
+    if (!(await takeStartLock(deps, key))) return problem(409, "starting", MESSAGES.starting);
     lockKey = key;
 
     // The visitor's gift, under both keys, so clearing cookies or changing networks alone doesn't reset it.
@@ -131,6 +130,19 @@ export async function startGift(req: Request, deps: StartDeps, giftId: string): 
     // The start is over, whatever happened: a later click may start again if the gift's state allows it.
     if (lockKey) await deps.caps.delete(lockKey).catch(() => console.error(`start: lock not released (gift ${giftId})`));
   }
+}
+
+/** A start lasts seconds; a lock older than this was left by a function Netlify stopped mid-start. */
+export const START_LOCK_STALE_MS = 60_000;
+
+async function takeStartLock(deps: StartDeps, key: string): Promise<boolean> {
+  const value = { at: deps.now.toISOString() };
+  if ((await deps.caps.setJSON(key, value, { onlyIfNew: true })).modified) return true;
+  const held = (await deps.caps.get(key, { type: "json" })) as { at?: unknown } | null;
+  const at = typeof held?.at === "string" ? Date.parse(held.at) : Number.NaN;
+  if (Number.isFinite(at) && deps.now.getTime() - at < START_LOCK_STALE_MS) return false;
+  await deps.caps.delete(key);
+  return (await deps.caps.setJSON(key, value, { onlyIfNew: true })).modified;
 }
 
 /** Into the line, keeping the visitor's gift claims (the day's run slot is claimed when it starts). */
