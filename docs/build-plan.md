@@ -207,6 +207,17 @@ model are chosen: Claude `claude-haiku-5-5` (Pim, Dec 4).
 1. **Plain-words tweaks.** The giver writes a change ("make it snow", "use her nickname"); a function starts
    a follow-up session on the same run. A `409 active_session_exists` waits for the running session.
    Done when: a tweak changes the gift, the new preview loads, and the third tweak is refused by the cap.
+   **Built against a fake (Dec 5); the Done when test on a real run waits until Agent Runners are back
+   (Jan 2) and Pim's go-ahead.** `POST /api/gifts/{id}/tweak` (`netlify/lib/tweak.mts`) sends a change of
+   at most 200 characters, checked with the word list, as a follow-up session (`prompts/tweak.md`, the
+   change quoted as data), two per gift (`CAP_TWEAKS_PER_GIFT`). The status route waits for the tweak's
+   own session, then checks it like any session. The gift stays live on its last checked preview while a
+   tweak runs, and a tweak that fails leaves it as it was, taking no more tweaks. The workshop's ready
+   screen is the tweak bench (coins, ideas, the box, "Play the whole gift"); "Wrap it up" comes with task
+   3. Tested against the fake (the change quoted and escaped, the gift live only from its checked preview,
+   the stale `done`, the third tweak refused, each refusal, every answer the API can give, a tweak that
+   fails its check and its fix, errors, or never shows up) and checked in Chromium at 375px and 1280px
+   against mocked answers.
 2. **Build check.** After each session, a function reads the run's diff and its preview: only
    `gift/content.json` and `gift/game.js` changed, the preview answers, `content.json` parses and fills
    every required slot. On a failure it sends one automatic fix request, then stops.

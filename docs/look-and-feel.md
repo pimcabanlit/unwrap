@@ -170,7 +170,10 @@ their own Tala picture and one clear button.
 **Preview and tweaks.** The gift on the easel, a picture of its Deploy Preview (a preview can't be framed;
 "Play the whole gift" opens it). Two coins for the two
 tweaks; spending one starts a follow-up session and Tala goes back to work. Ideas to tap ("make it snow",
-"use her nickname"). "Play the whole gift" and "Wrap it up".
+"use her nickname"). "Play the whole gift" and "Wrap it up". Built Dec 5 (`src/components/TweakBench.tsx`)
+as the workshop's ready screen: until the gift's picture exists the easel shows the "Checked!" stamp, a
+spent coin dims instead of flying off, and a change that didn't make it shows its message on a capiz
+note in place of the box. "Wrap it up" arrives with the wrap (Phase 3, task 3).
 
 **Send.** Pick the paper (banig, parol, capiz) and the ribbon (leaf green, gold, red), stored as the
 gift's `wrap`; the tag shows the recipient's and giver's names from the answers. "Wrap it and get the

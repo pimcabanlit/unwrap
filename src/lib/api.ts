@@ -63,14 +63,20 @@ export type GiftStatus = {
   previewState: string | null;
   /** When the active session started. */
   startedAt: string | null;
-  /** The gift's preview, once the run's preview is ready (on the template's own origin only). */
+  /** The preview that passed the build check, once the gift is ready (on the template's own origin only). */
   preview: string | null;
   /** 1 is next, while queued. */
   place: number | null;
-  /** A plain message for a state that needs one. */
+  /** A plain message for a state that needs one (and on a ready gift whose last change didn't make it). */
   message: string | null;
+  /** Changes the giver may still ask for (0 unless ready). */
+  tweaksLeft: number;
 };
 export const giftStatus = (giftId: string) => call<GiftStatus>(`/api/gifts/${giftId}/status`);
+
+/** A change in plain words (netlify/lib/tweak.mts): Tala goes back to the bench with it. */
+export const tweakGift = (giftId: string, tweak: string) =>
+  call<{ state: "building"; tweaksLeft: number }>(`/api/gifts/${giftId}/tweak`, jsonInit("POST", { tweak }));
 
 /** A blob as base64 text, without the data URL's prefix. */
 function base64(blob: Blob): Promise<string> {

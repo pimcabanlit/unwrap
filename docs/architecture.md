@@ -97,11 +97,19 @@ flowchart LR
    build check (below) inside the same poll. Pass: the gift goes to `ready`, with its `palette` copied
    onto the gift record for the reveal page. Fail: one fix request as a follow-up session (`fixing`), then
    the check again: `ready` or `needs_help`.
-7. **Preview and tweaks.** The preview page shows the gift's preview as a picture with "Play the whole
-   gift", which opens it as its own page (no page can frame it, The template's fence), and a box for a
-   change in plain words. `POST /api/gifts/{id}/tweak` claims one of the gift's tweak slots, then starts a follow-up
-   session with the tweak quoted as data. `409 active_session_exists` means a session is still running:
-   the page waits. After each tweak the build check runs again.
+7. **Preview and tweaks.** The workshop's ready screen is the tweak bench (`src/components/TweakBench.tsx`):
+   the checked gift on the easel, "Play the whole gift", which opens its preview as its own page (no page
+   can frame it, The template's fence), a coin for each change left, ideas to tap and a box for a change
+   in plain words. `POST /api/gifts/{id}/tweak` (`netlify/lib/tweak.mts`, Phase 3, task 1) takes a change
+   of at most 200 characters on one line that passes the word list, claims one of the gift's tweak slots,
+   and starts a follow-up session with `prompts/tweak.md`, the change quoted as one JSON string inside
+   `<gift-tweak>`. The change is never stored or logged. The gift goes back to `building`, and the status
+   route follows the session and runs the build check on it (step 6), with its one fix request.
+   **The gift stays live on its last checked preview** (`preview` on the gift record) while a tweak runs,
+   and a tweak's preview replaces it only once it passes. A tweak that fails after its fix, a run that
+   errors or stops, or a session that never shows up leaves the gift `ready` on the preview it had, with a
+   message, and takes no more tweaks. `409 active_session_exists` or `429 concurrency_limit_reached` gives
+   the tweak back and asks the giver to try again shortly; `409 follow_up_unavailable` ends tweaks.
 8. **Send.** `POST /api/gifts/{id}/link` makes the private link: 32 random bytes from the platform's
    cryptographic source, base64url. Only its SHA-256 hash is stored, so a Blobs read can't produce a
    working link. The giver sees the link once and can copy or share it. Before that, the giver picks the
@@ -154,8 +162,9 @@ the template's two routes.
 | `GET`, `PUT`, `DELETE /api/gifts/{id}/draft` | The giver's answers and photo sizes; change the answers; delete the draft (answers and photos deleted, the record marked `taken_down`) | The edit cookie |
 | `POST`, `GET`, `DELETE /api/photos/{id}/{n}` | Add or replace a photo (base64 JPEG); the giver's own copy (`no-store`); remove one | The edit cookie; `POST` and `DELETE` only while a draft |
 | `POST /api/gifts/{id}/start` | "Build it, Tala!" for a `draft` or `resting` gift, and "Try again" for a `failed` or `needs_help` one (one of the gift's retries, never the visitor's gift): step 3 above | The edit cookie, the answers passing again, the caps, the settings (else `503 not_ready`) |
+| `POST /api/gifts/{id}/tweak` | A change in plain words for a `ready` gift: step 7 above. `{ tweak }`, at most 200 characters, passing the word list | The edit cookie, a tweak slot, no run on the bench, the settings (else `503 not_ready`) |
 | `GET /api/gifts/{id}/status` | The gift's state, the agent's current task, the run's and preview's state, when the session started, the preview once ready, the place in line, a plain message: step 4 above. It also runs the build check and sends the fix request (step 6) | The edit cookie |
-| `GET /api/gifts/{id}/live`, `GET /api/gifts/{id}/photos/{n}` | The template's two routes ([data-dictionary.md](data-dictionary.md), What the gift asks Unwrap) | Nothing; `404` unless the gift is live |
+| `GET /api/gifts/{id}/live`, `GET /api/gifts/{id}/photos/{n}` | The template's two routes ([data-dictionary.md](data-dictionary.md), What the gift asks Unwrap). `live` answers only a request from the gift's checked preview (its `Origin`), so a tweak's unchecked preview never opens the gift | Nothing; `404` unless the gift is live |
 
 Every writing route refuses a request whose `Origin` is another site, and each function has a per-IP
 `rateLimit`.
@@ -295,10 +304,11 @@ check in the run has failed, a later session's failure doesn't ask again. If the
 is `needs_help`: the giver sees "Tala needs a hand" with "Try again", which starts a new run on one of
 the gift's retries (the daily cap, never the giver's gift).
 
-Right after a fix request the run can still read `done`, with the checked session's preview, so a
-`fixing` gift goes back to `checking` only once a session after the checked one is listed and has ended.
-If none shows up within 2 minutes of the request (`FIX_GRACE_MS`), the gift stops waiting and the check
-makes it `needs_help`, never asking a second fix. The check also waits while the latest session is live.
+Right after a fix or a tweak request the run can still read `done`, with the checked session's preview, so
+the gift goes back to `checking` only once a session after the checked one is listed and has ended (the
+request's time is `followUpAt` on the gift record). If none shows up within 2 minutes
+(`FOLLOW_UP_GRACE_MS`), a fix goes to the check, which never asks a second fix, and a tweak leaves the gift
+as it was. The check also waits while the latest session is live.
 
 What the fix request's answer does: `409 active_session_exists` or `429 concurrency_limit_reached`
 gives the claim back and the next poll asks again; a network error or `5xx` is never retried, so the gift

@@ -181,7 +181,7 @@ export async function launch(deps: StartDeps, gift: GiftRecord, answers: Answers
   if (result.ok) {
     await leaveQueue(deps.queue, gift.id, deps.now);
     await save(deps, gift, {
-      state: "building", runId: result.value.id, sessions: [], lastRead: null, buildCheck: null, questionsSkipped: 0, error: null,
+      state: "building", runId: result.value.id, sessions: [], lastRead: null, buildCheck: null, preview: null, questionsSkipped: 0, error: null,
     });
     console.log(`start: run started (gift ${gift.id})`);
     return json(202, { state: "building" });

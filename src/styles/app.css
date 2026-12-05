@@ -345,3 +345,29 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .2s !important; scroll-behavior: auto !important; }
   .jeep { left: 40%; }
 }
+
+/* ---------- TWEAK BENCH (docs/look-and-feel.md, Preview and tweaks) ---------- */
+.tw-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 30px; align-items: center; }
+@media (max-width: 880px) { .tw-grid { grid-template-columns: minmax(0, 1fr); } }
+.easel { position: relative; padding: 18px 18px 54px; }
+.easel::before, .easel::after { content: ""; position: absolute; bottom: 0; width: 12px; height: 90px; background: var(--wood); border-radius: 6px; }
+.easel::before { left: 22%; transform: rotate(12deg); }
+.easel::after { right: 22%; transform: rotate(-12deg); }
+.canvas-frame { position: relative; z-index: 1; border: 12px solid #6B431F; border-radius: 16px; overflow: hidden; box-shadow: 0 18px 40px rgba(0, 0, 0, .45); background: radial-gradient(ellipse at 50% 30%, #2E1F7A, var(--night) 80%); }
+.tw-stamp { min-height: 260px; align-content: center; padding: 26px 16px; }
+.tw-side { display: grid; gap: 18px; }
+.tw-side .btn-row { justify-content: flex-start; }
+.coins { display: flex; gap: 10px; align-items: center; }
+.coin { width: 44px; height: 44px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #FFE38A, var(--gold) 60%, #C9900F); box-shadow: 0 4px 0 #9A6C08; display: grid; place-items: center; font: 400 20px var(--display); color: #7A5306; transition: transform .6s cubic-bezier(.5, -0.5, .6, 1.5), opacity .6s; }
+.coin.spent { opacity: .22; transform: scale(.8); box-shadow: none; }
+.coins-left { font-weight: 800; color: var(--dim); }
+.wishbox { display: grid; gap: 10px; }
+.wishbox .row { display: flex; gap: 10px; }
+.wishbox input { flex: 1; min-width: 0; font: 700 17px var(--body); background: var(--capiz); color: var(--night); border: 0; border-radius: 16px; padding: 15px 16px; }
+.wishbox input[aria-invalid="true"] { outline: 3px solid var(--red); }
+.tw-label { font: 700 12px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--teal); }
+.tw-count { color: var(--dim); font: 700 13px var(--mono); justify-self: end; }
+.tw-count.over { color: var(--magenta); }
+.tw-note { background: var(--capiz); color: var(--night); border-radius: 16px; padding: 12px 14px; font-weight: 700; margin: 0; box-shadow: 0 4px 0 #B9AE8E; }
+.runner { font: 700 14px var(--mono); color: var(--gold); margin: 0; }
+@media (prefers-reduced-motion: reduce) { .coin { transition: none; } }

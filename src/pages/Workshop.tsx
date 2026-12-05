@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { STATIONS, StationIcon, TalaAtBench, TalaFace } from "../art/art.tsx";
 import { CatchParols } from "../components/CatchParols.tsx";
+import { TweakBench } from "../components/TweakBench.tsx";
 import { useNow, useReducedMotion } from "../components/hooks.ts";
 import { ApiError, giftStatus, startGift, type GiftStatus } from "../lib/api.ts";
 import { play } from "../lib/sound.ts";
@@ -122,7 +123,7 @@ function GiftWorkshop({ giftId }: { giftId: string }) {
     setRetryError(null);
     try {
       const started = await startGift(giftId);
-      setStatus({ state: started.state, line: null, runState: null, previewState: null, startedAt: null, preview: null, place: started.place ?? null, message: null });
+      setStatus({ state: started.state, line: null, runState: null, previewState: null, startedAt: null, preview: null, place: started.place ?? null, message: null, tweaksLeft: 0 });
       setBelt({ lit: [], current: null });
       setRound((n) => n + 1);
     } catch (err) {
@@ -220,20 +221,16 @@ function GiftWorkshop({ giftId }: { giftId: string }) {
     case "ready":
       return (
         <Scene>
+          <TweakBench
+            giftId={giftId}
+            status={status}
+            onTweaked={(left) => {
+              setStatus({ ...status, state: "building", line: null, runState: null, startedAt: null, preview: null, message: null, tweaksLeft: left });
+              setRound((n) => n + 1);
+            }}
+            onRefresh={() => setRound((n) => n + 1)}
+          />
           <StationBelt belt={belt} />
-          <div className="stamp">
-            <div className="ink">Checked!</div>
-            <ul>
-              <li>✓ Only the two gift files changed</li>
-              <li>✓ The preview opens</li>
-              <li>✓ Every part filled in</li>
-            </ul>
-            {status.preview && (
-              <a className="big-btn pink" href={status.preview} target="_blank" rel="noopener noreferrer">
-                Open the gift's preview
-              </a>
-            )}
-          </div>
         </Scene>
       );
     case "taken_down":

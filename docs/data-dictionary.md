@@ -16,7 +16,9 @@ and the start's state changes. **v0.5 (Dec 5), Phase 2, task 4:** the status rou
 (`CAP_RETRIES_PER_GIFT` and their claim key), the claims a queue entry holds, `lastRead`'s start time and
 preview, and the states a run's end moves a gift to. **v0.6 (Dec 5), Phase 3, task 2:** the build check's
 record (`buildCheck`), the fix claim written by the status route, the `fixing` and `needs_help` paths, and
-the check's read caps (the diff 512 KB, `content.json` 64 KB, `game.js` twice its cap). Version it here when it changes: the template's `content.json` carries
+the check's read caps (the diff 512 KB, `content.json` 64 KB, `game.js` twice its cap). **v0.7 (Dec 5), Phase 3,
+task 1:** the tweak route and its claim key, `preview` (the last checked preview, which the live route
+answers) and `followUpAt` on the gift record, and what a tweak that fails leaves. Version it here when it changes: the template's `content.json` carries
 `"version"`, and the build check rejects a version it doesn't know.
 
 There is no database. Netlify Blobs holds objects; Netlify's guidance is not to build counters or
@@ -56,7 +58,7 @@ Caps and the queue).
 | `caps` | `gift/{giftId}/retry-{n}` | `{ giftId, at }` | "Try again" on a `failed` or `needs_help` gift; `n` is 1 to `CAP_RETRIES_PER_GIFT`. A retry never uses the visitor's gift | Like the visitor's gift claim |
 | `caps` | `day/{date}/run-{n}` | `{ giftId, at }` | Start, retry, fix-and-retry | When that start is refused before a run exists, or the gift is queued (claimed again when it starts) |
 | `caps` | `gift/{giftId}/start/{updatedAt}` | `{ at }` | Start: one start at a time per gift | When that start ends, or by the next start once it is a minute old (a function stopped mid-start) |
-| `caps` | `gift/{giftId}/tweak-{n}` | `{ at }` | Tweak | When that tweak fails before a session exists |
+| `caps` | `gift/{giftId}/tweak-{n}` | `{ giftId, at }` | `POST /api/gifts/{id}/tweak`; `n` is 1 to `CAP_TWEAKS_PER_GIFT` | When that tweak is refused before a session exists (`409 active_session_exists`, `429`, a credit refusal, `follow_up_unavailable`, a configuration error). Not when Netlify didn't answer: the session may have started |
 | `caps` | `gift/{giftId}/session/{sessionId}/fix` | `{ at }` | The build check in `GET /api/gifts/{id}/status`, before it sends the one fix request for a session that failed | When the fix request is refused for now (`409 active_session_exists`, `429 concurrency_limit_reached`) or for credits, so a later poll can ask again. Never once the fix is sent, or when Netlify didn't answer (the fix may be running) |
 | `caps` | `resting` | `{ until, reason }` (a credit refusal; starts pause for 10 minutes, until `until`) | The start function, or the status function's fix request, on the module's credit refusal | Read as expired after `until` |
 | `queue` | `{queuedAt}-{giftId}` | `{ giftId, queuedAt, lastSeenAt, claims }`: `claims` are the gift's own claim keys (the visitor's gift or a retry), given back if it never starts. `lastSeenAt` moves each time its page asks for its status | Start (on `429 concurrency_limit_reached`, or while anyone is in line) | On start, or 30 minutes after `lastSeenAt` (its claims go back) |
@@ -84,6 +86,8 @@ Store `gifts`, key `{giftId}`, JSON.
 | `lastRead` | object or null | `{ at, runState, previewState, currentTask, startedAt, previewUrl }`: the last run read, reused for 3 seconds. `currentTask` cut to 140 characters, control characters removed. `startedAt` is when the active session started (the time limit counts from it). `previewUrl` is the latest session's deploy URL, kept only when it is https on the template's own origin (`https://unwrap-gifts-pim.netlify.app` or a `*--` preview of it) |
 | `buildCheck` | object or null | `{ at, sessionId, passed, failures: [ruleId] }`: the last check, of the run's latest session. `ruleId` is `diff`, `preview`, `content` or `game`, in that order. Only the rule names: the notes sent in the fix request are never stored. A new run (a retry) clears it |
 | `palette` | enum or null | The `palette` slot of the gift's `content.json`, copied by the build check when it passes, so the reveal page can wear the gift's colours before the gift loads |
+| `preview` | string or null | The preview that last passed the build check, `https://{origin}/` on the template's own origin (from the API's answer, never a request). The giver's link opens it, and `GET /api/gifts/{id}/live` answers only a request from it, so a tweak's unchecked preview never opens the gift. A gift being tweaked stays live on it. A new run (a retry) clears it |
+| `followUpAt` | time or null | When the latest tweak or fix request was sent. Right after one, the run can still read `done` with the checked session's preview, so the status route waits for a session after the checked one to be listed and end. If none shows up within 2 minutes of this time, a fix goes to the check (never a second fix) and a tweak leaves the gift as it was |
 | `questionsSkipped` | integer | Questions skipped in the latest session, at most 2; a third question stops the run and the gift goes to `failed` (`questions`). A new session starts again from 0 |
 | `creditsUsed` | number | Sum of `usage.total_credits_cost` over the sessions |
 | `linkCreatedAt` | time or null | The link's hash is in `links`, never here |
@@ -98,15 +102,18 @@ Store `gifts`, key `{giftId}`, JSON.
 | `draft` | Answers and photos saved, no run | `queued`, `building`, `resting`, `failed` (a start Netlify refused or didn't answer), `taken_down` (the giver deleted the draft) |
 | `queued` | Waiting for a run slot | `building`, `draft` (dropped from the line, or today's run cap was reached when its turn came), `resting`, `failed` |
 | `resting` | A run was refused for credits, or starts are paused (the `resting` claim) | `building`, `queued`, `failed` (a start once the pause is over), `taken_down` |
-| `building` | A build session is running | `checking` (the run is `done`), `failed` (the run ended `error`, `interrupted`, `cancelled` or `archived`, a third question, the time limit, or a configuration error reading it) |
+| `building` | A build or tweak session is running | `checking` (the run is `done`, and for a tweak its own session has ended), `failed` (the run ended `error`, `interrupted`, `cancelled` or `archived`, a third question, the time limit, or a configuration error reading it), or `ready` instead of `failed` for a tweak (the gift stays as it was) |
 | `checking` | The run is `done`: waiting for its preview, then the build check | `ready` (passed), `fixing` (failed: the one fix request was sent, or Netlify didn't answer it), `needs_help` (failed after the fix, the fix request refused, or the elves resting) |
 | `fixing` | The one fix request's session is running | `checking` (the run is `done` and the fix's own session has ended, or none showed up within 2 minutes), `failed` (as `building`) |
-| `ready` | Passed the build check; can be tweaked and sent | `building` (a tweak), `taken_down` |
+| `ready` | Passed the build check; can be tweaked and sent. With `error` set, its last tweak didn't make it: the gift stays on its checked preview and takes no more tweaks | `building` (a tweak), `taken_down` |
 | `needs_help` | Failed the check after its fix, or the fix couldn't be sent. `error` holds the message: `check_failed`, a credit refusal or a configuration error | `building` (a retry), `taken_down` |
 | `failed` | The run ended in `error`, `interrupted` or `cancelled`, or a configuration error | `building` (a retry), `taken_down` |
 | `taken_down` | The recipient or giver took it down | None |
 
 A tweak moves `ready` back to `building` with a session of kind `tweak`; the check runs again after it.
+While it runs the gift stays live on `preview`, the preview that last passed. A tweak that passes replaces
+`preview`; one that doesn't (after its one fix), or whose run fails, leaves the gift `ready` on the
+preview it had, with `error` saying so.
 
 ## The interview
 
@@ -272,7 +279,8 @@ which fakes both routes.
 | The content check passes | `POST /api/gifts/{id}/start` | `422` with the field |
 | The edit cookie matches `editKeyHash` | Every function that reads a draft or changes a gift | `403` |
 | The caps have room | Start, tweak, build check (fix) | The cap's message; no run |
-| A tweak is at most 200 characters and passes the content check | `POST /api/gifts/{id}/tweak` | `400` or `422` |
+| A tweak is at most 200 characters on one line (control characters removed, spaces collapsed) and passes the content check | `POST /api/gifts/{id}/tweak` | `400` (`empty`, `too_long`) or `422` (`unkind`) with `field: "tweak"` |
+| The gift is `ready`, takes tweaks (no `error`) and has one left | `POST /api/gifts/{id}/tweak` | `409` (`not_ready`, `closed`) or `429` (`tweak_cap`) |
 | `wrap.paper` and `wrap.ribbon` from their lists | `POST /api/gifts/{id}/link` | `400` with the field |
 | The diff changes only the two files | Build check | Fix request, then `needs_help` |
 | `content.json` parses, has every slot within its rules, no other keys, the right `giftId` | Build check | Fix request, then `needs_help` |

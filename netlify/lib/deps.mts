@@ -1,11 +1,12 @@
 // Wires the draft handlers (drafts.mts) to this deploy's Blobs stores, settings and the caller's IP.
 
 import type { Context } from "@netlify/functions";
-import { FIX_PROMPT, GIFT_PROMPT } from "../../prompts/prompts.generated.mts";
+import { FIX_PROMPT, GIFT_PROMPT, TWEAK_PROMPT } from "../../prompts/prompts.generated.mts";
 import { runnerFromSettings } from "./agent-runners.mts";
 import type { Deps } from "./drafts.mts";
 import type { StartDeps } from "./start.mts";
 import type { StatusDeps } from "./status.mts";
+import type { TweakDeps } from "./tweak.mts";
 import { listStore, openStore, photoStore } from "./stores.mts";
 
 function intSetting(name: string, fallback: number): number {
@@ -57,6 +58,12 @@ export function statusDepsFor(context: Context): StatusDeps {
     ...startDepsFor(context),
     runTimeLimitMinutes: intSetting("RUN_TIME_LIMIT_MINUTES", 15),
     fixPrompt: FIX_PROMPT,
+    tweaksPerGift: intSetting("CAP_TWEAKS_PER_GIFT", 2),
     fetchPreview: (input, init) => fetch(input, init),
   };
+}
+
+/** The tweak function's: the start's stores and module, the tweak prompt and the cap. */
+export function tweakDepsFor(context: Context): TweakDeps {
+  return { ...startDepsFor(context), tweakPrompt: TWEAK_PROMPT, tweaksPerGift: intSetting("CAP_TWEAKS_PER_GIFT", 2) };
 }
