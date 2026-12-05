@@ -4,12 +4,14 @@
 //
 //   npm run build && node scripts/check-app.mjs [--shots <folder>] [--only <name>]
 //
-// It serves the built app from dist/ the way netlify.toml does (the four page routes rewritten to
-// index.html, any other path the static 404.html, the same headers, CSP included), and answers every
+// It serves the built app from dist/ the way netlify.toml does (its page routes rewritten as it writes
+// them: a gift's link to gift.html, the others to index.html; any other path the static 404.html; the
+// same headers, CSP included), and answers every
 // /api/* request from a fixture for the state being checked, so no function, Blobs store, token, run or
 // credit is involved. For each page and state it checks: the state's own words are shown, there is one
 // h1, no console error, page error or CSP violation, no sideways scroll, and the first Tab reaches the
-// skip link. Exits 1 on any failure. Needs Playwright with Chromium (preinstalled in Claude Code cloud
+// skip link, and the page carries its share card (a gift's link the gift's card, with no og:url and
+// nothing of the link in its head). Exits 1 on any failure. Needs Playwright with Chromium (preinstalled in Claude Code cloud
 // sessions; elsewhere `npx playwright install chromium`).
 
 import { createServer } from "node:http";
@@ -40,13 +42,18 @@ if (shots) await mkdir(shots, { recursive: true });
 const toml = await readFile(join(root, "netlify.toml"), "utf8");
 const CSP = /Content-Security-Policy = "([^"]+)"/.exec(toml)?.[1];
 if (!CSP) throw new Error("netlify.toml has no Content-Security-Policy");
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".png": "image/png" };
-const PAGE_ROUTES = [/^\/make$/, /^\/workshop$/, /^\/workshop\/.*/, /^\/g\/.*/];
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".png": "image/png", ".jpg": "image/jpeg" };
+// netlify.toml's rewrites, in order: "/workshop/*" matches /workshop/ and anything under it.
+const PAGE_ROUTES = [...toml.matchAll(/from = "([^"]+)"\s+to = "([^"]+)"\s+status = 200/g)].map(([, from, to]) => ({
+  test: new RegExp(`^${from.replace(/\*$/, "").replace(/[.+?^${}()|[\]\\]/g, "\\$&")}${from.endsWith("*") ? ".*" : ""}$`),
+  to,
+}));
+if (!PAGE_ROUTES.some((r) => r.to === "/gift.html")) throw new Error("netlify.toml rewrites no route to gift.html");
 
 const server = createServer(async (req, res) => {
   const path = decodeURIComponent(new URL(req.url, "http://x").pathname);
   const headers = { "content-security-policy": CSP, "referrer-policy": "no-referrer", "x-content-type-options": "nosniff" };
-  let file = path === "/" ? "/index.html" : PAGE_ROUTES.some((r) => r.test(path)) ? "/index.html" : path;
+  let file = path === "/" ? "/index.html" : (PAGE_ROUTES.find((r) => r.test.test(path))?.to ?? path);
   let status = 200;
   let body;
   try {
@@ -230,6 +237,19 @@ async function check(browser, c, vp, motion) {
       if (await page.getByText(words, { exact: false }).filter({ visible: true }).count()) problems.push(`shown but shouldn't be: "${words}"`);
     }
     await page.waitForTimeout(motion === "reduce" ? 150 : 600);
+    const card = await page.evaluate(() => ({
+      image: document.querySelector('meta[property="og:image"]')?.getAttribute("content") ?? "",
+      url: document.querySelector('meta[property="og:url"]'),
+      twitter: document.querySelector('meta[name="twitter:card"]')?.getAttribute("content") ?? "",
+      head: document.head.innerHTML,
+    }));
+    const pathname = new URL(c.path, base).pathname;
+    const served = pathname === "/" ? "/index.html" : PAGE_ROUTES.find((r) => r.test.test(pathname))?.to;
+    const gift = served === "/gift.html";
+    if (served && !card.image.endsWith(gift ? "/share/gift.jpg" : "/share/home.jpg")) problems.push(`share card: og:image is "${card.image}"`);
+    if (served && card.twitter !== "summary_large_image") problems.push("share card: no summary_large_image");
+    if (gift && card.url) problems.push("share card: a gift's page has an og:url");
+    if (gift && card.head.includes(c.path.slice(3))) problems.push("share card: the link's token is in the head");
     const h1 = await page.locator("h1").count();
     if (h1 !== 1) problems.push(`${h1} h1 elements (one expected)`);
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

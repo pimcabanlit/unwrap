@@ -6,7 +6,8 @@
   publish = "dist"
 
 # The app's pages are one React app (index.html). Only its own routes are rewritten to it, so
-# /api/* stays with the functions and any other path gets the static 404.html.
+# /api/* stays with the functions and any other path gets the static 404.html. A gift's link gets
+# gift.html, the same app with the gift's share card (shared/share.ts), the same for every gift.
 [[redirects]]
   from = "/make"
   to = "/index.html"
@@ -24,7 +25,7 @@
 
 [[redirects]]
   from = "/g/*"
-  to = "/index.html"
+  to = "/gift.html"
   status = 200
 
 # Static responses only: functions set their own headers in code. frame-src lets the Netlify Drawer,
@@ -55,6 +56,12 @@
   for = "/assets/*"
   [headers.values]
   Cache-Control = "public, max-age=31536000, immutable"
+
+# The share cards a chat shows for a pasted link (scripts/make-share-cards.mjs).
+[[headers]]
+  for = "/share/*"
+  [headers.values]
+  Cache-Control = "public, max-age=86400"
 
 [[headers]]
   for = "/fonts/*"
