@@ -2,6 +2,10 @@
 
 The gift is software: a giver answers a short memory interview, and a Netlify Agent Runner builds a one-of-a-kind microsite or mini-game about the recipient. Netlify Unwrapped hackathon, Week 1. See `CLAUDE.md` for the rules Claude follows here.
 
+**Try it:** https://unwrap-pim.netlify.app. Open one of the two sample gifts on the home page to unwrap a finished gift at once, or make your own (no sign-in). The video walkthrough is on [Loom](https://www.loom.com/share/383d477070a843549bf9b929586ab484).
+
+Unwrap is all rights reserved: the code is public for the hackathon's judges and visitors to read, with no open source license.
+
 ## Docs
 
 | Doc | What it holds |
