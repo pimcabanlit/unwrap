@@ -500,6 +500,9 @@ is Early Access and has never run on this team. The rules for this phase:
    unless a fix needs one more before Tue Dec 8, 3:59 PM.
 4. **Submit.** The form at netlify.com/unwrapped/submit, filled from the checklist below.
    Done when: the submission is confirmed, by Mon Dec 7, 10:00 PM Manila as the target.
+   **Done (Dec 6).** Pim submitted at about 4:37 PM Manila and Netlify confirmed it ("Your app is in!");
+   it appears on the showcase once Netlify has checked it. The primitive's field holds the Loom video
+   (https://www.loom.com/share/383d477070a843549bf9b929586ab484), and the repo went public as the code link.
 
 ## Stretch goals
 
@@ -548,19 +551,22 @@ This is the path the home page leads a judge through.
 
 ## Submission checklist
 
-- [ ] Your name and email
-- [ ] App name and a one-line description
-- [ ] Live site URL (`https://unwrap-pim.netlify.app`, public)
-- [ ] Netlify team slug (`ephraim-cabanlit`)
-- [ ] Track 1, theme: Gifting
-- [ ] Primitive: Netlify Agent Runners, with a line on how Unwrap uses it
-- [ ] Code link (optional): this repo, public or shared on request within 5 business days
-- [ ] Built on or after Dec 1, 2026, with commit history to show it
-- [ ] Public, working and free without sign-in, with sample gifts that need no run
-- [ ] A privacy notice for the interview and photos
-- [ ] No third-party trademarks, characters or music in the app or the samples
-- [ ] Production deploy of both projects before Tue Dec 8, 3:59 PM Manila, then none until Dec 18
-- [ ] Credits and the usage limit set to keep the app live through Dec 31
+Submitted Dec 6, about 4:37 PM Manila.
+
+- [x] Your name and email
+- [x] App name and a one-line description
+- [x] Live site URL (`https://unwrap-pim.netlify.app`, public)
+- [x] Netlify team slug (`ephraim-cabanlit`)
+- [x] Track 1, theme: Gifting
+- [x] Primitive: Netlify Agent Runners, with a line on how Unwrap uses it
+- [x] Code link (optional): this repo, public since Dec 6
+- [x] Built on or after Dec 1, 2026, with commit history to show it
+- [x] Public, working and free without sign-in, with sample gifts that need no run
+- [x] A privacy notice for the interview and photos
+- [x] No third-party trademarks, characters or music in the app or the samples
+- [x] Production deploy of both projects before Tue Dec 8, 3:59 PM Manila (Dec 5)
+- [ ] Then no production deploy of either project until Dec 18
+- [x] Credits and the usage limit set to keep the app live through Dec 31
 
 ## Spike log
 
