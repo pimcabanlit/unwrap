@@ -63,7 +63,7 @@ The rules use Pacific Time; Manila is 16 hours ahead.
 | Live site URL | In progress | `https://unwrap-pim.netlify.app`, public since Dec 5; entered at submission |
 | Track and theme | In progress | Track 1, Gifting |
 | Featured primitive, with a line on how it's used | In progress | Netlify Agent Runners: "Every gift is an Agent Runner run that writes a small game about the recipient while the giver watches; tweaks are follow-up sessions." |
-| How the app uses the primitive: a screenshot or Loom video (the form's field) | In progress | The showcase picture, "Every gift is one Agent Runners run." (Dec 5, `launch-dec5/showcase/unwrap-agent-runners.png` in the project files), and a 2:19 narrated video at 1080p, Pim's voice over the replay, the change bench, Netlify's run page and a phone unwrapping the lola sample (v4, Dec 5, `launch-dec5/showcase/video/`). Left: Pim's OK on v4, then Pim uploads it (Loom or another link) for the form |
+| How the app uses the primitive: a screenshot or Loom video (the form's field) | In progress | The showcase picture, "Every gift is one Agent Runners run." (Dec 5, `launch-dec5/showcase/unwrap-agent-runners.png` in the project files), and a 2:19 narrated video at 1080p, Pim's voice over the replay, the change bench, Netlify's run page and a phone unwrapping the lola sample (v4, Dec 5, `launch-dec5/showcase/video/`). Pim approved v4 and put it on Loom on Dec 6: https://www.loom.com/share/383d477070a843549bf9b929586ab484 (public, 1x by default, checked logged out). Entered at submission |
 | Netlify team slug | In progress | `ephraim-cabanlit` |
 | Name and email; teammates | Not started | Pim, solo |
 | App name and one-line description | In progress | Unwrap: "A gift that was built for someone you love: a short memory interview becomes a one-of-a-kind mini-game, made live by a Netlify Agent Runner." |
@@ -131,4 +131,4 @@ In order of risk to the submission:
    If not, the template hides a taken-down gift itself, and the privacy notice says the preview link
    may still load an empty page.
 5. **The submission.** Phase 6, task 4: the form at netlify.com/unwrapped/submit, by Mon Dec 7, 10:00 PM
-   Manila as the target. The video for the primitive's field needs Pim's OK on v4 and an upload first.
+   Manila as the target. The video for the primitive's field is on Loom (Dec 6).
